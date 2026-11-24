@@ -6,6 +6,8 @@ import { resolve } from 'node:path';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ArreglosModule } from './arreglos/arreglos.module';
+import { AuthModule } from './auth/auth.module';
+import { UsuariosModule } from './usuarios/usuarios.module';
 
 @Module({
   imports: [
@@ -25,6 +27,8 @@ import { ArreglosModule } from './arreglos/arreglos.module';
     }),
 
     ArreglosModule,
+    UsuariosModule,
+    AuthModule,
   ],
 
   controllers: [AppController],

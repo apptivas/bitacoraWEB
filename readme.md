@@ -6,13 +6,19 @@ PROYECTO BITACORA DE ELEMENTOS DE LA RED ELECTRICA
 Esta sección se actualiza con cada feature terminada. La especificación original sigue más abajo.
 
 - **Base del backend (NestJS + TypeORM + SQLite):** la API arranca desde `backend/` y guarda los datos en `SLQLITE/data/bitacora.sqlite`. El esquema se crea automáticamente al iniciar. La conexión TypeORM ↔ SQLite se verifica con `npm run test:e2e` (prueba en base en memoria).
+- **Login y registro:**
+  - `POST /auth/registro`: crea una cuenta. El correo debe terminar en `@elecgalapagos.com.ec` y la contraseña tener al menos 8 caracteres. Responde `409` si el correo ya existe.
+  - `POST /auth/login`: inicia sesión y devuelve un token JWT válido por 8 horas. Responde `401` con un mensaje genérico si el correo o la contraseña no coinciden.
+  - `GET /auth/perfil`: devuelve el correo y el rol del usuario autenticado. Requiere el encabezado `Authorization: Bearer <token>`.
+  - Las contraseñas se guardan con scrypt, nunca en texto plano.
+  - En el frontend, la pantalla de ingreso permite iniciar sesión o crear una cuenta. Después de ingresar se muestra una pantalla de bienvenida con el correo y el botón para cerrar sesión.
 - **Módulo `arreglos` (prueba técnica):**
   - `POST /arreglos`: guarda un arreglo de números. Responde `400` si el cuerpo no es un arreglo de números finitos.
   - `GET /arreglos`: lista los arreglos guardados, ordenados por id.
 
 ### Pendiente
 
-Login y registro con `@elecgalapagos.com.ec`, elementos y códigos de asignación, mapa 2D con Leaflet, áreas de trabajo, usuarios, reportes en PDF y notificaciones.
+Recuperación de contraseña (requiere configurar el envío de correos), elementos y códigos de asignación, mapa 2D con Leaflet, áreas de trabajo, usuarios, reportes en PDF y notificaciones.
 
 ---
 

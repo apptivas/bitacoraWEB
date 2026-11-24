@@ -55,6 +55,15 @@ npx playwright test --project=chromium
 npx playwright show-report
 ```
 
+## Autenticación
+
+- Usuarios en la tabla `usuarios` (`UsuarioEntity`). El correo es el identificador y se guarda en minúsculas, sin espacios.
+- Contraseñas con scrypt (`src/auth/clave.ts`), formato `scrypt$<sal>$<hash>`.
+- Tokens JWT firmados con `JWT_SECRET` (variable de entorno). Si no existe, se usa un valor de desarrollo fijo en `auth.module.ts`; cambiarlo antes de producción.
+- `JwtAuthGuard` protege las rutas; el usuario queda en `req.usuario`.
+- Frontend: el token se guarda en `localStorage` (clave `bitacora.token`). Vite reenvía `/auth` al backend en el puerto 3000 (`vite.config.ts`), así que no hay CORS en desarrollo.
+- Frontend: `src/api/` contiene las llamadas HTTP y `src/pages/` las pantallas. `App.tsx` decide entre login y la pantalla de inicio.
+
 ## Arquitectura del backend
 
 - `src/main.ts` crea la app desde `AppModule` y escucha en `PORT` (3000 por defecto).

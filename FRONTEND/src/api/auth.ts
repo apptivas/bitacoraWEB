@@ -1,0 +1,54 @@
+export interface Usuario {
+  correo: string
+  rol: string
+}
+
+export interface RespuestaSesion {
+  token: string
+  usuario: Usuario
+}
+
+const CLAVE_TOKEN = 'bitacora.token'
+
+export function guardarToken(token: string) {
+  localStorage.setItem(CLAVE_TOKEN, token)
+}
+
+export function obtenerToken(): string | null {
+  return localStorage.getItem(CLAVE_TOKEN)
+}
+
+export function cerrarSesionLocal() {
+  localStorage.removeItem(CLAVE_TOKEN)
+}
+
+async function enviar<T>(ruta: string, cuerpo: unknown): Promise<T> {
+  const respuesta = await fetch(ruta, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(cuerpo),
+  })
+  const datos = await respuesta.json().catch(() => null)
+
+  if (!respuesta.ok) {
+    const mensaje = Array.isArray(datos?.message) ? datos.message.join(' ') : datos?.message
+    throw new Error(mensaje ?? 'No se pudo completar la operación.')
+  }
+  return datos as T
+}
+
+export function iniciarSesion(correo: string, clave: string) {
+  return enviar<RespuestaSesion>('/auth/login', { correo, clave })
+}
+
+export function registrarCuenta(correo: string, clave: string) {
+  return enviar<RespuestaSesion>('/auth/registro', { correo, clave })
+}
+
+export async function obtenerPerfil(token: string): Promise<Usuario> {
+  const respuesta = await fetch('/auth/perfil', {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (!respuesta.ok) throw new Error('Sesión no válida o expirada.')
+  return (await respuesta.json()) as Usuario
+}
