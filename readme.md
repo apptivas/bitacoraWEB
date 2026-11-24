@@ -1,0 +1,93 @@
+BUENOOOOOOOOOOO
+PROYECTO BITACORA DE ELEMENTOS DE LA RED ELECTRICA
+
+## Funcionalidades implementadas
+
+Esta sección se actualiza con cada feature terminada. La especificación original sigue más abajo.
+
+- **Base del backend (NestJS + TypeORM + SQLite):** la API arranca desde `backend/` y guarda los datos en `SLQLITE/data/bitacora.sqlite`. El esquema se crea automáticamente al iniciar.
+- **Módulo `arreglos` (prueba técnica):**
+  - `POST /arreglos`: guarda un arreglo de números. Responde `400` si el cuerpo no es un arreglo de números finitos.
+  - `GET /arreglos`: lista los arreglos guardados, ordenados por id.
+
+### Pendiente
+
+Login y registro con `@elecgalapagos.com.ec`, elementos y códigos de asignación, mapa 2D con Leaflet, áreas de trabajo, usuarios, reportes en PDF y notificaciones.
+
+---
+
+PARA QUE SERVIRA: su funcion principal sera la de llevar registro de elementos de trabajo como lo son postes, pozos, tranformadores, gabinetes y entregar codigos de asignación(es decir codigo de indentificacion para su administracion) que tendra como complemento un mapa espacial 2D que permitira indicar atravez de un marqueje como con una figura geometrica como cuadrado que señalara el area donde seran usados esos elementos (algun proyecto en alguna zona, para cambio o extension de una red electrica en cierto sector)
+
+FUNCIONALIDAD DESEADA:
+1. al ingresar a la aplicacion web te pedira ingresar un usuario y contraseña(login) en caso que no se tenga un usuario y contraseña existente te pedira que crees uno adicional con el domino @elecgalapagos.com.ec ( a esta funcion tendra una opcion de recuperar la contraseña en caso de no recordarla)
+
+2.luego de logearte vas a encontrar una interfaz donde encontras los siguientes elementos- consultar-solicitar codigos principalmente
+
+3. dependiendo de la opcion si eliges la opcion consultar, te saldran categorias
+(Nombre del elemento,categoria ,cantidad, descripcion   , estado, motivo de uso, Ubicacion en la que sera usada,)
+
+4.podras escoger una de estas...
+
+RECURSOS DE LA PAGINA WEB:
+
+    MAPA: El mapa debera tomar la informacion de https://gis.elecgalapagos.com.ec/server/rest/services/WEBMAP/PORTAL/FeatureServer  mostrando todos los elementos.
+    encargado de la plataforma SIG (xavier.flores@elecgalapagos.com.ec)
+
+
+RUTAS:
+
+--endpoints--
+1. /solicitudes O pedidos  pedidos de los elementos y sus respectivos codigos 
+2. /consultar    se haran consultas sobre los elementos en especifico
+3. /elementos/ingresar  estaran todos los elementos y se podra ingresar elementos nuevos
+4. /auth/register-login   pestaña para ingresar a la pagina
+5. /areas-trabajo   dentro de esta ruta estara el mapa se marcara, editara y eliminara las areas de trabajo
+6. /Usuarios    administrar las cuentas de los usuarios 
+7. /reportes    se generaran los reportes para su descarga y uso
+
+
+FUNCIONES Y METODOS
+1. consultar: preguntar a la aplicacion sobre algun elemento/area en especifico     GET  
+
+2. ingreso: se ingresa un elemento con datos como nombre                            POST 
+del elemento, codigo, tipo etc                                                      
+
+3. Registrarse: crear una nuev CUENTA  @elecgalapagos.com.ec                        POST 
+
+4. Iniciar Sesion: ingresar usuario y una contraseña para este usuario              POST 
+
+5. marcar: dibujar mediante poligonos el area en el que se empleara los elementos   POST   
+solicitados
+
+6. Editar información de un elemento/area: 	Modificar su nombre, descripción,       PATCH 
+categoría, etc.                                                                     
+
+7. Editar un área del mapa: Modificar las coordenadas del polígono.                 PATCH	
+
+8. Eliminar un área del mapa: Eliminar un área que ya no se utilizará.              DELETE  
+
+9. Consultar las áreas guardadas Mostrar los polígonos registrados en el mapa.      GET    
+
+10.consultar un area de trabajo especifica: mostrar una area de trabajo de algun 
+objeto pedido                                                                       GET     
+
+11. Reporte: boton para descargar reporte - listado de los codigos de cada elemento GET
+ya sea postes, transformadores, cajas de revision, gabinetes con un pequeño mapa del
+ area de trabajo en un documento PDF para descargar
+
+12. Notificación: al que hizo la solicitud y al encargado de la plataforma SIG     POST
+(xavier.flores@elecgalapagos.com.ec)
+
+El encargado de la plataforma debe tener un rol de admin y puede ser cambiado por otro correo si asi lo desea, unicamente el que tenga rol de administrador.
+
+
+
+Revisa todos estos comando para que sirve.
+buscar como instalar las skills
+/skills caveman
+        impeccable
+        grill me
+
+/usage
+/context
+/init
