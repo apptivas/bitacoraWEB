@@ -5,7 +5,7 @@ PROYECTO BITACORA DE ELEMENTOS DE LA RED ELECTRICA
 
 Esta sección se actualiza con cada feature terminada. La especificación original sigue más abajo.
 
-- **Base del backend (NestJS + TypeORM + SQLite):** la API arranca desde `backend/` y guarda los datos en `SLQLITE/data/bitacora.sqlite`. El esquema se crea automáticamente al iniciar.
+- **Base del backend (NestJS + TypeORM + SQLite):** la API arranca desde `backend/` y guarda los datos en `SLQLITE/data/bitacora.sqlite`. El esquema se crea automáticamente al iniciar. La conexión TypeORM ↔ SQLite se verifica con `npm run test:e2e` (prueba en base en memoria).
 - **Módulo `arreglos` (prueba técnica):**
   - `POST /arreglos`: guarda un arreglo de números. Responde `400` si el cuerpo no es un arreglo de números finitos.
   - `GET /arreglos`: lista los arreglos guardados, ordenados por id.
