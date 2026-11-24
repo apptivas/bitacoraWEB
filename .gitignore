@@ -23,3 +23,17 @@ SLQLITE/sqlite-tools-win-x64-3540100/
 Thumbs.db
 
 SLQLITE/*.zip
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+
+# Artefactos de compilación de TypeScript
+*.tsbuildinfo
+
+# Repositorio anidado y respaldo, fuera de este repo
+claude-skills/
+BACKEND_respaldo/

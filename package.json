@@ -1,0 +1,23 @@
+{
+  "name": "proyecto-bitacora",
+  "version": "1.0.0",
+  "description": "BUENOOOOOOOOOOO\r PROYECTO BITACORA DE ELEMENTOS DE LA RED ELECTRICA",
+  "main": "index.js",
+  "scripts": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fernandeko2/bitacoraWEB.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/fernandeko2/bitacoraWEB/issues"
+  },
+  "homepage": "https://github.com/fernandeko2/bitacoraWEB#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.6"
+  }
+}

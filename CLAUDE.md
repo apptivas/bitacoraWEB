@@ -1,0 +1,78 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Responde siempre en español. Los nombres de dominio y los textos visibles para el usuario también van en español (ver `readme.md`).
+
+## Stack confirmado
+
+- **Backend:** NestJS 12 (TypeScript, CommonJS) con TypeORM 1.x y SQLite (`better-sqlite3`).
+- **Frontend:** React 19 + Vite 8 + TypeScript, con **Leaflet** para el mapa 2D.
+- **Base de datos:** SQLite. No se usa PostgreSQL.
+- **Testing:** Jest en `backend/`, Playwright en la raíz.
+
+## Estructura
+
+Tres proyectos npm independientes, cada uno con su `package.json` y `node_modules`. No hay workspaces.
+
+- `backend/` — API NestJS. Su `AGENTS.md` tiene guía adicional sobre NestJS.
+- `FRONTEND/` — aplicación React. Todavía es la plantilla de Vite sin cambios.
+- Raíz — `package.json` y `playwright.config.ts` para las pruebas end-to-end del navegador (`tests/`).
+- `SLQLITE/` — carpeta con los datos (`data/bitacora.sqlite`, ignorado por git) y las herramientas de SQLite.
+- `BACKEND_respaldo/`, `claude-skills/` (repositorio anidado propio) y `ideas imagenes/` no son parte de la aplicación. No los modifiques ni los agregues a commits.
+
+## Comandos
+
+Backend (ejecutar desde `backend/`, porque la ruta de la base de datos depende del directorio de trabajo):
+
+```bash
+npm install
+npm run start:dev                  # modo watch, puerto 3000 (variable PORT)
+npm run build                      # nest build -> dist/
+npm test                           # pruebas unitarias (*.spec.ts junto al código)
+npm test -- arreglos.service       # una sola prueba unitaria
+npm run test:e2e                   # pruebas e2e en backend/test (*.e2e-spec.ts)
+npm run test:e2e -- app.e2e-spec   # una sola prueba e2e
+npm run lint                       # oxlint con verificación de tipos
+npm run format                     # prettier sobre src y test
+```
+
+Frontend (desde `FRONTEND/`):
+
+```bash
+npm install
+npm run dev
+npm run build                      # tsc -b && vite build
+npm run lint                       # eslint .
+```
+
+Playwright (desde la raíz; el `webServer` está comentado, así que hay que levantar la app antes):
+
+```bash
+npx playwright test
+npx playwright test tests/example.spec.ts
+npx playwright test --project=chromium
+npx playwright show-report
+```
+
+## Arquitectura del backend
+
+- `src/main.ts` crea la app desde `AppModule` y escucha en `PORT` (3000 por defecto).
+- `src/app.module.ts` configura TypeORM con `better-sqlite3`, `autoLoadEntities: true` y `synchronize: true`. El esquema se crea y se modifica al arrancar, sin migraciones. Cuando el esquema cambie de forma incompatible, habrá que decidir si se añaden migraciones.
+- La ruta de la base de datos se resuelve como `process.cwd()/../SLQLITE/data/bitacora.sqlite`. Por eso el backend debe arrancarse desde `backend/`.
+- Los módulos de funcionalidad siguen el patrón de Nest: `*.entity.ts`, `*.service.ts` (repositorios con `@InjectRepository`), `*.controller.ts` (rutas y validación) y `*.module.ts` (`TypeOrmModule.forFeature`).
+- La validación se hace a mano en los controladores. No hay DTOs ni `ValidationPipe` configurados.
+
+## Convenciones
+
+- Las pruebas unitarias van junto al código (`*.spec.ts`, según `jest.config.ts`). Las e2e van en `backend/test/` (`*.e2e-spec.ts`, según `test/jest-e2e.json`).
+- El linter es oxlint con verificación de tipos. `typescript/no-floating-promises` es un error. Por eso `main.ts` usa `void bootstrap()`.
+
+## Flujo de trabajo obligatorio
+
+- **Ramas por feature:** cada funcionalidad nueva va en su propia rama (`feature/<nombre>`) creada desde la rama base actual. Las correcciones de configuración van en `chore/<nombre>`.
+- **Commits:** comitear al terminar cada feature. Usar mensajes en español, con la línea `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>` al final.
+- **No hacer `push` ni `merge`.** Esto lo decide el usuario.
+- **`readme.md`:** actualizarlo en cada feature con la sección "Funcionalidades implementadas", describiendo lo que ya funciona. No borrar la especificación original.
+- **`package.json`:** instalar los paquetes con `npm install <paquete>` en el proyecto correspondiente (`backend/` o `FRONTEND/`), para que el `package.json` y el lockfile se actualicen. Leaflet va en `FRONTEND/`.
+- **Archivos sin commitear:** al hacer commit, agregar rutas explícitas. No usar `git add -A`, porque incluiría `claude-skills/` (repositorio anidado).
