@@ -220,6 +220,35 @@ h2 {
   font-size: 14px;
 }
 
+.menu-principal {
+  display: flex;
+  gap: 4px;
+  padding: 0 24px;
+  background: var(--tarjeta);
+  border-bottom: 1px solid var(--borde);
+}
+
+.menu-principal button {
+  padding: 14px 16px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--texto-suave);
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+}
+
+.menu-principal button.activa {
+  color: var(--azul);
+  border-bottom-color: var(--azul);
+}
+
+.menu-principal button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .contenido {
   max-width: 720px;
   margin: 48px auto;

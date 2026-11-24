@@ -16,9 +16,16 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - `POST /arreglos`: guarda un arreglo de números. Responde `400` si el cuerpo no es un arreglo de números finitos.
   - `GET /arreglos`: lista los arreglos guardados, ordenados por id.
 
+- **Consulta de elementos:**
+  - `GET /elementos`: lista los elementos. Acepta los filtros `texto` (busca en código, nombre, descripción y ubicación, sin distinguir mayúsculas), `categoria` y `estado`.
+  - `GET /elementos/:id`: detalle de un elemento. Responde `404` si no existe.
+  - `POST /elementos`: registra un elemento con código único, nombre, categoría y, opcionalmente, cantidad, estado, descripción, motivo de uso y ubicación.
+  - Categorías: poste, pozo, transformador, gabinete, caja de revisión, cable, otro. Estados: disponible, en uso, en mantenimiento, retirado.
+  - En el frontend, la pantalla "Consultar" muestra la búsqueda, los filtros, la tabla de resultados y el detalle del elemento seleccionado.
+
 ### Pendiente
 
-Recuperación de contraseña (requiere configurar el envío de correos), elementos y códigos de asignación, mapa 2D con Leaflet, áreas de trabajo, usuarios, reportes en PDF y notificaciones.
+Solicitud de códigos, recuperación de contraseña (requiere configurar el envío de correos), mapa 2D con Leaflet, áreas de trabajo, usuarios, reportes en PDF y notificaciones.
 
 ---
 

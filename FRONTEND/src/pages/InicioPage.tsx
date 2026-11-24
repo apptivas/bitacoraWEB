@@ -1,4 +1,5 @@
 import type { Usuario } from '../api/auth'
+import ConsultasPage from './ConsultasPage'
 
 interface Props {
   usuario: Usuario
@@ -18,10 +19,16 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
         </div>
       </header>
 
-      <section className="contenido">
-        <h2>Bienvenido</h2>
-        <p>Desde aquí podrás consultar y registrar elementos cuando esas funciones estén disponibles.</p>
-      </section>
+      <nav className="menu-principal" aria-label="Secciones">
+        <button type="button" className="activa" aria-current="page">
+          Consultar
+        </button>
+        <button type="button" disabled title="Próximamente">
+          Solicitar códigos
+        </button>
+      </nav>
+
+      <ConsultasPage />
     </main>
   )
 }

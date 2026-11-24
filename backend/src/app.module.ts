@@ -7,6 +7,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ArreglosModule } from './arreglos/arreglos.module';
 import { AuthModule } from './auth/auth.module';
+import { ElementosModule } from './elementos/elementos.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
 
 @Module({
@@ -29,6 +30,7 @@ import { UsuariosModule } from './usuarios/usuarios.module';
     ArreglosModule,
     UsuariosModule,
     AuthModule,
+    ElementosModule,
   ],
 
   controllers: [AppController],

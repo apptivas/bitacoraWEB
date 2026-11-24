@@ -1,0 +1,275 @@
+/* Estilos de la pantalla de consulta de elementos. */
+
+.consultas {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+}
+
+.consultas-encabezado h2 {
+  font-size: 26px;
+}
+
+.consultas-encabezado p {
+  margin-top: 4px;
+  color: var(--texto-suave);
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 20px 0 12px;
+  padding: 16px;
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+}
+
+.filtros label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--texto-suave);
+}
+
+.filtros input,
+.filtros select {
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--texto);
+  background: #fff;
+  text-transform: none;
+}
+
+.filtros input:focus,
+.filtros select:focus {
+  outline: 2px solid var(--azul);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.campo-buscar {
+  flex: 1 1 320px;
+  position: relative;
+}
+
+.campo-buscar input {
+  width: 100%;
+  padding-left: 36px;
+}
+
+.icono-lupa {
+  position: absolute;
+  left: 12px;
+  bottom: 9px;
+  font-size: 18px;
+  color: var(--texto-suave);
+  pointer-events: none;
+}
+
+.boton-texto {
+  border: 0;
+  background: none;
+  color: var(--azul);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 10px 6px;
+  text-decoration: underline;
+}
+
+.resumen {
+  font-size: 14px;
+  color: var(--texto-suave);
+  margin-bottom: 12px;
+}
+
+.consultas-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+}
+
+.tabla-contenedor {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  overflow: hidden;
+  min-height: 240px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+thead th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+  background: #f5f8fa;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--borde);
+}
+
+tbody td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #edf2f5;
+  vertical-align: middle;
+}
+
+tbody tr {
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+tbody tr:hover {
+  background: #f3f8fb;
+}
+
+tbody tr:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: -2px;
+}
+
+tbody tr.seleccionada {
+  background: #e3f0f6;
+}
+
+.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.codigo {
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-weight: 600;
+  color: var(--azul-oscuro);
+  white-space: nowrap;
+}
+
+.etiqueta {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #eef3f6;
+  color: var(--texto);
+  font-size: 13px;
+}
+
+.estado {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #eef0f2;
+  color: #4b5563;
+}
+
+.estado-disponible {
+  background: #dcf5e7;
+  color: #166534;
+}
+
+.estado-en-uso {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.estado-en-mantenimiento {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.estado-retirado {
+  background: #eceff1;
+  color: #546e7a;
+}
+
+.vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 24px;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+.detalle {
+  position: sticky;
+  top: 16px;
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.detalle-codigo {
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.detalle h3 {
+  margin: 4px 0 10px;
+  font-size: 20px;
+  color: var(--azul-oscuro);
+}
+
+.detalle dl {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2px 0;
+  margin: 18px 0 0;
+  font-size: 14px;
+}
+
+.detalle dt {
+  margin-top: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+}
+
+.detalle dd {
+  margin: 2px 0 0;
+  color: var(--texto);
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.detalle-vacio {
+  color: var(--texto-suave);
+  font-size: 14px;
+  padding: 24px 0;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .consultas-cuerpo {
+    grid-template-columns: 1fr;
+  }
+
+  .detalle {
+    position: static;
+  }
+}

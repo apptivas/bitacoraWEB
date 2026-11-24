@@ -61,7 +61,8 @@ npx playwright show-report
 - Contraseñas con scrypt (`src/auth/clave.ts`), formato `scrypt$<sal>$<hash>`.
 - Tokens JWT firmados con `JWT_SECRET` (variable de entorno). Si no existe, se usa un valor de desarrollo fijo en `auth.module.ts`; cambiarlo antes de producción.
 - `JwtAuthGuard` protege las rutas; el usuario queda en `req.usuario`.
-- Frontend: el token se guarda en `localStorage` (clave `bitacora.token`). Vite reenvía `/auth` al backend en el puerto 3000 (`vite.config.ts`), así que no hay CORS en desarrollo.
+- Frontend: el token se guarda en `localStorage` (clave `bitacora.token`). Vite reenvía `/auth` y `/elementos` al backend en el puerto 3000 (`vite.config.ts`), así que no hay CORS en desarrollo. Cada ruta nueva de la API debe agregarse también a ese proxy; si no, el frontend recibe el HTML de la app en lugar de JSON.
+- Elementos: `ElementoEntity` (código único, categoría, estado, etc.). Las categorías y estados válidos están en `elemento.entity.ts` y deben coincidir con `FRONTEND/src/api/elementos.ts`.
 - Frontend: `src/api/` contiene las llamadas HTTP y `src/pages/` las pantallas. `App.tsx` decide entre login y la pantalla de inicio.
 
 ## Arquitectura del backend
