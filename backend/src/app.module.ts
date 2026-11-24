@@ -8,6 +8,8 @@ import { AppService } from './app.service';
 import { ArreglosModule } from './arreglos/arreglos.module';
 import { AuthModule } from './auth/auth.module';
 import { ElementosModule } from './elementos/elementos.module';
+import { ManualesModule } from './manuales/manuales.module';
+import { SolicitudesModule } from './solicitudes/solicitudes.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
 
 @Module({
@@ -31,6 +33,8 @@ import { UsuariosModule } from './usuarios/usuarios.module';
     UsuariosModule,
     AuthModule,
     ElementosModule,
+    SolicitudesModule,
+    ManualesModule,
   ],
 
   controllers: [AppController],

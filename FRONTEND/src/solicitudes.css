@@ -1,0 +1,233 @@
+/* Estilos de la pantalla Solicitar códigos. */
+
+.solicitudes {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+}
+
+.solicitudes-encabezado h2 {
+  font-size: 26px;
+}
+
+.solicitudes-encabezado p {
+  margin-top: 4px;
+  color: var(--texto-suave);
+}
+
+.solicitudes-cuerpo {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 20px;
+}
+
+.guia,
+.tarjeta-form,
+.tarjeta-lista {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.guia {
+  position: sticky;
+  top: 16px;
+  background: linear-gradient(180deg, #eaf4f8, #ffffff 60%);
+}
+
+.guia-icono {
+  font-size: 28px;
+}
+
+.guia h3,
+.tarjeta-form h3,
+.tarjeta-lista h3 {
+  margin: 8px 0 6px;
+  font-size: 18px;
+  color: var(--azul-oscuro);
+}
+
+.guia p {
+  font-size: 14px;
+  color: var(--texto-suave);
+  line-height: 1.5;
+}
+
+.guia ul {
+  margin: 12px 0 18px;
+  padding-left: 18px;
+  font-size: 14px;
+  color: var(--texto);
+  line-height: 1.5;
+}
+
+.guia li + li {
+  margin-top: 6px;
+}
+
+.columna-principal {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.tarjeta-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tarjeta-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.tarjeta-form input,
+.tarjeta-form select,
+.tarjeta-form textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--texto);
+  background: #fff;
+}
+
+.tarjeta-form input:focus,
+.tarjeta-form select:focus,
+.tarjeta-form textarea:focus {
+  outline: 2px solid var(--azul);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.tarjeta-form textarea {
+  resize: vertical;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.destinos {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.destinos legend {
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.destinos .opcion {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.destinos .opcion.activa {
+  border-color: var(--azul);
+  background: #e6f2f7;
+  color: var(--azul-oscuro);
+}
+
+.destinos .opcion input {
+  accent-color: var(--azul);
+}
+
+.opcional {
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
+.tarjeta-form .boton-principal {
+  align-self: flex-end;
+  min-width: 200px;
+}
+
+.mensaje.exito {
+  background: #dcf5e7;
+  color: #166534;
+}
+
+.tarjeta-lista table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+.tarjeta-lista th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.tarjeta-lista td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #edf2f5;
+  vertical-align: middle;
+}
+
+.tarjeta-lista .numero {
+  text-align: right;
+}
+
+.vacio-texto {
+  color: var(--texto-suave);
+  font-size: 14px;
+}
+
+.estado-pendiente {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+  background: #fef3c7;
+  color: #92400e;
+}
+
+@media (max-width: 900px) {
+  .solicitudes-cuerpo {
+    grid-template-columns: 1fr;
+  }
+
+  .guia {
+    position: static;
+  }
+
+  .destinos {
+    grid-template-columns: 1fr;
+  }
+
+  .fila {
+    grid-template-columns: 1fr;
+  }
+}

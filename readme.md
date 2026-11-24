@@ -23,9 +23,17 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - Categorías: poste, pozo, transformador, gabinete, caja de revisión, cable, otro. Estados: disponible, en uso, en mantenimiento, retirado.
   - En el frontend, la pantalla "Consultar" muestra la búsqueda, los filtros, la tabla de resultados y el detalle del elemento seleccionado.
 
+- **Solicitud de códigos:**
+  - `POST /solicitudes`: registra una solicitud de códigos para postes, transformadores, gabinetes o pozos. Indica cantidad (1 a 1000), destino (stock, proyecto o cliente), proyecto o motivo, ubicación y observaciones opcionales. Queda en estado `pendiente`.
+  - `GET /solicitudes`: lista solo las solicitudes del usuario que consulta.
+  - En el frontend, la pantalla "Solicitar códigos" tiene el formulario y la lista "Mis solicitudes".
+- **Manual de etiquetado:**
+  - `GET /manuales/etiquetado`: descarga en PDF el manual "Manual de etiquetado de nuevos elementos" (GD.GG.851.MG.02, versión 01, 2023). Requiere sesión.
+  - El PDF se guarda en `backend/archivos/manuales/`.
+
 ### Pendiente
 
-Solicitud de códigos, recuperación de contraseña (requiere configurar el envío de correos), mapa 2D con Leaflet, áreas de trabajo, usuarios, reportes en PDF y notificaciones.
+Asignación del rango de códigos por parte de Geomática (requiere rol administrador), recuperación de contraseña (requiere configurar el envío de correos), mapa 2D con Leaflet, áreas de trabajo, usuarios, reportes en PDF y notificaciones.
 
 ---
 

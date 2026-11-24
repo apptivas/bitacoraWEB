@@ -1,12 +1,18 @@
+import { useState } from 'react'
 import type { Usuario } from '../api/auth'
 import ConsultasPage from './ConsultasPage'
+import SolicitudesPage from './SolicitudesPage'
 
 interface Props {
   usuario: Usuario
   onCerrarSesion: () => void
 }
 
+type Seccion = 'consultar' | 'solicitar'
+
 export default function InicioPage({ usuario, onCerrarSesion }: Props) {
+  const [seccion, setSeccion] = useState<Seccion>('consultar')
+
   return (
     <main className="pagina-inicio">
       <header className="barra">
@@ -20,15 +26,25 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
       </header>
 
       <nav className="menu-principal" aria-label="Secciones">
-        <button type="button" className="activa" aria-current="page">
+        <button
+          type="button"
+          className={seccion === 'consultar' ? 'activa' : ''}
+          aria-current={seccion === 'consultar' ? 'page' : undefined}
+          onClick={() => setSeccion('consultar')}
+        >
           Consultar
         </button>
-        <button type="button" disabled title="Próximamente">
+        <button
+          type="button"
+          className={seccion === 'solicitar' ? 'activa' : ''}
+          aria-current={seccion === 'solicitar' ? 'page' : undefined}
+          onClick={() => setSeccion('solicitar')}
+        >
           Solicitar códigos
         </button>
       </nav>
 
-      <ConsultasPage />
+      {seccion === 'consultar' ? <ConsultasPage /> : <SolicitudesPage />}
     </main>
   )
 }

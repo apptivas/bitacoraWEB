@@ -10,6 +10,8 @@ export default defineConfig({
     proxy: {
       '/auth': 'http://localhost:3000',
       '/elementos': 'http://localhost:3000',
+      '/solicitudes': 'http://localhost:3000',
+      '/manuales': 'http://localhost:3000',
     },
   },
 })
