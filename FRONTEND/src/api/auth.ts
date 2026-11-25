@@ -41,13 +41,14 @@ export function iniciarSesion(correo: string, clave: string) {
   return enviar<RespuestaSesion>('/auth/login', { correo, clave })
 }
 
-export function registrarCuenta(correo: string, clave: string) {
-  return enviar<RespuestaSesion>('/auth/registro', { correo, clave })
+export function registrarCuenta(correo: string, clave: string, turnstileToken: string) {
+  return enviar<RespuestaSesion>('/auth/registro', { correo, clave, turnstileToken })
 }
 
 export interface ConfiguracionAcceso {
   dominioRestringido: boolean
   dominio: string
+  turnstileSiteKey: string
 }
 
 export async function obtenerConfiguracionAcceso(): Promise<ConfiguracionAcceso> {

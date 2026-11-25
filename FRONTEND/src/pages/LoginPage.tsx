@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   iniciarSesion,
   obtenerConfiguracionAcceso,
@@ -6,6 +6,7 @@ import {
   type ConfiguracionAcceso,
   type RespuestaSesion,
 } from '../api/auth'
+import { cargarTurnstile } from '../api/turnstile'
 
 const DOMINIO = '@elecgalapagos.com.ec'
 
@@ -23,9 +24,13 @@ export default function LoginPage({ onSesionIniciada }: Props) {
   const [cargando, setCargando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [configuracion, setConfiguracion] = useState<ConfiguracionAcceso | null>(null)
+  const [tokenHumano, setTokenHumano] = useState<string | null>(null)
+  const contenedorTurnstile = useRef<HTMLDivElement>(null)
+  const widgetId = useRef<string | null>(null)
 
   // Hasta conocer la configuración se asume la restricción de dominio (lo más seguro).
   const restringido = configuracion?.dominioRestringido ?? true
+  const claveTurnstile = configuracion?.turnstileSiteKey ?? ''
   const esCrear = modo === 'crear'
 
   useEffect(() => {
@@ -39,6 +44,37 @@ export default function LoginPage({ onSesionIniciada }: Props) {
       vigente = false
     }
   }, [])
+
+  // El widget solo existe en la pestaña "Crear cuenta".
+  useEffect(() => {
+    const contenedor = contenedorTurnstile.current
+    if (!esCrear || !claveTurnstile || !contenedor) return
+
+    let vigente = true
+    cargarTurnstile()
+      .then((turnstile) => {
+        if (!vigente) return
+        widgetId.current = turnstile.render(contenedor, {
+          sitekey: claveTurnstile,
+          theme: 'light',
+          callback: (token) => setTokenHumano(token),
+          'expired-callback': () => setTokenHumano(null),
+          'error-callback': () => setTokenHumano(null),
+        })
+      })
+      .catch((err: Error) => {
+        if (vigente) setError(err.message)
+      })
+
+    return () => {
+      vigente = false
+      setTokenHumano(null)
+      if (widgetId.current && window.turnstile) {
+        window.turnstile.remove(widgetId.current)
+      }
+      widgetId.current = null
+    }
+  }, [esCrear, claveTurnstile])
 
   function cambiarModo(nuevo: Modo) {
     setModo(nuevo)
@@ -56,15 +92,28 @@ export default function LoginPage({ onSesionIniciada }: Props) {
       setError(`El correo debe terminar en ${DOMINIO}.`)
       return
     }
+    if (esCrear && !claveTurnstile) {
+      setError('La verificación de seguridad no está configurada en el servidor.')
+      return
+    }
+    if (esCrear && !tokenHumano) {
+      setError('Completa la verificación de seguridad antes de crear la cuenta.')
+      return
+    }
 
     setCargando(true)
     try {
       const respuesta = esCrear
-        ? await registrarCuenta(correoLimpio, clave)
+        ? await registrarCuenta(correoLimpio, clave, tokenHumano ?? '')
         : await iniciarSesion(correoLimpio, clave)
       onSesionIniciada(respuesta)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error inesperado.')
+      // Cada token de Turnstile sirve una sola vez: tras un intento fallido hay que resolver otro.
+      if (esCrear) {
+        setTokenHumano(null)
+        if (widgetId.current && window.turnstile) window.turnstile.reset(widgetId.current)
+      }
     } finally {
       setCargando(false)
     }
@@ -130,6 +179,8 @@ export default function LoginPage({ onSesionIniciada }: Props) {
               required
             />
           </label>
+
+          {esCrear && <div ref={contenedorTurnstile} className="turnstile" />}
 
           {error && <p className="mensaje error" role="alert">{error}</p>}
           {aviso && <p className="mensaje aviso">{aviso}</p>}

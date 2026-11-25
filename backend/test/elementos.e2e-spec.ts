@@ -11,6 +11,8 @@ import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
 import { MailService } from '../src/mail/mail.service';
 import { mockMailService } from './mock-correo';
+import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
+import { TurnstileService } from '../src/auth/turnstile.service';
 
 describe('Consulta de elementos (e2e)', () => {
   let app: INestApplication<App>;
@@ -32,6 +34,8 @@ describe('Consulta de elementos (e2e)', () => {
     })
       .overrideProvider(MailService)
       .useValue(mockMailService)
+      .overrideProvider(TurnstileService)
+      .useValue(mockTurnstileService)
       .compile();
 
     app = moduleRef.createNestApplication();
@@ -39,7 +43,7 @@ describe('Consulta de elementos (e2e)', () => {
 
     const registro = await request(app.getHttpServer())
       .post('/auth/registro')
-      .send({ correo: 'consultas@elecgalapagos.com.ec', clave: 'clave-segura-1' })
+      .send({ correo: 'consultas@elecgalapagos.com.ec', clave: 'clave-segura-1', turnstileToken: TOKEN_TURNSTILE_PRUEBA })
       .expect(201);
     token = registro.body.token;
 

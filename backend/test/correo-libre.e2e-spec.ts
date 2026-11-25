@@ -9,6 +9,8 @@ import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
 import { MailService } from '../src/mail/mail.service';
 import { mockMailService } from './mock-correo';
+import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
+import { TurnstileService } from '../src/auth/turnstile.service';
 
 // Prueba del interruptor PERMITIR_CUALQUIER_CORREO (modo de pruebas temporal).
 describe('Registro con correo libre (e2e)', () => {
@@ -30,6 +32,8 @@ describe('Registro con correo libre (e2e)', () => {
     })
       .overrideProvider(MailService)
       .useValue(mockMailService)
+      .overrideProvider(TurnstileService)
+      .useValue(mockTurnstileService)
       .compile();
 
     app = moduleRef.createNestApplication();
@@ -45,7 +49,7 @@ describe('Registro con correo libre (e2e)', () => {
   const registrar = (correo: string) =>
     request(app.getHttpServer())
       .post('/auth/registro')
-      .send({ correo, clave: 'clave-segura-1' });
+      .send({ correo, clave: 'clave-segura-1', turnstileToken: TOKEN_TURNSTILE_PRUEBA });
 
   it('con la restricción activa solo acepta el dominio institucional', async () => {
     delete process.env.PERMITIR_CUALQUIER_CORREO;

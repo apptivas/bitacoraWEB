@@ -9,6 +9,8 @@ import { ElementoEntity } from '../src/elementos/elemento.entity';
 import { ElementosModule } from '../src/elementos/elementos.module';
 import { ManualesModule } from '../src/manuales/manuales.module';
 import { MailService } from '../src/mail/mail.service';
+import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
+import { TurnstileService } from '../src/auth/turnstile.service';
 import { SolicitudEntity } from '../src/solicitudes/solicitud.entity';
 import { CORREO_ADMINISTRADOR } from '../src/solicitudes/solicitudes.service';
 import { SolicitudesModule } from '../src/solicitudes/solicitudes.module';
@@ -39,7 +41,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
   const registrar = async (correo: string, clave: string) => {
     const res = await request(app.getHttpServer())
       .post('/auth/registro')
-      .send({ correo, clave })
+      .send({ correo, clave, turnstileToken: TOKEN_TURNSTILE_PRUEBA })
       .expect(201);
     return res.body.token as string;
   };
@@ -68,6 +70,8 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
           return { messageId: 'prueba' };
         },
       })
+      .overrideProvider(TurnstileService)
+      .useValue(mockTurnstileService)
       .compile();
 
     app = moduleRef.createNestApplication();

@@ -9,6 +9,8 @@ import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
 import { MailService } from '../src/mail/mail.service';
 import { correosDePrueba, mockMailService } from './mock-correo';
+import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
+import { TurnstileService } from '../src/auth/turnstile.service';
 
 describe('Autenticación (e2e)', () => {
   let app: INestApplication<App>;
@@ -28,6 +30,8 @@ describe('Autenticación (e2e)', () => {
     })
       .overrideProvider(MailService)
       .useValue(mockMailService)
+      .overrideProvider(TurnstileService)
+      .useValue(mockTurnstileService)
       .compile();
 
     app = moduleRef.createNestApplication();
@@ -44,11 +48,24 @@ describe('Autenticación (e2e)', () => {
   it('registra una cuenta con dominio permitido y devuelve un token', async () => {
     const res = await request(app.getHttpServer())
       .post('/auth/registro')
-      .send({ correo, clave })
+      .send({ correo, clave, turnstileToken: TOKEN_TURNSTILE_PRUEBA })
       .expect(201);
 
     expect(res.body.token).toEqual(expect.any(String));
     expect(res.body.usuario).toEqual({ correo, rol: 'usuario' });
+  });
+
+  it('rechaza el registro sin token de Turnstile o con un token inválido', async () => {
+    await request(app.getHttpServer())
+      .post('/auth/registro')
+      .send({ correo: 'bot@elecgalapagos.com.ec', clave })
+      .expect(400);
+
+    const res = await request(app.getHttpServer())
+      .post('/auth/registro')
+      .send({ correo: 'bot@elecgalapagos.com.ec', clave, turnstileToken: 'token-falso' })
+      .expect(400);
+    expect(res.body.message).toContain('verificación de seguridad');
   });
 
   it('envía un correo de bienvenida al crear la cuenta, sin incluir la contraseña', () => {
@@ -62,21 +79,21 @@ describe('Autenticación (e2e)', () => {
   it('rechaza un correo de otro dominio', async () => {
     await request(app.getHttpServer())
       .post('/auth/registro')
-      .send({ correo: 'alguien@gmail.com', clave })
+      .send({ correo: 'alguien@gmail.com', clave, turnstileToken: TOKEN_TURNSTILE_PRUEBA })
       .expect(400);
   });
 
   it('rechaza una contraseña demasiado corta', async () => {
     await request(app.getHttpServer())
       .post('/auth/registro')
-      .send({ correo: 'corto@elecgalapagos.com.ec', clave: '123' })
+      .send({ correo: 'corto@elecgalapagos.com.ec', clave: '123', turnstileToken: TOKEN_TURNSTILE_PRUEBA })
       .expect(400);
   });
 
   it('no permite registrar dos veces el mismo correo, sin importar mayúsculas', async () => {
     await request(app.getHttpServer())
       .post('/auth/registro')
-      .send({ correo: correo.toUpperCase(), clave })
+      .send({ correo: correo.toUpperCase(), clave, turnstileToken: TOKEN_TURNSTILE_PRUEBA })
       .expect(409);
   });
 

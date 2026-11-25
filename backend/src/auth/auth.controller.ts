@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { AuthService, DOMINIO_CORREO, dominioRestringido } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import { TurnstileService } from './turnstile.service';
 import type { PeticionAutenticada } from './tipos';
 
 function validarCredenciales(body: unknown): { correo: string; clave: string } {
@@ -22,11 +23,25 @@ function validarCredenciales(body: unknown): { correo: string; clave: string } {
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly turnstile: TurnstileService,
+  ) {}
 
   @Post('registro')
-  registrar(@Body() body: unknown) {
+  async registrar(@Req() req: { ip?: string }, @Body() body: unknown) {
     const { correo, clave } = validarCredenciales(body);
+
+    // El registro exige un token válido de Turnstile: evita cuentas creadas por bots.
+    const token = (body as { turnstileToken?: unknown }).turnstileToken;
+    if (typeof token !== 'string' || token === '') {
+      throw new BadRequestException('Completa la verificación de seguridad.');
+    }
+    const humano = await this.turnstile.verificar(token, req.ip);
+    if (!humano) {
+      throw new BadRequestException('La verificación de seguridad no es válida. Inténtalo de nuevo.');
+    }
+
     return this.auth.registrar(correo, clave);
   }
 
@@ -41,7 +56,12 @@ export class AuthController {
   @Get('configuracion')
   configuracion() {
     const restringido = dominioRestringido();
-    return { dominioRestringido: restringido, dominio: DOMINIO_CORREO };
+    // La clave pública de Turnstile no es secreta: el widget la necesita en el navegador.
+    return {
+      dominioRestringido: restringido,
+      dominio: DOMINIO_CORREO,
+      turnstileSiteKey: process.env.TURNSTILE_SITE_KEY ?? '',
+    };
   }
 
   @Get('perfil')
