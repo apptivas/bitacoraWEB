@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { DestinoSolicitud, SolicitudEntity, TipoSolicitud } from './solicitud.entity';
@@ -60,73 +60,5 @@ Ingresa a Bitácora para revisar esta solicitud.`,
       where: { solicitante },
       order: { creadoEn: 'DESC', id: 'DESC' },
     });
-  }
-
-  listarTodas(): Promise<SolicitudEntity[]> {
-    return this.repositorio.find({
-      order: { creadoEn: 'DESC', id: 'DESC' },
-    });
-  }
-
-  async aprobar(id: number): Promise<SolicitudEntity> {
-    const solicitud = await this.buscarPendiente(id);
-    solicitud.estado = 'aprobada';
-    const actualizada = await this.repositorio.save(solicitud);
-
-    await this.notificarSolicitante(
-      actualizada,
-      'Solicitud aprobada',
-      `Tu solicitud ha sido aprobada.
-
-Tipo de elemento: ${actualizada.tipoElemento}
-Cantidad: ${actualizada.cantidad}
-Proyecto: ${actualizada.proyecto}
-Ubicación: ${actualizada.ubicacion}
-
-Puedes ingresar al sistema para consultar los detalles.`,
-    );
-
-    return actualizada;
-  }
-
-  async rechazar(id: number, motivo: string): Promise<SolicitudEntity> {
-    const solicitud = await this.buscarPendiente(id);
-    solicitud.estado = 'rechazada';
-    const actualizada = await this.repositorio.save(solicitud);
-
-    await this.notificarSolicitante(
-      actualizada,
-      'Solicitud rechazada',
-      `Tu solicitud de materiales ha sido rechazada.
-
-Tipo de elemento: ${actualizada.tipoElemento}
-Cantidad: ${actualizada.cantidad}
-Proyecto: ${actualizada.proyecto}
-Ubicación: ${actualizada.ubicacion}
-
-Motivo del rechazo:
-${motivo}`,
-    );
-
-    return actualizada;
-  }
-
-  private async buscarPendiente(id: number): Promise<SolicitudEntity> {
-    const solicitud = await this.repositorio.findOneBy({ id });
-    if (!solicitud) {
-      throw new NotFoundException('La solicitud no existe.');
-    }
-    if (solicitud.estado !== 'pendiente') {
-      throw new ConflictException('La solicitud ya fue procesada.');
-    }
-    return solicitud;
-  }
-
-  private async notificarSolicitante(solicitud: SolicitudEntity, asunto: string, mensaje: string) {
-    try {
-      await this.mailService.enviarCorreo(solicitud.solicitante, asunto, mensaje);
-    } catch (error) {
-      console.error(`No se pudo enviar el correo "${asunto}":`, error);
-    }
   }
 }

@@ -53,32 +53,3 @@ export async function listarSolicitudes(): Promise<Solicitud[]> {
   return datos as Solicitud[]
 }
 
-// Solo administradores: todas las solicitudes del sistema.
-export async function listarTodasSolicitudes(): Promise<Solicitud[]> {
-  const respuesta = await fetch('/solicitudes/admin/todas', { headers: cabeceras() })
-  if (!respuesta.ok) return leerError(respuesta, 'No se pudieron cargar las solicitudes.')
-  const datos: unknown = await respuesta.json()
-  if (!Array.isArray(datos)) {
-    throw new Error('La respuesta del servidor no tiene el formato esperado.')
-  }
-  return datos as Solicitud[]
-}
-
-export async function aprobarSolicitud(id: number): Promise<Solicitud> {
-  const respuesta = await fetch(`/solicitudes/${id}/aprobar`, {
-    method: 'PATCH',
-    headers: cabeceras(),
-  })
-  if (!respuesta.ok) return leerError(respuesta, 'No se pudo aprobar la solicitud.')
-  return (await respuesta.json()) as Solicitud
-}
-
-export async function rechazarSolicitud(id: number, motivo: string): Promise<Solicitud> {
-  const respuesta = await fetch(`/solicitudes/${id}/rechazar`, {
-    method: 'PATCH',
-    headers: cabeceras({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ motivo }),
-  })
-  if (!respuesta.ok) return leerError(respuesta, 'No se pudo rechazar la solicitud.')
-  return (await respuesta.json()) as Solicitud
-}

@@ -65,7 +65,7 @@ npx playwright show-report
 - Elementos: `ElementoEntity` (código único, categoría, estado, etc.). Las categorías y estados válidos están en `elemento.entity.ts` y deben coincidir con `FRONTEND/src/api/elementos.ts`.
 - Solicitudes: `SolicitudEntity` y `SolicitudesService` (cada usuario solo ve las suyas). Tipos y destinos válidos en `solicitud.entity.ts` y en `FRONTEND/src/api/solicitudes.ts`, que deben coincidir.
 - **Modo de pruebas temporal:** `PERMITIR_CUALQUIER_CORREO=true` en `backend/.env` permite registrarse con cualquier dominio (`dominioRestringido()` en `auth.service.ts`). El formulario lo sabe por `GET /auth/configuracion` y muestra un aviso. Para restaurar la restricción, quitar esa línea de `.env` y reiniciar el backend. No dejarlo activo en producción.
-- Roles: el registro siempre crea usuarios con rol `usuario`. El rol `admin` se asigna directamente en la base de datos. Las rutas de administración comprueban `req.usuario.rol === 'admin'`.
+- Roles: el registro siempre crea usuarios con rol `usuario`. El rol `admin` se asigna directamente en la base de datos. Las rutas de administración comprueban `req.usuario.rol === 'admin'` (hoy solo `POST /mail/enviar`; las solicitudes ya no tienen aprobación).
 - Correo: `MailService` (nodemailer) usa `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` y `SMTP_PASS` desde `backend/.env`. Si faltan, el backend no arranca. Las pruebas e2e mockean `MailService` con `overrideProvider` para no enviar correos reales.
 - Manuales: los PDF viven en `backend/archivos/manuales/`. El controlador los resuelve con `__dirname`, así que la ruta funciona desde `src/` y `dist/`.
 - Frontend: `src/api/` contiene las llamadas HTTP y `src/pages/` las pantallas. `App.tsx` decide entre login y la pantalla de inicio.

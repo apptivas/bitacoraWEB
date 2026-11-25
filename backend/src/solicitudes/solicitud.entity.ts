@@ -32,7 +32,7 @@ export class SolicitudEntity {
   @Column({ type: 'text', default: '' })
   observaciones!: string;
 
-  // Mientras no exista un rol administrador, todas las solicitudes quedan pendientes.
+  // Las solicitudes no tienen flujo de aprobación: el campo queda en 'pendiente' (se conserva por compatibilidad con datos existentes).
   @Column({ type: 'varchar', length: 20, default: 'pendiente' })
   estado!: string;
 

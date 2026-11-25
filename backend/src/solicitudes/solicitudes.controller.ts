@@ -2,10 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
-  ForbiddenException,
   Get,
-  Param,
-  Patch,
   Post,
   Req,
   UseGuards,
@@ -68,72 +65,9 @@ export class SolicitudesController {
     return this.solicitudes.crear(req.usuario!.sub, validarSolicitud(body));
   }
 
-  // Solo los administradores pueden consultar todas las solicitudes.
-  @Get('admin/todas')
-  listarTodas(@Req() req: PeticionAutenticada) {
-    if (req.usuario?.rol !== 'admin') {
-      throw new ForbiddenException(
-        'No tienes permisos para consultar todas las solicitudes.',
-      );
-    }
-
-    return this.solicitudes.listarTodas();
-  }
-
   // Solo devuelve las solicitudes del usuario que consulta.
   @Get()
   listar(@Req() req: PeticionAutenticada) {
     return this.solicitudes.listarDe(req.usuario!.sub);
   }
-
-  @Patch(':id/aprobar')
-  aprobar(
-    @Req() req: PeticionAutenticada,
-    @Param('id') idTexto: string,
-  ) {
-    // Comprobar que el usuario sea administrador.
-    if (req.usuario?.rol !== 'admin') {
-      throw new ForbiddenException(
-        'No tienes permisos para aprobar solicitudes.',
-      );
-    }
-
-    
-    
-    // Comprobar que el ID sea un número entero positivo.
-    const id = Number(idTexto);
-
-    if (!Number.isInteger(id) || id < 1) {
-      throw new BadRequestException('El ID de la solicitud no es válido.');
-    }
-
-    return this.solicitudes.aprobar(id);
-  }
-  
-  @Patch(':id/rechazar')
-  rechazar(
-    @Req() req: PeticionAutenticada,
-    @Param('id') idTexto: string,
-    @Body() body: { motivo?: string },
-  ) {
-    if (req.usuario?.rol !== 'admin') {
-      throw new ForbiddenException(
-        'No tienes permisos para rechazar solicitudes.',
-      );
-    }
-
-    const id = Number(idTexto);
-
-    if (!Number.isInteger(id) || id < 1) {
-      throw new BadRequestException('El ID de la solicitud no es válido.');
-    }
-
-    const motivo = textoRequerido(
-      body?.motivo,
-      'El motivo del rechazo',
-    );
-
-    return this.solicitudes.rechazar(id, motivo);
-  }
 }
-

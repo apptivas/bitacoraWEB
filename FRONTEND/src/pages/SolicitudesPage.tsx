@@ -10,7 +10,6 @@ import {
   type TipoSolicitud,
 } from '../api/solicitudes'
 import { descargarManualEtiquetado } from '../api/manuales'
-import AdministracionSolicitudes from './AdministracionSolicitudes'
 import '../solicitudes.css'
 
 const ETIQUETAS_TIPO: Record<TipoSolicitud, string> = {
@@ -38,11 +37,7 @@ const FORMULARIO_VACIO: NuevaSolicitud = {
   observaciones: '',
 }
 
-interface Props {
-  esAdmin: boolean
-}
-
-export default function SolicitudesPage({ esAdmin }: Props) {
+export default function SolicitudesPage() {
   const [formulario, setFormulario] = useState<NuevaSolicitud>(FORMULARIO_VACIO)
   const [enviando, setEnviando] = useState(false)
   const [mensaje, setMensaje] = useState<{ tipo: 'error' | 'exito'; texto: string } | null>(null)
@@ -237,7 +232,6 @@ export default function SolicitudesPage({ esAdmin }: Props) {
                     <th className="numero">Cant.</th>
                     <th>Destino</th>
                     <th>Proyecto</th>
-                    <th>Estado</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -248,15 +242,12 @@ export default function SolicitudesPage({ esAdmin }: Props) {
                       <td className="numero">{s.cantidad}</td>
                       <td>{ETIQUETAS_DESTINO[s.destino]}</td>
                       <td>{s.proyecto}</td>
-                      <td><span className="estado estado-pendiente">{s.estado}</span></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
           </div>
-
-          {esAdmin && <AdministracionSolicitudes />}
         </div>
       </div>
     </section>

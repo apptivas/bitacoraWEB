@@ -28,20 +28,15 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - `GET /solicitudes`: lista solo las solicitudes del usuario que consulta.
   - En el frontend, la pantalla "Solicitar códigos" tiene el formulario y la lista "Mis solicitudes".
   - Al crear una solicitud se envía un correo a la dirección del administrador (`CORREO_ADMINISTRADOR` en `solicitudes.service.ts`).
-- **Aprobación y rechazo de solicitudes (solo administrador):**
-  - `GET /solicitudes/admin/todas`: lista todas las solicitudes.
-  - `PATCH /solicitudes/:id/aprobar`: marca la solicitud como `aprobada` y envía un correo al solicitante.
-  - `PATCH /solicitudes/:id/rechazar`: requiere `motivo` en el cuerpo. Marca la solicitud como `rechazada` y envía el motivo al solicitante.
-  - Una solicitud ya procesada responde `409`. Un usuario sin rol de administrador recibe `403`.
-  - En el frontend, los administradores ven la sección "Administración de solicitudes" debajo de "Mis solicitudes", con botones para aprobar o rechazar.
   - Los correos salen por SMTP. Las credenciales van en `backend/.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`) y ese archivo no se versiona.
+  - Las solicitudes no tienen aprobación ni rechazo: el usuario solo la crea y queda registrada.
 - **Manual de etiquetado:**
   - `GET /manuales/etiquetado`: descarga en PDF el manual "Manual de etiquetado de nuevos elementos" (GD.GG.851.MG.02, versión 01, 2023). Requiere sesión.
   - El PDF se guarda en `backend/archivos/manuales/`.
 
 ### Pendiente
 
-Asignación del rango de códigos al aprobar una solicitud (Geomática), recuperación de contraseña, mapa 2D con Leaflet, áreas de trabajo, administración de usuarios, reportes en PDF y aviso al encargado SIG cuando se aprueba o rechaza.
+Asignación del rango de códigos por parte de Geomática, recuperación de contraseña, mapa 2D con Leaflet, áreas de trabajo, administración de usuarios y reportes en PDF.
 
 ---
 

@@ -1,9 +1,8 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { getDataSourceToken, TypeOrmModule } from '@nestjs/typeorm';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { DataSource } from 'typeorm';
 import { ArregloEntity } from '../src/arreglos/arreglo.entity';
 import { AuthModule } from '../src/auth/auth.module';
 import { ElementoEntity } from '../src/elementos/elemento.entity';
@@ -26,7 +25,6 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
   let app: INestApplication<App>;
   let tokenA: string;
   let tokenB: string;
-  let tokenAdmin: string;
   const correos: CorreoEnviado[] = [];
 
   const solicitudValida = {
@@ -77,18 +75,6 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
 
     tokenA = await registrar('tecnico.a@elecgalapagos.com.ec', 'clave-segura-1');
     tokenB = await registrar('tecnico.b@elecgalapagos.com.ec', 'clave-segura-2');
-
-    // El registro siempre crea usuarios comunes; el rol de administrador se asigna en la base de datos.
-    await registrar('admin@elecgalapagos.com.ec', 'clave-admin-1');
-    await moduleRef
-      .get<DataSource>(getDataSourceToken())
-      .getRepository(UsuarioEntity)
-      .update({ correo: 'admin@elecgalapagos.com.ec' }, { rol: 'admin' });
-    const login = await request(app.getHttpServer())
-      .post('/auth/login')
-      .send({ correo: 'admin@elecgalapagos.com.ec', clave: 'clave-admin-1' })
-      .expect(200);
-    tokenAdmin = login.body.token;
   });
 
   afterAll(async () => {
@@ -101,13 +87,12 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
       .set('Authorization', `Bearer ${token}`)
       .send(cuerpo);
 
-  it('crea una solicitud pendiente y avisa al administrador', async () => {
+  it('crea una solicitud y avisa al administrador', async () => {
     const res = await crear(tokenA).expect(201);
 
     expect(res.body).toMatchObject({
       ...solicitudValida,
       solicitante: 'tecnico.a@elecgalapagos.com.ec',
-      estado: 'pendiente',
     });
     expect(correos).toContainEqual(
       expect.objectContaining({
@@ -133,7 +118,9 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
       .set('Authorization', `Bearer ${tokenA}`)
       .expect(200);
     expect(listaA.body.length).toBeGreaterThanOrEqual(1);
-    expect(listaA.body.every((s: { solicitante: string }) => s.solicitante === 'tecnico.a@elecgalapagos.com.ec')).toBe(true);
+    expect(
+      listaA.body.every((s: { solicitante: string }) => s.solicitante === 'tecnico.a@elecgalapagos.com.ec'),
+    ).toBe(true);
 
     const listaB = await request(app.getHttpServer())
       .get('/solicitudes')
@@ -147,82 +134,19 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     await request(app.getHttpServer()).post('/solicitudes').send(solicitudValida).expect(401);
   });
 
-  it('solo el administrador lista todas las solicitudes', async () => {
-    await request(app.getHttpServer())
-      .get('/solicitudes/admin/todas')
-      .set('Authorization', `Bearer ${tokenA}`)
-      .expect(403);
-
-    const res = await request(app.getHttpServer())
-      .get('/solicitudes/admin/todas')
-      .set('Authorization', `Bearer ${tokenAdmin}`)
-      .expect(200);
-    expect(res.body.length).toBeGreaterThanOrEqual(1);
-  });
-
-  it('aprueba una solicitud, avisa al solicitante y no permite volver a procesarla', async () => {
-    const creada = await crear(tokenA, { ...solicitudValida, proyecto: 'Para aprobar' }).expect(201);
-    const id = creada.body.id;
-
-    const aprobada = await request(app.getHttpServer())
-      .patch(`/solicitudes/${id}/aprobar`)
-      .set('Authorization', `Bearer ${tokenAdmin}`)
-      .expect(200);
-    expect(aprobada.body.estado).toBe('aprobada');
-
-    expect(correos).toContainEqual(
-      expect.objectContaining({
-        destinatario: 'tecnico.a@elecgalapagos.com.ec',
-        asunto: 'Solicitud aprobada',
-      }),
-    );
-
-    await request(app.getHttpServer())
-      .patch(`/solicitudes/${id}/aprobar`)
-      .set('Authorization', `Bearer ${tokenAdmin}`)
-      .expect(409);
-  });
-
-  it('rechaza una solicitud con motivo y avisa al solicitante', async () => {
-    const creada = await crear(tokenA, { ...solicitudValida, proyecto: 'Para rechazar' }).expect(201);
-    const id = creada.body.id;
-
-    await request(app.getHttpServer())
-      .patch(`/solicitudes/${id}/rechazar`)
-      .set('Authorization', `Bearer ${tokenAdmin}`)
-      .send({})
-      .expect(400);
-
-    const rechazada = await request(app.getHttpServer())
-      .patch(`/solicitudes/${id}/rechazar`)
-      .set('Authorization', `Bearer ${tokenAdmin}`)
-      .send({ motivo: 'Falta el plano del proyecto' })
-      .expect(200);
-    expect(rechazada.body.estado).toBe('rechazada');
-
-    expect(correos).toContainEqual(
-      expect.objectContaining({
-        destinatario: 'tecnico.a@elecgalapagos.com.ec',
-        asunto: 'Solicitud rechazada',
-        mensaje: expect.stringContaining('Falta el plano del proyecto'),
-      }),
-    );
-  });
-
-  it('rechaza o aprueba con permisos y datos correctos', async () => {
+  it('ya no expone rutas de aprobación ni de listado administrativo', async () => {
     await request(app.getHttpServer())
       .patch('/solicitudes/1/aprobar')
       .set('Authorization', `Bearer ${tokenA}`)
-      .expect(403);
-
+      .expect(404);
     await request(app.getHttpServer())
-      .patch('/solicitudes/abc/aprobar')
-      .set('Authorization', `Bearer ${tokenAdmin}`)
-      .expect(400);
-
+      .patch('/solicitudes/1/rechazar')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ motivo: 'no aplica' })
+      .expect(404);
     await request(app.getHttpServer())
-      .patch('/solicitudes/9999/aprobar')
-      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .get('/solicitudes/admin/todas')
+      .set('Authorization', `Bearer ${tokenA}`)
       .expect(404);
   });
 
