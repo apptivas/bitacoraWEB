@@ -27,13 +27,21 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - `POST /solicitudes`: registra una solicitud de códigos para postes, transformadores, gabinetes o pozos. Indica cantidad (1 a 1000), destino (stock, proyecto o cliente), proyecto o motivo, ubicación y observaciones opcionales. Queda en estado `pendiente`.
   - `GET /solicitudes`: lista solo las solicitudes del usuario que consulta.
   - En el frontend, la pantalla "Solicitar códigos" tiene el formulario y la lista "Mis solicitudes".
+  - Al crear una solicitud se envía un correo a la dirección del administrador (`CORREO_ADMINISTRADOR` en `solicitudes.service.ts`).
+- **Aprobación y rechazo de solicitudes (solo administrador):**
+  - `GET /solicitudes/admin/todas`: lista todas las solicitudes.
+  - `PATCH /solicitudes/:id/aprobar`: marca la solicitud como `aprobada` y envía un correo al solicitante.
+  - `PATCH /solicitudes/:id/rechazar`: requiere `motivo` en el cuerpo. Marca la solicitud como `rechazada` y envía el motivo al solicitante.
+  - Una solicitud ya procesada responde `409`. Un usuario sin rol de administrador recibe `403`.
+  - En el frontend, los administradores ven la sección "Administración de solicitudes" debajo de "Mis solicitudes", con botones para aprobar o rechazar.
+  - Los correos salen por SMTP. Las credenciales van en `backend/.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`) y ese archivo no se versiona.
 - **Manual de etiquetado:**
   - `GET /manuales/etiquetado`: descarga en PDF el manual "Manual de etiquetado de nuevos elementos" (GD.GG.851.MG.02, versión 01, 2023). Requiere sesión.
   - El PDF se guarda en `backend/archivos/manuales/`.
 
 ### Pendiente
 
-Asignación del rango de códigos por parte de Geomática (requiere rol administrador), recuperación de contraseña (requiere configurar el envío de correos), mapa 2D con Leaflet, áreas de trabajo, usuarios, reportes en PDF y notificaciones.
+Asignación del rango de códigos al aprobar una solicitud (Geomática), recuperación de contraseña, mapa 2D con Leaflet, áreas de trabajo, administración de usuarios, reportes en PDF y aviso al encargado SIG cuando se aprueba o rechaza.
 
 ---
 
@@ -112,3 +120,20 @@ buscar como instalar las skills
 /usage
 /context
 /init
+
+
+
+## FEATURE MODULE AUTH
+
+:3000  
+/auth/login - registro - perfil
+- Passport Local
+    Strategy 
+        JWT TOKEN LOCAL - user&password
+
+
+        JWT que es para que sirve.
+            token alive - refresh token - implementas para unas 96horas.
+                JWT - una por localstorage / cookies. cuasles son los riesgos ?
+        La aplicacion nos permita enviar correos (RESEND).
+        para que sirve el capchat - cloudfare

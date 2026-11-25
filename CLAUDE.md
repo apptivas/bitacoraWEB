@@ -64,6 +64,8 @@ npx playwright show-report
 - Frontend: el token se guarda en `localStorage` (clave `bitacora.token`). Vite reenvía `/auth`, `/elementos`, `/solicitudes` y `/manuales` al backend en el puerto 3000 (`vite.config.ts`), así que no hay CORS en desarrollo. Cada ruta nueva de la API debe agregarse también a ese proxy; si no, el frontend recibe el HTML de la app en lugar de JSON.
 - Elementos: `ElementoEntity` (código único, categoría, estado, etc.). Las categorías y estados válidos están en `elemento.entity.ts` y deben coincidir con `FRONTEND/src/api/elementos.ts`.
 - Solicitudes: `SolicitudEntity` y `SolicitudesService` (cada usuario solo ve las suyas). Tipos y destinos válidos en `solicitud.entity.ts` y en `FRONTEND/src/api/solicitudes.ts`, que deben coincidir.
+- Roles: el registro siempre crea usuarios con rol `usuario`. El rol `admin` se asigna directamente en la base de datos. Las rutas de administración comprueban `req.usuario.rol === 'admin'`.
+- Correo: `MailService` (nodemailer) usa `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` y `SMTP_PASS` desde `backend/.env`. Si faltan, el backend no arranca. Las pruebas e2e mockean `MailService` con `overrideProvider` para no enviar correos reales.
 - Manuales: los PDF viven en `backend/archivos/manuales/`. El controlador los resuelve con `__dirname`, así que la ruta funciona desde `src/` y `dist/`.
 - Frontend: `src/api/` contiene las llamadas HTTP y `src/pages/` las pantallas. `App.tsx` decide entre login y la pantalla de inicio.
 

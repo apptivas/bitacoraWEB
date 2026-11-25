@@ -1,0 +1,60 @@
+
+import {
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
+
+import { ConfigService } from '@nestjs/config';
+import { createTransport, Transporter } from 'nodemailer';
+
+@Injectable()
+export class MailService {
+  private transporter: Transporter;
+  private correoRemitente: string;
+
+  constructor(private configService: ConfigService) {
+    const usuario = this.configService.get<string>('SMTP_USER');
+    const clave = this.configService.get<string>('SMTP_PASS');
+
+    if (!usuario || !clave) {
+      throw new Error('Faltan las credenciales SMTP en el archivo .env');
+    }
+
+    this.correoRemitente = usuario;
+
+    this.transporter = createTransport({
+      host: this.configService.get<string>('SMTP_HOST'),
+      port: Number(this.configService.get<string>('SMTP_PORT') ?? 587),
+      secure: false,
+      auth: {
+        user: usuario,
+        pass: clave,
+      },
+    });
+  }
+
+  async enviarCorreo(
+    destinatario: string,
+    asunto: string,
+    mensaje: string,
+  ) {
+    try {
+      const resultado = await this.transporter.sendMail({
+        from: `"Bitácora" <${this.correoRemitente}>`,
+        to: destinatario,
+        subject: asunto,
+        text: mensaje,
+      });
+
+      return {
+        messageId: resultado.messageId,
+      };
+    } catch (error) {
+      console.error('Error enviando correo:', error);
+
+      throw new InternalServerErrorException(
+        'No se pudo enviar el correo.',
+      );
+    }
+  }
+}

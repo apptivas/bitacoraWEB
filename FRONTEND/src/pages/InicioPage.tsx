@@ -44,7 +44,11 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
         </button>
       </nav>
 
-      {seccion === 'consultar' ? <ConsultasPage /> : <SolicitudesPage />}
+      {seccion === 'consultar' ? (
+        <ConsultasPage />
+      ) : (
+        <SolicitudesPage esAdmin={usuario.rol === 'admin'} />
+      )}
     </main>
   )
 }

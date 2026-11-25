@@ -1,5 +1,6 @@
 
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { resolve } from 'node:path';
 
@@ -11,9 +12,13 @@ import { ElementosModule } from './elementos/elementos.module';
 import { ManualesModule } from './manuales/manuales.module';
 import { SolicitudesModule } from './solicitudes/solicitudes.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
+import { MailModule } from './mail/mail.module';
 
 @Module({
   imports: [
+    ConfigModule.forRoot({
+  isGlobal: true,
+}),
     TypeOrmModule.forRoot({
       type: 'better-sqlite3',
 
@@ -35,9 +40,11 @@ import { UsuariosModule } from './usuarios/usuarios.module';
     ElementosModule,
     SolicitudesModule,
     ManualesModule,
+    MailModule,
   ],
 
   controllers: [AppController],
   providers: [AppService],
 })
 export class AppModule {}
+
