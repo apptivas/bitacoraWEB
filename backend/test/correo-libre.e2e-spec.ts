@@ -7,6 +7,8 @@ import { ArregloEntity } from '../src/arreglos/arreglo.entity';
 import { AuthModule } from '../src/auth/auth.module';
 import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
+import { MailService } from '../src/mail/mail.service';
+import { mockMailService } from './mock-correo';
 
 // Prueba del interruptor PERMITIR_CUALQUIER_CORREO (modo de pruebas temporal).
 describe('Registro con correo libre (e2e)', () => {
@@ -25,7 +27,10 @@ describe('Registro con correo libre (e2e)', () => {
         UsuariosModule,
         AuthModule,
       ],
-    }).compile();
+    })
+      .overrideProvider(MailService)
+      .useValue(mockMailService)
+      .compile();
 
     app = moduleRef.createNestApplication();
     await app.init();

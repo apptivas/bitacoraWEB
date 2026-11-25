@@ -5,6 +5,8 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { MailService } from '../mail/mail.service';
+import { bienvenida } from '../mail/plantillas-correo';
 import { UsuariosService } from '../usuarios/usuarios.service';
 import { RolUsuario } from '../usuarios/usuario.entity';
 import { generarHash, verificarClave } from './clave';
@@ -30,6 +32,7 @@ export class AuthService {
   constructor(
     private readonly usuarios: UsuariosService,
     private readonly jwt: JwtService,
+    private readonly mail: MailService,
   ) {}
 
   async registrar(correo: string, clave: string) {
@@ -55,7 +58,18 @@ export class AuthService {
     }
 
     const usuario = await this.usuarios.crear(correoNormalizado, await generarHash(clave));
+    await this.enviarBienvenida(usuario.correo);
     return this.emitirSesion({ correo: usuario.correo, rol: usuario.rol });
+  }
+
+  // Si el correo falla, la cuenta ya existe: solo se registra el error.
+  private async enviarBienvenida(correo: string): Promise<void> {
+    const plantilla = bienvenida(correo);
+    try {
+      await this.mail.enviarCorreo(correo, plantilla.asunto, plantilla.mensaje);
+    } catch (error) {
+      console.error('No se pudo enviar el correo de bienvenida:', error);
+    }
   }
 
   async iniciarSesion(correo: string, clave: string) {

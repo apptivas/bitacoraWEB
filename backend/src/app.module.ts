@@ -12,7 +12,7 @@ import { ElementosModule } from './elementos/elementos.module';
 import { ManualesModule } from './manuales/manuales.module';
 import { SolicitudesModule } from './solicitudes/solicitudes.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
-import { MailModule } from './mail/mail.module';
+import { MailAdminModule } from './mail/mail-admin.module';
 
 @Module({
   imports: [
@@ -40,7 +40,7 @@ import { MailModule } from './mail/mail.module';
     ElementosModule,
     SolicitudesModule,
     ManualesModule,
-    MailModule,
+    MailAdminModule,
   ],
 
   controllers: [AppController],

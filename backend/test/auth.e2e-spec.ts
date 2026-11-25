@@ -7,6 +7,8 @@ import { ArregloEntity } from '../src/arreglos/arreglo.entity';
 import { AuthModule } from '../src/auth/auth.module';
 import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
+import { MailService } from '../src/mail/mail.service';
+import { correosDePrueba, mockMailService } from './mock-correo';
 
 describe('Autenticación (e2e)', () => {
   let app: INestApplication<App>;
@@ -23,7 +25,10 @@ describe('Autenticación (e2e)', () => {
         UsuariosModule,
         AuthModule,
       ],
-    }).compile();
+    })
+      .overrideProvider(MailService)
+      .useValue(mockMailService)
+      .compile();
 
     app = moduleRef.createNestApplication();
     await app.init();
@@ -44,6 +49,14 @@ describe('Autenticación (e2e)', () => {
 
     expect(res.body.token).toEqual(expect.any(String));
     expect(res.body.usuario).toEqual({ correo, rol: 'usuario' });
+  });
+
+  it('envía un correo de bienvenida al crear la cuenta, sin incluir la contraseña', () => {
+    const bienvenidaEnviada = correosDePrueba.find((c) => c.destinatario === correo);
+
+    expect(bienvenidaEnviada?.asunto).toContain('Bienvenido');
+    expect(bienvenidaEnviada?.mensaje).toContain(`Hola, ${correo}`);
+    expect(bienvenidaEnviada?.mensaje).not.toContain(clave);
   });
 
   it('rechaza un correo de otro dominio', async () => {

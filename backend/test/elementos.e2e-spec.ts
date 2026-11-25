@@ -9,6 +9,8 @@ import { ElementoEntity } from '../src/elementos/elemento.entity';
 import { ElementosModule } from '../src/elementos/elementos.module';
 import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
+import { MailService } from '../src/mail/mail.service';
+import { mockMailService } from './mock-correo';
 
 describe('Consulta de elementos (e2e)', () => {
   let app: INestApplication<App>;
@@ -27,7 +29,10 @@ describe('Consulta de elementos (e2e)', () => {
         AuthModule,
         ElementosModule,
       ],
-    }).compile();
+    })
+      .overrideProvider(MailService)
+      .useValue(mockMailService)
+      .compile();
 
     app = moduleRef.createNestApplication();
     await app.init();
