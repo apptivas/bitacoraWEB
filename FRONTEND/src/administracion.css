@@ -1,0 +1,144 @@
+/* Panel de administración de solicitudes. */
+
+.administracion {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+}
+
+.administracion-encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.administracion-encabezado h2 {
+  font-size: 26px;
+}
+
+.administracion-encabezado p {
+  margin-top: 4px;
+  color: var(--texto-suave);
+  max-width: 640px;
+}
+
+.admin-filtro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--texto-suave);
+}
+
+.admin-filtro select {
+  padding: 9px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  background: #fff;
+}
+
+.tabla-admin {
+  margin-top: 16px;
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  overflow-x: auto;
+}
+
+.tabla-admin table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.tabla-admin th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+  background: #f5f8fa;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.tabla-admin td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #edf2f5;
+  vertical-align: top;
+}
+
+.tabla-admin tr.eliminable {
+  background: #fffbeb;
+}
+
+.tabla-admin .numero {
+  text-align: right;
+}
+
+.tabla-admin .correo {
+  word-break: break-all;
+  font-size: 13px;
+}
+
+.sub {
+  font-size: 12px;
+  color: var(--texto-suave);
+  margin-top: 2px;
+}
+
+.acciones {
+  min-width: 180px;
+}
+
+.confirmacion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.botones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.boton-eliminar {
+  padding: 7px 12px;
+  border: 1px solid #f5c2bd;
+  border-radius: 7px;
+  background: #fdecea;
+  color: #b42318;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.boton-eliminar:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.administracion .boton-texto {
+  border: 0;
+  background: none;
+  color: var(--azul);
+  font: inherit;
+  font-size: 13px;
+  padding: 7px 4px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.vacio-texto {
+  margin-top: 16px;
+  color: var(--texto-suave);
+}

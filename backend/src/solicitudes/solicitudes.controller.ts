@@ -2,7 +2,10 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
+  ForbiddenException,
   Get,
+  Param,
   Post,
   Req,
   UseGuards,
@@ -69,5 +72,29 @@ export class SolicitudesController {
   @Get()
   listar(@Req() req: PeticionAutenticada) {
     return this.solicitudes.listarDe(req.usuario!.sub);
+  }
+
+  // Panel de administración: todas las solicitudes del sistema.
+  @Get('admin/todas')
+  listarTodas(@Req() req: PeticionAutenticada) {
+    exigirAdministrador(req);
+    return this.solicitudes.listarTodasConPermisos();
+  }
+
+  // Solo la solicitud más reciente de cada tipo de material puede eliminarse.
+  @Delete('admin/:id')
+  eliminar(@Req() req: PeticionAutenticada, @Param('id') idTexto: string) {
+    exigirAdministrador(req);
+    const id = Number(idTexto);
+    if (!Number.isInteger(id) || id < 1) {
+      throw new BadRequestException('El ID de la solicitud no es válido.');
+    }
+    return this.solicitudes.eliminarUltimaDeTipo(id);
+  }
+}
+
+function exigirAdministrador(req: PeticionAutenticada): void {
+  if (req.usuario?.rol !== 'admin') {
+    throw new ForbiddenException('Solo un administrador puede hacer esto.');
   }
 }

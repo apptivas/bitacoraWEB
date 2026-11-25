@@ -53,3 +53,28 @@ export async function listarSolicitudes(): Promise<Solicitud[]> {
   return datos as Solicitud[]
 }
 
+export interface SolicitudAdmin extends Solicitud {
+  // Calculado por el servidor: solo la más reciente de cada tipo de material puede eliminarse.
+  puedeEliminar: boolean
+}
+
+// Solo administradores: todas las solicitudes del sistema.
+export async function listarTodasSolicitudes(): Promise<SolicitudAdmin[]> {
+  const respuesta = await fetch('/solicitudes/admin/todas', { headers: cabeceras() })
+  if (!respuesta.ok) return leerError(respuesta, 'No se pudieron cargar las solicitudes.')
+  const datos: unknown = await respuesta.json()
+  if (!Array.isArray(datos)) {
+    throw new Error('La respuesta del servidor no tiene el formato esperado.')
+  }
+  return datos as SolicitudAdmin[]
+}
+
+// Solo administradores, y solo para la solicitud más reciente de su tipo.
+export async function eliminarSolicitud(id: number): Promise<void> {
+  const respuesta = await fetch(`/solicitudes/admin/${id}`, {
+    method: 'DELETE',
+    headers: cabeceras(),
+  })
+  if (!respuesta.ok) return leerError(respuesta, 'No se pudo eliminar la solicitud.')
+}
+

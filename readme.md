@@ -33,6 +33,10 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - Al crear una solicitud se envía un correo a la dirección del administrador (`CORREO_ADMINISTRADOR` en `solicitudes.service.ts`).
   - Los correos salen por SMTP. Las credenciales van en `backend/.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`) y ese archivo no se versiona.
   - Las solicitudes no tienen aprobación ni rechazo: el usuario solo la crea y queda registrada.
+- **Panel de administración de solicitudes (solo rol `admin`):**
+  - `GET /solicitudes/admin/todas`: lista todas las solicitudes del sistema. Cada una incluye `puedeEliminar`.
+  - `DELETE /solicitudes/admin/:id`: elimina una solicitud, pero solo si es la más reciente de su tipo de material (poste, transformador, gabinete o pozo). Si no lo es, responde `409`. Un usuario común recibe `403`.
+  - En el frontend, la pestaña "Administración" aparece solo para administradores. Permite filtrar por tipo de material y eliminar con confirmación.
 - **Manual de etiquetado:**
   - `GET /manuales/etiquetado`: descarga en PDF el manual "Manual de etiquetado de nuevos elementos" (GD.GG.851.MG.02, versión 01, 2023). Requiere sesión.
   - El PDF se guarda en `backend/archivos/manuales/`.

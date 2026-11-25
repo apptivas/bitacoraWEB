@@ -138,7 +138,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     await request(app.getHttpServer()).post('/solicitudes').send(solicitudValida).expect(401);
   });
 
-  it('ya no expone rutas de aprobación ni de listado administrativo', async () => {
+  it('no expone aprobación y el listado administrativo rechaza a usuarios comunes', async () => {
     await request(app.getHttpServer())
       .patch('/solicitudes/1/aprobar')
       .set('Authorization', `Bearer ${tokenA}`)
@@ -151,7 +151,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     await request(app.getHttpServer())
       .get('/solicitudes/admin/todas')
       .set('Authorization', `Bearer ${tokenA}`)
-      .expect(404);
+      .expect(403);
   });
 
   it('descarga el manual de etiquetado en PDF solo con sesión', async () => {
