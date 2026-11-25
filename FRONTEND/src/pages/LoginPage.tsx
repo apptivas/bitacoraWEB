@@ -1,5 +1,11 @@
-import { useState, type FormEvent } from 'react'
-import { iniciarSesion, registrarCuenta, type RespuestaSesion } from '../api/auth'
+import { useEffect, useState, type FormEvent } from 'react'
+import {
+  iniciarSesion,
+  obtenerConfiguracionAcceso,
+  registrarCuenta,
+  type ConfiguracionAcceso,
+  type RespuestaSesion,
+} from '../api/auth'
 
 const DOMINIO = '@elecgalapagos.com.ec'
 
@@ -16,8 +22,23 @@ export default function LoginPage({ onSesionIniciada }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [configuracion, setConfiguracion] = useState<ConfiguracionAcceso | null>(null)
 
+  // Hasta conocer la configuración se asume la restricción de dominio (lo más seguro).
+  const restringido = configuracion?.dominioRestringido ?? true
   const esCrear = modo === 'crear'
+
+  useEffect(() => {
+    let vigente = true
+    obtenerConfiguracionAcceso()
+      .then((c) => {
+        if (vigente) setConfiguracion(c)
+      })
+      .catch(() => undefined)
+    return () => {
+      vigente = false
+    }
+  }, [])
 
   function cambiarModo(nuevo: Modo) {
     setModo(nuevo)
@@ -31,7 +52,7 @@ export default function LoginPage({ onSesionIniciada }: Props) {
     setAviso(null)
 
     const correoLimpio = correo.trim()
-    if (esCrear && !correoLimpio.toLowerCase().endsWith(DOMINIO)) {
+    if (esCrear && restringido && !correoLimpio.toLowerCase().endsWith(DOMINIO)) {
       setError(`El correo debe terminar en ${DOMINIO}.`)
       return
     }
@@ -80,12 +101,18 @@ export default function LoginPage({ onSesionIniciada }: Props) {
         </div>
 
         <form onSubmit={enviar} className="formulario" noValidate>
+          {configuracion && !configuracion.dominioRestringido && (
+            <p className="mensaje aviso">
+              Modo de pruebas: se aceptan correos de cualquier dominio.
+            </p>
+          )}
+
           <label>
-            Correo institucional
+            {restringido ? 'Correo institucional' : 'Correo electrónico'}
             <input
               type="email"
               autoComplete="username"
-              placeholder={`nombre${DOMINIO}`}
+              placeholder={restringido ? `nombre${DOMINIO}` : 'correo@ejemplo.com'}
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
               required

@@ -1,0 +1,73 @@
+import { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import request from 'supertest';
+import { App } from 'supertest/types';
+import { ArregloEntity } from '../src/arreglos/arreglo.entity';
+import { AuthModule } from '../src/auth/auth.module';
+import { UsuarioEntity } from '../src/usuarios/usuario.entity';
+import { UsuariosModule } from '../src/usuarios/usuarios.module';
+
+// Prueba del interruptor PERMITIR_CUALQUIER_CORREO (modo de pruebas temporal).
+describe('Registro con correo libre (e2e)', () => {
+  let app: INestApplication<App>;
+  const valorOriginal = process.env.PERMITIR_CUALQUIER_CORREO;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        TypeOrmModule.forRoot({
+          type: 'better-sqlite3',
+          database: ':memory:',
+          entities: [ArregloEntity, UsuarioEntity],
+          synchronize: true,
+        }),
+        UsuariosModule,
+        AuthModule,
+      ],
+    }).compile();
+
+    app = moduleRef.createNestApplication();
+    await app.init();
+  });
+
+  afterAll(async () => {
+    if (valorOriginal === undefined) delete process.env.PERMITIR_CUALQUIER_CORREO;
+    else process.env.PERMITIR_CUALQUIER_CORREO = valorOriginal;
+    await app.close();
+  });
+
+  const registrar = (correo: string) =>
+    request(app.getHttpServer())
+      .post('/auth/registro')
+      .send({ correo, clave: 'clave-segura-1' });
+
+  it('con la restricción activa solo acepta el dominio institucional', async () => {
+    delete process.env.PERMITIR_CUALQUIER_CORREO;
+
+    const config = await request(app.getHttpServer()).get('/auth/configuracion').expect(200);
+    expect(config.body.dominioRestringido).toBe(true);
+
+    await registrar('externo@gmail.com').expect(400);
+  });
+
+  it('con PERMITIR_CUALQUIER_CORREO=true acepta cualquier correo con formato válido', async () => {
+    process.env.PERMITIR_CUALQUIER_CORREO = 'true';
+
+    const config = await request(app.getHttpServer()).get('/auth/configuracion').expect(200);
+    expect(config.body.dominioRestringido).toBe(false);
+
+    const res = await registrar('Prueba.Externa@gmail.com').expect(201);
+    expect(res.body.usuario.correo).toBe('prueba.externa@gmail.com');
+
+    await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ correo: 'prueba.externa@gmail.com', clave: 'clave-segura-1' })
+      .expect(200);
+  });
+
+  it('en modo libre sigue rechazando correos sin formato válido', async () => {
+    process.env.PERMITIR_CUALQUIER_CORREO = 'true';
+    await registrar('esto-no-es-correo').expect(400);
+  });
+});

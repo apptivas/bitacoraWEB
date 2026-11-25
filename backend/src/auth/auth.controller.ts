@@ -8,7 +8,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { AuthService } from './auth.service';
+import { AuthService, DOMINIO_CORREO, dominioRestringido } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import type { PeticionAutenticada } from './tipos';
 
@@ -35,6 +35,13 @@ export class AuthController {
   iniciarSesion(@Body() body: unknown) {
     const { correo, clave } = validarCredenciales(body);
     return this.auth.iniciarSesion(correo, clave);
+  }
+
+  // Público: el formulario de ingreso lo usa para saber qué correos acepta.
+  @Get('configuracion')
+  configuracion() {
+    const restringido = dominioRestringido();
+    return { dominioRestringido: restringido, dominio: DOMINIO_CORREO };
   }
 
   @Get('perfil')

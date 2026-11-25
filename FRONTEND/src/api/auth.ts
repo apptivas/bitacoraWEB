@@ -45,6 +45,17 @@ export function registrarCuenta(correo: string, clave: string) {
   return enviar<RespuestaSesion>('/auth/registro', { correo, clave })
 }
 
+export interface ConfiguracionAcceso {
+  dominioRestringido: boolean
+  dominio: string
+}
+
+export async function obtenerConfiguracionAcceso(): Promise<ConfiguracionAcceso> {
+  const respuesta = await fetch('/auth/configuracion')
+  if (!respuesta.ok) throw new Error('No se pudo leer la configuración de acceso.')
+  return (await respuesta.json()) as ConfiguracionAcceso
+}
+
 export async function obtenerPerfil(token: string): Promise<Usuario> {
   const respuesta = await fetch('/auth/perfil', {
     headers: { Authorization: `Bearer ${token}` },

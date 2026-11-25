@@ -12,6 +12,14 @@ import { generarHash, verificarClave } from './clave';
 export const DOMINIO_CORREO = '@elecgalapagos.com.ec';
 export const LONGITUD_MINIMA_CLAVE = 8;
 
+// Interruptor temporal para pruebas: con PERMITIR_CUALQUIER_CORREO=true en backend/.env
+// se aceptan correos de cualquier dominio. Quitarlo (o ponerlo en false) restaura la restricción.
+export function dominioRestringido(): boolean {
+  return process.env.PERMITIR_CUALQUIER_CORREO !== 'true';
+}
+
+const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export interface DatosSesion {
   correo: string;
   rol: RolUsuario;
@@ -27,11 +35,15 @@ export class AuthService {
   async registrar(correo: string, clave: string) {
     const correoNormalizado = this.normalizarCorreo(correo);
 
-    const esDominioValido =
-      correoNormalizado.endsWith(DOMINIO_CORREO) &&
-      correoNormalizado.length > DOMINIO_CORREO.length;
-    if (!esDominioValido) {
-      throw new BadRequestException(`El correo debe terminar en ${DOMINIO_CORREO}.`);
+    if (dominioRestringido()) {
+      const esDominioValido =
+        correoNormalizado.endsWith(DOMINIO_CORREO) &&
+        correoNormalizado.length > DOMINIO_CORREO.length;
+      if (!esDominioValido) {
+        throw new BadRequestException(`El correo debe terminar en ${DOMINIO_CORREO}.`);
+      }
+    } else if (!FORMATO_CORREO.test(correoNormalizado)) {
+      throw new BadRequestException('Escribe un correo válido.');
     }
     if (clave.length < LONGITUD_MINIMA_CLAVE) {
       throw new BadRequestException(
