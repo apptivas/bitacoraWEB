@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -19,6 +20,16 @@ export const LONGITUD_MINIMA_CLAVE = 8;
 export function dominioRestringido(): boolean {
   return process.env.PERMITIR_CUALQUIER_CORREO !== 'true';
 }
+
+// Regla de acceso a la parte privada: con la restricción activa solo entran correos institucionales.
+export function puedeAccederAlSistema(correo: string): boolean {
+  if (!dominioRestringido()) return true;
+  const normalizado = correo.trim().toLowerCase();
+  return normalizado.endsWith(DOMINIO_CORREO) && normalizado.length > DOMINIO_CORREO.length;
+}
+
+export const MENSAJE_ACCESO_RESTRINGIDO =
+  `Esta cuenta no tiene acceso al sistema. Usa tu correo ${DOMINIO_CORREO}.`;
 
 const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -78,6 +89,9 @@ export class AuthService {
 
     if (!usuario || !coincide) {
       throw new UnauthorizedException('Correo o contraseña incorrectos.');
+    }
+    if (!puedeAccederAlSistema(usuario.correo)) {
+      throw new ForbiddenException(MENSAJE_ACCESO_RESTRINGIDO);
     }
     return this.emitirSesion({ correo: usuario.correo, rol: usuario.rol });
   }

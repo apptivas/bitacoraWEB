@@ -75,4 +75,38 @@ describe('Registro con correo libre (e2e)', () => {
     process.env.PERMITIR_CUALQUIER_CORREO = 'true';
     await registrar('esto-no-es-correo').expect(400);
   });
+
+  it('al restaurar la restricción, bloquea el ingreso y los tokens de cuentas externas', async () => {
+    process.env.PERMITIR_CUALQUIER_CORREO = 'true';
+    const externa = await registrar('visitante@gmail.com').expect(201);
+    await registrar('empleado@elecgalapagos.com.ec').expect(201);
+
+    delete process.env.PERMITIR_CUALQUIER_CORREO;
+
+    const login = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ correo: 'visitante@gmail.com', clave: 'clave-segura-1' })
+      .expect(403);
+    expect(login.body.message).toContain('@elecgalapagos.com.ec');
+
+    // El token emitido antes del cambio también deja de servir en la parte privada.
+    await request(app.getHttpServer())
+      .get('/auth/perfil')
+      .set('Authorization', `Bearer ${externa.body.token}`)
+      .expect(403);
+  });
+
+  it('con la restricción activa, las cuentas institucionales siguen entrando a la parte privada', async () => {
+    delete process.env.PERMITIR_CUALQUIER_CORREO;
+
+    const login = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ correo: 'empleado@elecgalapagos.com.ec', clave: 'clave-segura-1' })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/auth/perfil')
+      .set('Authorization', `Bearer ${login.body.token}`)
+      .expect(200);
+  });
 });

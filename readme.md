@@ -11,6 +11,7 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - `POST /auth/login`: inicia sesión y devuelve un token JWT válido por 8 horas. Responde `401` con un mensaje genérico si el correo o la contraseña no coinciden.
   - `GET /auth/perfil`: devuelve el correo y el rol del usuario autenticado. Requiere el encabezado `Authorization: Bearer <token>`.
   - Las contraseñas se guardan con scrypt, nunca en texto plano.
+  - Acceso público y privado: la página de inicio solo muestra el ingreso y el registro. Toda la parte de consultas y solicitudes requiere sesión. Con la restricción activa, solo entran correos `@elecgalapagos.com.ec`; las demás cuentas reciben `403`, incluso si tienen un token emitido antes.
   - Al crear una cuenta se envía un correo de bienvenida al usuario, con un resumen de lo que puede hacer en el sistema. El correo no incluye la contraseña. Si el envío falla, la cuenta se crea igual y el error queda en el log.
   - En el frontend, la pantalla de ingreso permite iniciar sesión o crear una cuenta. Después de ingresar se muestra una pantalla de bienvenida con el correo y el botón para cerrar sesión.
 - **Módulo `arreglos` (prueba técnica):**
