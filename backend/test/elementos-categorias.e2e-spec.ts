@@ -119,6 +119,40 @@ describe('Filtro por categorías y subcategorías (e2e)', () => {
       .expect(400);
   });
 
+  it('ingresa un elemento sin código, disponible y con su ubicación, y aparece en la consulta', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/elementos/ingresar')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ categoria: 'poste', subcategoria: 'hormigon', detalles: 'Poste de 12 m', ubicacion: 'Bodega central' })
+      .expect(201);
+
+    expect(res.body).toMatchObject({
+      codigo: null,
+      estado: 'disponible',
+      categoria: 'poste',
+      subcategoria: 'hormigon',
+      nombre: 'Poste de 12 m',
+      ubicacion: 'Bodega central',
+    });
+
+    const lista = await consultar(`?texto=${encodeURIComponent('Poste de 12')}`).expect(200);
+    expect(lista.body.some((e: { id: number }) => e.id === res.body.id)).toBe(true);
+  });
+
+  it('valida el ingreso: categoría, subcategoría, detalles y ubicación', async () => {
+    const ingresar = (cuerpo: object) =>
+      request(app.getHttpServer())
+        .post('/elementos/ingresar')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ categoria: 'poste', detalles: 'Poste', ubicacion: 'Bodega', ...cuerpo });
+
+    await ingresar({ categoria: 'inventada' }).expect(400);
+    await ingresar({ categoria: 'pozo', subcategoria: 'hormigon' }).expect(400);
+    await ingresar({ detalles: '   ' }).expect(400);
+    await ingresar({ detalles: 'x'.repeat(121) }).expect(400);
+    await ingresar({ ubicacion: '' }).expect(400);
+  });
+
   it('guarda la subcategoría solo si corresponde a la categoría', async () => {
     const enviar = (cuerpo: object) =>
       request(app.getHttpServer())

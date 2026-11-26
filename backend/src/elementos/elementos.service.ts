@@ -66,9 +66,30 @@ export class ElementosService {
   }
 
   async crear(datos: DatosNuevoElemento): Promise<ElementoEntity> {
-    if (await this.repositorio.findOneBy({ codigo: datos.codigo })) {
+    if (datos.codigo && (await this.repositorio.findOneBy({ codigo: datos.codigo }))) {
       throw new ConflictException('Ya existe un elemento con ese código.');
     }
     return this.repositorio.save(this.repositorio.create(datos));
+  }
+
+  // Ingreso desde la pantalla: el elemento entra al inventario disponible y sin código todavía.
+  ingresar(datos: {
+    categoria: CategoriaElemento;
+    subcategoria: string | null;
+    detalles: string;
+    ubicacion: string;
+  }): Promise<ElementoEntity> {
+    return this.repositorio.save(
+      this.repositorio.create({
+        codigo: null,
+        nombre: datos.detalles,
+        categoria: datos.categoria,
+        subcategoria: datos.subcategoria,
+        cantidad: 1,
+        descripcion: datos.detalles,
+        estado: 'disponible',
+        ubicacion: datos.ubicacion,
+      }),
+    );
   }
 }

@@ -26,8 +26,9 @@ export class ElementoEntity {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @Column({ type: 'varchar', length: 40, unique: true })
-  codigo!: string;
+  // Código asignado por Geomática. Vacío cuando el elemento se ingresa sin código todavía.
+  @Column({ type: 'varchar', length: 40, unique: true, nullable: true })
+  codigo!: string | null;
 
   @Column({ type: 'varchar', length: 120 })
   nombre!: string;

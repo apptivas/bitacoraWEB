@@ -50,7 +50,8 @@ export function etiquetaSubcategoria(valor: string | null): string {
 
 export interface Elemento {
   id: number
-  codigo: string
+  // null mientras Geomática no asigne el código.
+  codigo: string | null
   nombre: string
   categoria: Categoria
   subcategoria: string | null
@@ -90,6 +91,31 @@ async function obtenerJson<T>(ruta: string, params?: Record<string, string>): Pr
 // Evita que una respuesta inesperada (por ejemplo, HTML de otra ruta) llegue como lista.
 function esLista(datos: unknown): datos is Elemento[] {
   return Array.isArray(datos)
+}
+
+export interface NuevoElemento {
+  categoria: Categoria
+  subcategoria: string | null
+  detalles: string
+  ubicacion: string
+}
+
+// Ingreso desde la pantalla: el elemento queda disponible y sin código hasta que Geomática lo asigne.
+export async function ingresarElemento(datos: NuevoElemento): Promise<Elemento> {
+  const respuesta = await fetch('/elementos/ingresar', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(obtenerToken() ? { Authorization: `Bearer ${obtenerToken()}` } : {}),
+    },
+    body: JSON.stringify(datos),
+  })
+  const datosRespuesta = await respuesta.json().catch(() => null)
+  if (!respuesta.ok) {
+    const mensaje = Array.isArray(datosRespuesta?.message) ? datosRespuesta.message.join(' ') : datosRespuesta?.message
+    throw new Error(mensaje ?? 'No se pudo ingresar el elemento.')
+  }
+  return datosRespuesta as Elemento
 }
 
 export async function consultarElementos(filtros: FiltrosConsulta): Promise<Elemento[]> {

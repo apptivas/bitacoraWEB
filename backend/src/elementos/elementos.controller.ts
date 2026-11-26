@@ -82,6 +82,47 @@ function validarNuevoElemento(body: unknown): DatosNuevoElemento {
   };
 }
 
+function validarIngreso(body: unknown) {
+  const datos = (body ?? {}) as Record<string, unknown>;
+
+  if (!CATEGORIAS_ELEMENTO.includes(datos.categoria as CategoriaElemento)) {
+    throw new BadRequestException(`La categoría debe ser una de: ${CATEGORIAS_ELEMENTO.join(', ')}.`);
+  }
+  const categoria = datos.categoria as CategoriaElemento;
+
+  const subcategoria = datos.subcategoria === undefined || datos.subcategoria === '' ? null : datos.subcategoria;
+  if (subcategoria !== null) {
+    const permitidas = SUBCATEGORIAS_ELEMENTO[categoria] ?? [];
+    if (!permitidas.includes(subcategoria as string)) {
+      throw new BadRequestException(
+        permitidas.length > 0
+          ? `La subcategoría de ${categoria} debe ser una de: ${permitidas.join(', ')}.`
+          : `${categoria} no tiene subcategorías.`,
+      );
+    }
+  }
+
+  const detalles = textoOpcional(datos.detalles, 'Los detalles del elemento');
+  if (!detalles) {
+    throw new BadRequestException('Escribe los detalles del elemento, por ejemplo "Poste de 12 m".');
+  }
+  if (detalles.length > 120) {
+    throw new BadRequestException('Los detalles no pueden tener más de 120 caracteres.');
+  }
+
+  const ubicacion = textoOpcional(datos.ubicacion, 'La ubicación');
+  if (!ubicacion) {
+    throw new BadRequestException('Indica la ubicación donde se guardará el elemento.');
+  }
+
+  return {
+    categoria,
+    subcategoria: subcategoria as string | null,
+    detalles,
+    ubicacion,
+  };
+}
+
 @Controller('elementos')
 @UseGuards(JwtAuthGuard)
 export class ElementosController {
@@ -123,5 +164,11 @@ export class ElementosController {
   @Post()
   crear(@Body() body: unknown) {
     return this.elementos.crear(validarNuevoElemento(body));
+  }
+
+  // Ingreso de elementos desde la pantalla "Ingresar elementos".
+  @Post('ingresar')
+  ingresar(@Body() body: unknown) {
+    return this.elementos.ingresar(validarIngreso(body));
   }
 }

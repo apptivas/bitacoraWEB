@@ -54,6 +54,10 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
 
 - **Formato de las solicitudes (historial):** cada solicitud tiene código (lo asigna Geomática, vacío hasta entonces), cantidad, fecha de la solicitud, detalles del elemento, categoría y subcategoría, isla (Santa Cruz, San Cristóbal, Isabela o Floreana), destino (dirección) y ubicación (coordenadas que se marcarán en el mapa). El tipo de elemento, la categoría y la subcategoría también se guardan. El historial (propio y del sistema) se filtra por categoría y subcategoría con la misma regla que el inventario: `GET /solicitudes?categoria=poste,pozo&subcategoria=hormigon` (y `/solicitudes/todas`).
 
+- **Ingresar elementos:**
+  - `POST /elementos/ingresar`: registra un elemento en la bodega con categoría, subcategoría (opcional), detalle (hasta 120 caracteres) y ubicación donde se guardará. El elemento queda con estado `disponible` y sin código hasta que Geomática lo asigne.
+  - En el frontend, la pantalla "Ingresar elementos" tiene el formulario.
+
 ### Pendiente
 
 Asignación del rango de códigos por parte de Geomática, recuperación de contraseña, mapa 2D con Leaflet, áreas de trabajo, administración de usuarios y reportes en PDF.
