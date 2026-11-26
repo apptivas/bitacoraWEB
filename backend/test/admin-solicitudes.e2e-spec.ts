@@ -6,6 +6,8 @@ import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
 import { ArregloEntity } from '../src/arreglos/arreglo.entity';
 import { AuthModule } from '../src/auth/auth.module';
+import { ContadorCodigoEntity } from '../src/codigos/contador-codigo.entity';
+import { ElementoEntity } from '../src/elementos/elemento.entity';
 import { TurnstileService } from '../src/auth/turnstile.service';
 import { MailService } from '../src/mail/mail.service';
 import { SolicitudEntity } from '../src/solicitudes/solicitud.entity';
@@ -42,7 +44,7 @@ describe('Panel de administración de solicitudes (e2e)', () => {
         TypeOrmModule.forRoot({
           type: 'better-sqlite3',
           database: ':memory:',
-          entities: [ArregloEntity, UsuarioEntity, SolicitudEntity],
+          entities: [ArregloEntity, UsuarioEntity, ElementoEntity, SolicitudEntity, ContadorCodigoEntity],
           synchronize: true,
         }),
         UsuariosModule,

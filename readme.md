@@ -59,6 +59,13 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - En el frontend, la pantalla "Ingresar elementos" tiene el formulario.
   - `PATCH /elementos/:id/estado` (solo administradores): cambia el estado entre `disponible` y `usado`. Un elemento `usado` ya fue instalado y no regresa a la bodega. En el inventario, el administrador lo cambia desde el detalle del elemento.
 
+- **Códigos de identificación (al solicitar):** al registrar una solicitud de postes, transformadores, gabinetes o pozos, el sistema:
+  1. Genera un código por unidad, en secuencia por categoría. Postes: 6 dígitos (desde 143533). Transformadores: `EEPG` + 4 dígitos (desde 2062). Gabinetes: `EEPG` + 4 dígitos (desde 0001, no hay registro en el Excel). Pozos: `EEPG` + 4 dígitos (desde 0551). Los contadores están en la tabla `contadores_codigo`.
+  2. Crea un elemento por cada código con estado `usado`, vinculado a la solicitud.
+  3. Envía al solicitante un correo con sus códigos y las especificaciones de marcado del manual de su tipo.
+  Todo ocurre en una sola transacción. "Otros" no genera códigos y no se puede solicitar.
+- **Pendiente para diseños privados:** el prefijo `P` del manual no está implementado, porque no hay un campo que marque el destino como privado.
+
 ### Pendiente
 
 Asignación del rango de códigos por parte de Geomática, recuperación de contraseña, mapa 2D con Leaflet, áreas de trabajo, administración de usuarios y reportes en PDF.

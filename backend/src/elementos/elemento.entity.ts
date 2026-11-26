@@ -39,6 +39,10 @@ export class ElementoEntity {
   @Column({ type: 'varchar', length: 30, nullable: true })
   subcategoria!: string | null;
 
+  // Solicitud que originó el elemento (si se generó con código por una solicitud).
+  @Column({ type: 'integer', nullable: true })
+  solicitudId!: number | null;
+
   @Column({ type: 'integer', default: 1 })
   cantidad!: number;
 

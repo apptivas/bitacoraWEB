@@ -5,6 +5,8 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { ArregloEntity } from '../src/arreglos/arreglo.entity';
 import { AuthModule } from '../src/auth/auth.module';
+import { ContadorCodigoEntity } from '../src/codigos/contador-codigo.entity';
+import { DataSource } from 'typeorm';
 import { ElementoEntity } from '../src/elementos/elemento.entity';
 import { ElementosModule } from '../src/elementos/elementos.module';
 import { ManualesModule } from '../src/manuales/manuales.module';
@@ -52,7 +54,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
         TypeOrmModule.forRoot({
           type: 'better-sqlite3',
           database: ':memory:',
-          entities: [ArregloEntity, UsuarioEntity, ElementoEntity, SolicitudEntity],
+          entities: [ArregloEntity, UsuarioEntity, ElementoEntity, SolicitudEntity, ContadorCodigoEntity],
           synchronize: true,
         }),
         UsuariosModule,
@@ -90,6 +92,38 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
       .post('/solicitudes')
       .set('Authorization', `Bearer ${token}`)
       .send(cuerpo);
+
+  it('genera un código por unidad, crea los elementos como usados y envía los códigos al solicitante', async () => {
+    const res = await crear(tokenA, { ...solicitudValida, cantidad: 10 }).expect(201);
+
+    const codigos = res.body.codigo.split(', ');
+    expect(codigos).toHaveLength(10);
+    expect(codigos[0]).toBe('143533');
+    expect(codigos[9]).toBe('143542');
+
+    const correo = correos.find((c) => c.destinatario === 'tecnico.a@elecgalapagos.com.ec' && c.asunto.includes('aprobada'));
+    expect(correo?.mensaje).toContain('registrada y aprobada');
+    expect(correo?.mensaje).toContain('143533');
+    expect(correo?.mensaje).toContain('7,5 metros');
+
+    const usados = await app
+      .get(DataSource)
+      .getRepository(ElementoEntity)
+      .count({ where: { estado: 'usado', solicitudId: res.body.id } });
+    expect(usados).toBe(10);
+  });
+
+  it('continúa la secuencia de cada categoría y rechaza las categorías sin código', async () => {
+    const trafo = await crear(tokenA, {
+      ...solicitudValida,
+      categoria: 'transformador',
+      subcategoria: 'trifasico',
+      cantidad: 2,
+    }).expect(201);
+    expect(trafo.body.codigo).toBe('EEPG2062, EEPG2063');
+
+    await crear(tokenA, { ...solicitudValida, categoria: 'otro', subcategoria: null }).expect(400);
+  });
 
   it('crea una solicitud y avisa al administrador', async () => {
     const res = await crear(tokenA).expect(201);

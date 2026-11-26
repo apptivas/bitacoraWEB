@@ -226,9 +226,12 @@ export default function SolicitudesPage({ vista, esAdmin = false }: Props) {
 
     setEnviando(true)
     try {
-      await crearSolicitud(formulario)
+      const registrada = await crearSolicitud(formulario)
       setFormulario(FORMULARIO_VACIO)
-      setMensaje({ tipo: 'exito', texto: 'Solicitud enviada. Quedó pendiente de atención por Geomática.' })
+      setMensaje({
+        tipo: 'exito',
+        texto: `Tu solicitud ha sido registrada y aprobada. Códigos asignados: ${registrada.codigo ?? 'pendientes'}. Te enviamos el detalle por correo.`,
+      })
       setRecargar((n) => n + 1)
     } catch (err) {
       setMensaje({ tipo: 'error', texto: err instanceof Error ? err.message : 'Error inesperado.' })
@@ -298,7 +301,7 @@ export default function SolicitudesPage({ vista, esAdmin = false }: Props) {
                       setFormulario((actual) => ({ ...actual, categoria: nueva, subcategoria: null }))
                     }}
                   >
-                    {CATEGORIAS.map((c) => (
+                    {CATEGORIAS.filter((c) => c !== 'otro').map((c) => (
                       <option key={c} value={c}>{ETIQUETAS_CATEGORIA[c]}</option>
                     ))}
                   </select>

@@ -1,6 +1,8 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
+import { CodigosService } from '../codigos/codigos.service';
+import { correoCodigosAsignados } from '../mail/plantillas-codigos';
 import { IslaSolicitud, SolicitudEntity } from './solicitud.entity';
 import { MailService } from '../mail/mail.service';
 import { aplicarFiltroCategorias } from '../comun/filtro-categorias';
@@ -26,12 +28,34 @@ export class SolicitudesService {
     @InjectRepository(SolicitudEntity)
     private readonly repositorio: Repository<SolicitudEntity>,
     private readonly mailService: MailService,
+    private readonly dataSource: DataSource,
+    private readonly codigos: CodigosService,
   ) {}
 
   async crear(solicitante: string, datos: DatosSolicitud): Promise<SolicitudEntity> {
-    const solicitud = await this.repositorio.save(
-      this.repositorio.create({ ...datos, solicitante }),
-    );
+    // Registrar la solicitud, generar sus códigos y crear los elementos usados va en una sola transacción.
+    const { solicitud, codigos } = await this.dataSource.transaction(async (manager) => {
+      const guardada = await manager
+        .getRepository(SolicitudEntity)
+        .save(manager.getRepository(SolicitudEntity).create({ ...datos, solicitante }));
+      const generados = await this.codigos.asignarParaSolicitud(manager, guardada);
+      return { solicitud: guardada, codigos: generados };
+    });
+
+    // Correo al solicitante con sus códigos y las especificaciones de su elemento.
+    if (codigos.length > 0) {
+      const plantilla = correoCodigosAsignados({
+        categoria: solicitud.categoria,
+        subcategoria: solicitud.subcategoria,
+        detalles: solicitud.detalles,
+        codigos,
+      });
+      try {
+        await this.mailService.enviarCorreo(solicitud.solicitante, plantilla.asunto, plantilla.mensaje);
+      } catch (error) {
+        console.error('No se pudo enviar el correo con los códigos:', error);
+      }
+    }
 
     // Si el correo falla, la solicitud ya quedó guardada: solo se registra el error.
     try {

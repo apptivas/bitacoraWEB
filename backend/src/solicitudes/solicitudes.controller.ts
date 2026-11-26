@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { PeticionAutenticada } from '../auth/tipos';
+import { CATEGORIAS_CON_CODIGO, CategoriaConCodigo } from '../codigos/codigos.service';
 import { listaDeQuery, validarFiltroCategorias } from '../comun/filtro-categorias';
 import { CATEGORIAS_ELEMENTO, SUBCATEGORIAS_ELEMENTO } from '../elementos/elemento.entity';
 import { ISLAS_SOLICITUD, IslaSolicitud } from './solicitud.entity';
@@ -39,8 +40,10 @@ function validarSolicitud(body: unknown): DatosSolicitud {
   }
 
   const categoria = datos.categoria as string;
-  if (!CATEGORIAS_ELEMENTO.includes(categoria as (typeof CATEGORIAS_ELEMENTO)[number])) {
-    throw new BadRequestException(`La categoría debe ser una de: ${CATEGORIAS_ELEMENTO.join(', ')}.`);
+  if (!CATEGORIAS_CON_CODIGO.includes(categoria as CategoriaConCodigo)) {
+    throw new BadRequestException(
+      `Solo se generan códigos para: ${CATEGORIAS_CON_CODIGO.join(', ')}.`,
+    );
   }
   const subcategoria = datos.subcategoria === undefined || datos.subcategoria === '' ? null : datos.subcategoria;
   if (subcategoria !== null) {
