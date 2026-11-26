@@ -37,7 +37,11 @@ const FORMULARIO_VACIO: NuevaSolicitud = {
   observaciones: '',
 }
 
-export default function SolicitudesPage() {
+interface Props {
+  vista: 'solicitar' | 'historial'
+}
+
+export default function SolicitudesPage({ vista }: Props) {
   const [formulario, setFormulario] = useState<NuevaSolicitud>(FORMULARIO_VACIO)
   const [enviando, setEnviando] = useState(false)
   const [mensaje, setMensaje] = useState<{ tipo: 'error' | 'exito'; texto: string } | null>(null)
@@ -107,11 +111,19 @@ export default function SolicitudesPage() {
   return (
     <section className="solicitudes">
       <header className="solicitudes-encabezado">
-        <h2>Solicitar códigos</h2>
-        <p>Pide códigos secuenciales para postes, transformadores, gabinetes y pozos nuevos.</p>
+        <h2>{vista === 'solicitar' ? 'Solicitar elementos' : 'Historial de solicitudes'}</h2>
+        <p>
+          {vista === 'solicitar'
+            ? 'Pide códigos secuenciales para postes, transformadores, gabinetes y pozos nuevos.'
+            : 'Solicitudes que has enviado, de la más reciente a la más antigua.'}
+        </p>
       </header>
 
-      <div className="solicitudes-cuerpo">
+      <div
+        className="solicitudes-cuerpo"
+        style={vista === 'historial' ? { gridTemplateColumns: '1fr' } : undefined}
+      >
+        {vista === 'solicitar' && (
         <aside className="guia">
           <span className="guia-icono" aria-hidden="true">📘</span>
           <h3>Antes de solicitar</h3>
@@ -128,8 +140,10 @@ export default function SolicitudesPage() {
             {descargando ? 'Descargando…' : 'Descargar manual (PDF)'}
           </button>
         </aside>
+        )}
 
         <div className="columna-principal">
+          {vista === 'solicitar' && (
           <form className="tarjeta-form" onSubmit={enviar} noValidate>
             <h3>Nueva solicitud</h3>
 
@@ -215,6 +229,7 @@ export default function SolicitudesPage() {
               {enviando ? 'Enviando…' : 'Enviar solicitud'}
             </button>
           </form>
+          )}
 
           <div className="tarjeta-lista">
             <h3>Mis solicitudes</h3>

@@ -1,18 +1,44 @@
 import { useState } from 'react'
 import type { Usuario } from '../api/auth'
-import ConsultasPage from './ConsultasPage'
-import SolicitudesPage from './SolicitudesPage'
+import MenuPrincipal, { type GrupoMenu } from '../components/MenuPrincipal'
 import AdministracionPage from './AdministracionPage'
+import ConsultasPage from './ConsultasPage'
+import IngresarElementosPage from './IngresarElementosPage'
+import SolicitudesPage from './SolicitudesPage'
 
 interface Props {
   usuario: Usuario
   onCerrarSesion: () => void
 }
 
-type Seccion = 'consultar' | 'solicitar' | 'administrar'
+type Vista = 'inventario' | 'historial' | 'solicitar' | 'ingresar' | 'administrar'
 
 export default function InicioPage({ usuario, onCerrarSesion }: Props) {
-  const [seccion, setSeccion] = useState<Seccion>('consultar')
+  const [vista, setVista] = useState<Vista>('inventario')
+  const esAdmin = usuario.rol === 'admin'
+
+  const grupos: GrupoMenu[] = [
+    {
+      titulo: 'CONSULTAS',
+      opciones: [
+        { id: 'inventario', etiqueta: 'Inventario de bodega' },
+        { id: 'historial', etiqueta: 'Historial de solicitudes' },
+      ],
+    },
+    {
+      titulo: 'SOLICITUDES',
+      opciones: [
+        { id: 'solicitar', etiqueta: 'Solicitar elementos' },
+        { id: 'ingresar', etiqueta: 'Ingresar elementos' },
+      ],
+    },
+  ]
+  if (esAdmin) {
+    grupos.push({
+      titulo: 'ADMINISTRACIÓN',
+      opciones: [{ id: 'administrar', etiqueta: 'Panel de solicitudes' }],
+    })
+  }
 
   return (
     <main className="pagina-inicio">
@@ -26,38 +52,13 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
         </div>
       </header>
 
-      <nav className="menu-principal" aria-label="Secciones">
-        <button
-          type="button"
-          className={seccion === 'consultar' ? 'activa' : ''}
-          aria-current={seccion === 'consultar' ? 'page' : undefined}
-          onClick={() => setSeccion('consultar')}
-        >
-          Consultar
-        </button>
-        <button
-          type="button"
-          className={seccion === 'solicitar' ? 'activa' : ''}
-          aria-current={seccion === 'solicitar' ? 'page' : undefined}
-          onClick={() => setSeccion('solicitar')}
-        >
-          Solicitar códigos
-        </button>
-        {usuario.rol === 'admin' && (
-          <button
-            type="button"
-            className={seccion === 'administrar' ? 'activa' : ''}
-            aria-current={seccion === 'administrar' ? 'page' : undefined}
-            onClick={() => setSeccion('administrar')}
-          >
-            Administración
-          </button>
-        )}
-      </nav>
+      <MenuPrincipal grupos={grupos} vistaActiva={vista} onElegir={(id) => setVista(id as Vista)} />
 
-      {seccion === 'consultar' && <ConsultasPage />}
-      {seccion === 'solicitar' && <SolicitudesPage />}
-      {seccion === 'administrar' && usuario.rol === 'admin' && <AdministracionPage />}
+      {vista === 'inventario' && <ConsultasPage />}
+      {vista === 'historial' && <SolicitudesPage vista="historial" />}
+      {vista === 'solicitar' && <SolicitudesPage vista="solicitar" />}
+      {vista === 'ingresar' && <IngresarElementosPage />}
+      {vista === 'administrar' && esAdmin && <AdministracionPage />}
     </main>
   )
 }

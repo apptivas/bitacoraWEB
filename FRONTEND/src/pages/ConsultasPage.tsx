@@ -68,7 +68,7 @@ export default function ConsultasPage() {
     <section className="consultas">
       <header className="consultas-encabezado">
         <div>
-          <h2>Consulta de elementos</h2>
+          <h2>Inventario de bodega</h2>
           <p>Busca postes, pozos, transformadores y demás elementos registrados.</p>
         </div>
       </header>

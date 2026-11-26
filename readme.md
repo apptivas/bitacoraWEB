@@ -43,6 +43,11 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - `GET /manuales/etiquetado`: descarga en PDF el manual "Manual de etiquetado de nuevos elementos" (GD.GG.851.MG.02, versión 01, 2023). Requiere sesión.
   - El PDF se guarda en `backend/archivos/manuales/`.
 
+- **Navegación (menús desplegables):**
+  - CONSULTAS: Inventario de bodega (consulta de elementos) e Historial de solicitudes (solicitudes propias).
+  - SOLICITUDES: Solicitar elementos (formulario y manual) e Ingresar elementos (página vacía por ahora).
+  - ADMINISTRACIÓN (solo administradores): Panel de solicitudes.
+
 ### Pendiente
 
 Asignación del rango de códigos por parte de Geomática, recuperación de contraseña, mapa 2D con Leaflet, áreas de trabajo, administración de usuarios y reportes en PDF.
