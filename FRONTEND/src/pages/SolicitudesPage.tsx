@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import {
   CATEGORIAS,
   ETIQUETAS_CATEGORIA,
@@ -10,6 +10,7 @@ import {
   ISLAS,
   TIPOS_SOLICITUD,
   crearSolicitud,
+  eliminarSolicitud,
   listarSolicitudes,
   listarSolicitudesDelSistema,
   type NuevaSolicitud,
@@ -45,10 +46,14 @@ const FORMULARIO_VACIO: NuevaSolicitud = {
 function TablaSolicitudes({
   solicitudes,
   mensajeVacio,
+  accion,
 }: {
   solicitudes: Solicitud[] | null
   mensajeVacio: string
+  // Columna extra de acciones (solo para administradores en el historial del sistema).
+  accion?: (s: Solicitud) => ReactNode
 }) {
+  const columnas = accion ? 9 : 8
   return (
     <table>
       <thead>
@@ -61,14 +66,15 @@ function TablaSolicitudes({
           <th>Isla</th>
           <th>Destino (dirección)</th>
           <th>Ubicación (coordenadas)</th>
+          {accion && <th>Acciones</th>}
         </tr>
       </thead>
       <tbody>
         {solicitudes === null && (
-          <tr><td colSpan={8} className="vacio-texto">Cargando…</td></tr>
+          <tr><td colSpan={columnas} className="vacio-texto">Cargando…</td></tr>
         )}
         {solicitudes?.length === 0 && (
-          <tr><td colSpan={8} className="vacio-texto">{mensajeVacio}</td></tr>
+          <tr><td colSpan={columnas} className="vacio-texto">{mensajeVacio}</td></tr>
         )}
         {solicitudes?.map((s) => (
           <tr key={s.id}>
@@ -86,6 +92,7 @@ function TablaSolicitudes({
             <td>{s.isla || '—'}</td>
             <td>{s.destino}</td>
             <td>{s.ubicacion ?? <span className="sub">Por marcar en el mapa</span>}</td>
+            {accion && <td className="acciones">{accion(s)}</td>}
           </tr>
         ))}
       </tbody>
@@ -95,9 +102,11 @@ function TablaSolicitudes({
 
 interface Props {
   vista: 'solicitar' | 'historial'
+  // Solo los administradores ven el botón de eliminar en el historial del sistema.
+  esAdmin?: boolean
 }
 
-export default function SolicitudesPage({ vista }: Props) {
+export default function SolicitudesPage({ vista, esAdmin = false }: Props) {
   const [formulario, setFormulario] = useState<NuevaSolicitud>(FORMULARIO_VACIO)
   const [enviando, setEnviando] = useState(false)
   const [mensaje, setMensaje] = useState<{ tipo: 'error' | 'exito'; texto: string } | null>(null)
@@ -105,6 +114,65 @@ export default function SolicitudesPage({ vista }: Props) {
   const [errorLista, setErrorLista] = useState<string | null>(null)
   const [descargando, setDescargando] = useState(false)
   const [recargar, setRecargar] = useState(0)
+  const [confirmandoId, setConfirmandoId] = useState<number | null>(null)
+  const [eliminando, setEliminando] = useState<number | null>(null)
+  const [avisoEliminar, setAvisoEliminar] = useState<string | null>(null)
+
+  // Solo el servidor decide si una solicitud se puede eliminar (puedeEliminar); la pantalla solo lo muestra.
+  async function eliminar(id: number) {
+    setEliminando(id)
+    setAvisoEliminar(null)
+    try {
+      await eliminarSolicitud(id)
+      setConfirmandoId(null)
+      setAvisoEliminar(`Solicitud #${id} eliminada.`)
+      // Al eliminarla, la anterior del mismo tipo pasa a ser la más reciente: se vuelve a consultar.
+      setRecargar((n) => n + 1)
+    } catch (err) {
+      setAvisoEliminar(err instanceof Error ? err.message : 'No se pudo eliminar la solicitud.')
+    } finally {
+      setEliminando(null)
+    }
+  }
+
+  function accionEliminar(s: Solicitud): ReactNode {
+    if (!s.puedeEliminar) return <span className="sub">—</span>
+    if (confirmandoId !== s.id) {
+      return (
+        <button
+          type="button"
+          className="boton-eliminar"
+          onClick={() => setConfirmandoId(s.id)}
+          disabled={eliminando !== null}
+        >
+          Eliminar
+        </button>
+      )
+    }
+    return (
+      <div className="confirmacion">
+        <span>¿Eliminar esta solicitud?</span>
+        <div className="botones">
+          <button
+            type="button"
+            className="boton-eliminar"
+            onClick={() => eliminar(s.id)}
+            disabled={eliminando !== null}
+          >
+            {eliminando === s.id ? 'Eliminando…' : 'Sí, eliminar'}
+          </button>
+          <button
+            type="button"
+            className="boton-texto"
+            onClick={() => setConfirmandoId(null)}
+            disabled={eliminando !== null}
+          >
+            Cancelar
+          </button>
+        </div>
+      </div>
+    )
+  }
   const [delSistema, setDelSistema] = useState<Solicitud[] | null>(null)
   const [errorDelSistema, setErrorDelSistema] = useState<string | null>(null)
   // Filtro de categorías del historial (mismo criterio que el inventario).
@@ -366,9 +434,11 @@ export default function SolicitudesPage({ vista }: Props) {
             <div className="tarjeta-lista">
               <h3>Todas las solicitudes del sistema</h3>
               {errorDelSistema && <p className="mensaje error" role="alert">{errorDelSistema}</p>}
+              {avisoEliminar && <p className="mensaje aviso" role="status">{avisoEliminar}</p>}
               <TablaSolicitudes
                 solicitudes={errorDelSistema ? [] : delSistema}
                 mensajeVacio="Todavía no hay solicitudes registradas en el sistema."
+                accion={esAdmin ? accionEliminar : undefined}
               />
             </div>
           )}

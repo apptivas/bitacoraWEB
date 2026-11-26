@@ -79,16 +79,16 @@ describe('Panel de administración de solicitudes (e2e)', () => {
     await app.close();
   });
 
-  it('solo el administrador accede al panel y a eliminar', async () => {
+  it('cualquier usuario ve el historial, pero solo el administrador puede eliminar', async () => {
     await request(app.getHttpServer())
-      .get('/solicitudes/admin/todas')
+      .get('/solicitudes/todas')
       .set('Authorization', `Bearer ${tokenUsuario}`)
-      .expect(403);
+      .expect(200);
     await request(app.getHttpServer())
       .delete('/solicitudes/admin/1')
       .set('Authorization', `Bearer ${tokenUsuario}`)
       .expect(403);
-    await request(app.getHttpServer()).get('/solicitudes/admin/todas').expect(401);
+    await request(app.getHttpServer()).get('/solicitudes/todas').expect(401);
   });
 
   it('el panel muestra todas las solicitudes y marca solo la más reciente de cada tipo', async () => {
@@ -105,7 +105,7 @@ describe('Panel de administración de solicitudes (e2e)', () => {
     await enviar(crearSolicitud('pozo', 'Pozo único'));
 
     const res = await request(app.getHttpServer())
-      .get('/solicitudes/admin/todas')
+      .get('/solicitudes/todas')
       .set('Authorization', `Bearer ${tokenAdmin}`)
       .expect(200);
 
@@ -118,7 +118,7 @@ describe('Panel de administración de solicitudes (e2e)', () => {
 
   it('no permite eliminar una solicitud que no es la más reciente de su tipo', async () => {
     const lista = await request(app.getHttpServer())
-      .get('/solicitudes/admin/todas')
+      .get('/solicitudes/todas')
       .set('Authorization', `Bearer ${tokenAdmin}`)
       .expect(200);
     const antigua = lista.body.find((s: { nombre: string }) => s.nombre === 'Poste antiguo');
@@ -131,7 +131,7 @@ describe('Panel de administración de solicitudes (e2e)', () => {
 
   it('elimina la más reciente de un tipo y deja la anterior de ese tipo disponible para eliminar', async () => {
     const lista = await request(app.getHttpServer())
-      .get('/solicitudes/admin/todas')
+      .get('/solicitudes/todas')
       .set('Authorization', `Bearer ${tokenAdmin}`)
       .expect(200);
     const reciente = lista.body.find((s: { nombre: string }) => s.nombre === 'Poste reciente');
@@ -143,7 +143,7 @@ describe('Panel de administración de solicitudes (e2e)', () => {
       .expect(200);
 
     const despues = await request(app.getHttpServer())
-      .get('/solicitudes/admin/todas')
+      .get('/solicitudes/todas')
       .set('Authorization', `Bearer ${tokenAdmin}`)
       .expect(200);
     expect(despues.body.find((s: { id: number }) => s.id === reciente.id)).toBeUndefined();

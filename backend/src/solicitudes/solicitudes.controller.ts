@@ -99,22 +99,17 @@ export class SolicitudesController {
   }
 
   // Historial del sistema: todas las solicitudes, para cualquier usuario con sesión.
+  // Cada una indica si puede eliminarse (solo administradores, solo la más reciente de su tipo).
   @Get('todas')
   listarDelSistema(
+    @Req() req: PeticionAutenticada,
     @Query('categoria') categoria?: string | string[],
     @Query('subcategoria') subcategoria?: string | string[],
   ) {
     const categorias = listaDeQuery(categoria);
     const subcategorias = listaDeQuery(subcategoria);
     validarFiltroCategorias(categorias, subcategorias);
-    return this.solicitudes.listarTodas(categorias, subcategorias);
-  }
-
-  // Panel de administración: todas las solicitudes del sistema.
-  @Get('admin/todas')
-  listarTodas(@Req() req: PeticionAutenticada) {
-    exigirAdministrador(req);
-    return this.solicitudes.listarTodasConPermisos();
+    return this.solicitudes.listarTodas(categorias, subcategorias, req.usuario?.rol === 'admin');
   }
 
   // Solo la solicitud más reciente de cada tipo de material puede eliminarse.

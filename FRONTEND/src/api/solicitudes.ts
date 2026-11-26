@@ -40,6 +40,8 @@ export interface Solicitud extends NuevaSolicitud {
   ubicacion: string | null
   // Código asignado por el departamento de Geomática; null mientras no se asigne.
   codigo: string | null
+  // Solo viene en el historial del sistema: true si el usuario puede eliminarla (administrador y la más reciente de su tipo).
+  puedeEliminar?: boolean
   solicitante: string
   creadoEn: string
 }
@@ -84,22 +86,6 @@ export async function listarSolicitudesDelSistema(filtros?: FiltroCategoriasSoli
     throw new Error('La respuesta del servidor no tiene el formato esperado.')
   }
   return datos as Solicitud[]
-}
-
-export interface SolicitudAdmin extends Solicitud {
-  // Calculado por el servidor: solo la más reciente de cada tipo de material puede eliminarse.
-  puedeEliminar: boolean
-}
-
-// Solo administradores: todas las solicitudes del sistema.
-export async function listarTodasSolicitudes(): Promise<SolicitudAdmin[]> {
-  const respuesta = await fetch('/solicitudes/admin/todas', { headers: cabeceras() })
-  if (!respuesta.ok) return leerError(respuesta, 'No se pudieron cargar las solicitudes.')
-  const datos: unknown = await respuesta.json()
-  if (!Array.isArray(datos)) {
-    throw new Error('La respuesta del servidor no tiene el formato esperado.')
-  }
-  return datos as SolicitudAdmin[]
 }
 
 // Solo administradores, y solo para la solicitud más reciente de su tipo.

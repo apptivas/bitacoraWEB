@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { Usuario } from '../api/auth'
 import MenuPrincipal, { type GrupoMenu } from '../components/MenuPrincipal'
-import AdministracionPage from './AdministracionPage'
 import ConsultasPage from './ConsultasPage'
 import IngresarElementosPage from './IngresarElementosPage'
 import SolicitudesPage from './SolicitudesPage'
@@ -12,7 +11,7 @@ interface Props {
   onCerrarSesion: () => void
 }
 
-type Vista = 'inventario' | 'historial' | 'solicitar' | 'ingresar' | 'administrar' | 'cuentas'
+type Vista = 'inventario' | 'historial' | 'solicitar' | 'ingresar' | 'cuentas'
 
 export default function InicioPage({ usuario, onCerrarSesion }: Props) {
   const [vista, setVista] = useState<Vista>('inventario')
@@ -38,7 +37,6 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
     grupos.push({
       titulo: 'ADMINISTRACIÓN',
       opciones: [
-        { id: 'administrar', etiqueta: 'Panel de solicitudes' },
         { id: 'cuentas', etiqueta: 'Administradores y cuentas' },
       ],
     })
@@ -59,10 +57,9 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
       <MenuPrincipal grupos={grupos} vistaActiva={vista} onElegir={(id) => setVista(id as Vista)} />
 
       {vista === 'inventario' && <ConsultasPage />}
-      {vista === 'historial' && <SolicitudesPage vista="historial" />}
+      {vista === 'historial' && <SolicitudesPage vista="historial" esAdmin={esAdmin} />}
       {vista === 'solicitar' && <SolicitudesPage vista="solicitar" />}
       {vista === 'ingresar' && <IngresarElementosPage />}
-      {vista === 'administrar' && esAdmin && <AdministracionPage />}
       {vista === 'cuentas' && esAdmin && <UsuariosAdminPage />}
     </main>
   )

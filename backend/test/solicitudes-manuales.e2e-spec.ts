@@ -198,10 +198,11 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
       .set('Authorization', `Bearer ${tokenA}`)
       .send({ motivo: 'no aplica' })
       .expect(404);
-    await request(app.getHttpServer())
-      .get('/solicitudes/admin/todas')
+    const historial = await request(app.getHttpServer())
+      .get('/solicitudes/todas')
       .set('Authorization', `Bearer ${tokenA}`)
-      .expect(403);
+      .expect(200);
+    expect(historial.body.every((s: { puedeEliminar: boolean }) => s.puedeEliminar === false)).toBe(true);
   });
 
   it('descarga el manual de etiquetado en PDF solo con sesión', async () => {

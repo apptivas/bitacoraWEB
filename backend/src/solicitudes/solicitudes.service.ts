@@ -58,20 +58,6 @@ Ingresa a Bitácora para revisar esta solicitud.`,
     return solicitud;
   }
 
-  // Panel de administración: todas las solicitudes, marcando cuáles pueden eliminarse.
-  // Regla: solo la más reciente de cada tipo de material puede eliminarse.
-  async listarTodasConPermisos(): Promise<SolicitudConPermiso[]> {
-    const todas = await this.repositorio.find({ order: { creadoEn: 'DESC', id: 'DESC' } })
-    const ultimaPorTipo = new Map<TipoSolicitud, number>()
-    for (const s of todas) {
-      const actual = ultimaPorTipo.get(s.tipoElemento)
-      if (actual === undefined || s.id > actual) ultimaPorTipo.set(s.tipoElemento, s.id)
-    }
-    return todas.map((s) =>
-      Object.assign(s, { puedeEliminar: ultimaPorTipo.get(s.tipoElemento) === s.id }),
-    ) as SolicitudConPermiso[]
-  }
-
   // Elimina una solicitud solo si es la más reciente de su tipo de material.
   async eliminarUltimaDeTipo(id: number): Promise<{ id: number }> {
     const solicitud = await this.repositorio.findOneBy({ id })
@@ -93,13 +79,33 @@ Ingresa a Bitácora para revisar esta solicitud.`,
     return { id }
   }
 
-  // Historial compartido: todas las solicitudes del sistema, visibles para cualquier usuario con sesión.
-  listarTodas(categorias: string[] = [], subcategorias: string[] = []): Promise<SolicitudEntity[]> {
+  // Historial compartido: todas las solicitudes del sistema, para cualquier usuario con sesión.
+  // puedeEliminar solo es true para administradores y solo en la más reciente de cada tipo.
+  // La regla se calcula sobre toda la tabla, no sobre la lista filtrada.
+  async listarTodas(
+    categorias: string[] = [],
+    subcategorias: string[] = [],
+    esAdmin = false,
+  ): Promise<SolicitudConPermiso[]> {
     const consulta = this.repositorio.createQueryBuilder('s');
-    return aplicarFiltroCategorias(consulta, 's', categorias, subcategorias)
+    const filtradas = await aplicarFiltroCategorias(consulta, 's', categorias, subcategorias)
       .orderBy('s.creadoEn', 'DESC')
       .addOrderBy('s.id', 'DESC')
       .getMany();
+
+    const ultimas = await this.repositorio
+      .createQueryBuilder('s')
+      .select('s.tipoElemento', 'tipo')
+      .addSelect('MAX(s.id)', 'maxId')
+      .groupBy('s.tipoElemento')
+      .getRawMany<{ tipo: string; maxId: number }>();
+    const ultimaPorTipo = new Map(ultimas.map((u) => [u.tipo, Number(u.maxId)]));
+
+    return filtradas.map((s) =>
+      Object.assign(s, {
+        puedeEliminar: esAdmin && ultimaPorTipo.get(s.tipoElemento) === s.id,
+      }),
+    ) as SolicitudConPermiso[];
   }
 
   listarDe(

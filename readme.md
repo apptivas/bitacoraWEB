@@ -35,8 +35,8 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - Al crear una solicitud se envía un correo a la dirección del administrador (`CORREO_ADMINISTRADOR` en `solicitudes.service.ts`).
   - Los correos salen por SMTP. Las credenciales van en `backend/.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`) y ese archivo no se versiona.
   - Las solicitudes no tienen aprobación ni rechazo: el usuario solo la crea y queda registrada.
-- **Panel de administración de solicitudes (solo rol `admin`):**
-  - `GET /solicitudes/admin/todas`: lista todas las solicitudes del sistema. Cada una incluye `puedeEliminar`.
+- **Eliminar solicitudes (solo rol `admin`, desde el historial):**
+  - `GET /solicitudes/todas` (cualquier usuario con sesión) incluye en cada solicitud `puedeEliminar`, que es `true` solo para administradores y solo en la más reciente de cada tipo.
   - `DELETE /solicitudes/admin/:id`: elimina una solicitud, pero solo si es la más reciente de su tipo de material (poste, transformador, gabinete o pozo). Si no lo es, responde `409`. Un usuario común recibe `403`.
   - En el frontend, la pestaña "Administración" aparece solo para administradores. Permite filtrar por tipo de material y eliminar con confirmación.
 - **Manual de etiquetado:**
@@ -46,7 +46,7 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
 - **Navegación (menús desplegables):**
   - CONSULTAS: Inventario de bodega (consulta de elementos) e Historial de solicitudes (solicitudes propias).
   - SOLICITUDES: Solicitar elementos (formulario y manual) e Ingresar elementos (página vacía por ahora).
-  - ADMINISTRACIÓN (solo administradores): Panel de solicitudes y Administradores y cuentas.
+  - ADMINISTRACIÓN (solo administradores): Administradores y cuentas. Los administradores eliminan solicitudes desde el historial.
 - **Administrador principal y gestión de administradores:**
   - La cuenta configurada en `ADMINISTRADOR_PRINCIPAL` (en `backend/.env`) se crea como administradora, puede entrar aunque su dominio no sea institucional y no puede perder ese rol.
   - Los administradores pueden dar o quitar el rol de administrador a otras cuentas: `GET /admin/usuarios` y `PATCH /admin/usuarios/:correo/rol`.
