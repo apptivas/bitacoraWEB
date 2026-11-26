@@ -83,12 +83,8 @@ export default function AdministracionPage() {
       {aviso && <p className="mensaje aviso" role="status">{aviso}</p>}
       {error && <p className="mensaje error" role="alert">{error}</p>}
       {!error && solicitudes === null && <p className="vacio-texto">Cargando…</p>}
-      {solicitudes && visibles.length === 0 && (
-        <p className="vacio-texto">No hay solicitudes para mostrar.</p>
-      )}
-
-      {visibles.length > 0 && (
-        <div className="tabla-admin">
+      {/* La tabla siempre se muestra con sus columnas, aunque no haya solicitudes. */}
+      <div className="tabla-admin">
           <table>
             <thead>
               <tr>
@@ -102,6 +98,12 @@ export default function AdministracionPage() {
               </tr>
             </thead>
             <tbody>
+              {solicitudes === null && (
+                <tr><td colSpan={7} className="vacio-texto">Cargando…</td></tr>
+              )}
+              {solicitudes !== null && visibles.length === 0 && (
+                <tr><td colSpan={7} className="vacio-texto">No hay solicitudes para mostrar.</td></tr>
+              )}
               {visibles.map((s) => (
                 <tr key={s.id} className={s.puedeEliminar ? 'eliminable' : ''}>
                   <td>{FECHA.format(new Date(s.creadoEn))}</td>
@@ -153,7 +155,6 @@ export default function AdministracionPage() {
             </tbody>
           </table>
         </div>
-      )}
     </section>
   )
 }

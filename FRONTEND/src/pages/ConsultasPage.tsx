@@ -123,17 +123,8 @@ export default function ConsultasPage() {
 
       <div className="consultas-cuerpo">
         <div className="tabla-contenedor">
-          {!cargando && resultados.length === 0 && !error ? (
-            <div className="vacio">
-              <p>No hay elementos que coincidan con la búsqueda.</p>
-              {hayFiltros && (
-                <button type="button" className="boton-texto" onClick={limpiarFiltros}>
-                  Quitar filtros
-                </button>
-              )}
-            </div>
-          ) : (
-            <table>
+          {/* La tabla siempre se muestra con sus columnas, aunque no haya resultados. */}
+          <table>
               <thead>
                 <tr>
                   <th>Nombre</th>
@@ -144,7 +135,25 @@ export default function ConsultasPage() {
                 </tr>
               </thead>
               <tbody>
-                {resultados.map((e) => (
+                {cargando && (
+                  <tr><td colSpan={5} className="vacio-texto">Buscando…</td></tr>
+                )}
+                {!cargando && resultados.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="vacio-texto">
+                      No hay elementos que coincidan con la búsqueda.
+                      {hayFiltros && (
+                        <>
+                          {' '}
+                          <button type="button" className="boton-texto" onClick={limpiarFiltros}>
+                            Quitar filtros
+                          </button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                )}
+                {!cargando && resultados.map((e) => (
                   <tr
                     key={e.id}
                     onClick={() => setSeleccionado(e)}
@@ -162,8 +171,7 @@ export default function ConsultasPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          )}
+          </table>
         </div>
 
         <aside className="detalle" aria-live="polite">

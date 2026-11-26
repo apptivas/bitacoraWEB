@@ -31,7 +31,14 @@ const FORMULARIO_VACIO: NuevaSolicitud = {
 }
 
 // Formato de las tablas del historial: código, cantidad, fecha, nombre, isla, destino y ubicación.
-function TablaSolicitudes({ solicitudes }: { solicitudes: Solicitud[] }) {
+// La tabla siempre se muestra con sus columnas, aunque no tenga registros todavía.
+function TablaSolicitudes({
+  solicitudes,
+  mensajeVacio,
+}: {
+  solicitudes: Solicitud[] | null
+  mensajeVacio: string
+}) {
   return (
     <table>
       <thead>
@@ -46,7 +53,13 @@ function TablaSolicitudes({ solicitudes }: { solicitudes: Solicitud[] }) {
         </tr>
       </thead>
       <tbody>
-        {solicitudes.map((s) => (
+        {solicitudes === null && (
+          <tr><td colSpan={7} className="vacio-texto">Cargando…</td></tr>
+        )}
+        {solicitudes?.length === 0 && (
+          <tr><td colSpan={7} className="vacio-texto">{mensajeVacio}</td></tr>
+        )}
+        {solicitudes?.map((s) => (
           <tr key={s.id}>
             <td>{s.codigo ?? <span className="sub">Pendiente</span>}</td>
             <td className="numero">{s.cantidad}</td>
@@ -276,22 +289,20 @@ export default function SolicitudesPage({ vista }: Props) {
           <div className="tarjeta-lista">
             <h3>Mis solicitudes</h3>
             {errorLista && <p className="mensaje error" role="alert">{errorLista}</p>}
-            {!errorLista && solicitudes === null && <p className="vacio-texto">Cargando…</p>}
-            {solicitudes && solicitudes.length === 0 && (
-              <p className="vacio-texto">Todavía no has enviado solicitudes.</p>
-            )}
-            {solicitudes && solicitudes.length > 0 && <TablaSolicitudes solicitudes={solicitudes} />}
+            <TablaSolicitudes
+              solicitudes={errorLista ? [] : solicitudes}
+              mensajeVacio="Todavía no has enviado solicitudes."
+            />
           </div>
 
           {vista === 'historial' && (
             <div className="tarjeta-lista">
               <h3>Todas las solicitudes del sistema</h3>
               {errorDelSistema && <p className="mensaje error" role="alert">{errorDelSistema}</p>}
-              {!errorDelSistema && delSistema === null && <p className="vacio-texto">Cargando…</p>}
-              {delSistema && delSistema.length === 0 && (
-                <p className="vacio-texto">Todavía no hay solicitudes registradas en el sistema.</p>
-              )}
-              {delSistema && delSistema.length > 0 && <TablaSolicitudes solicitudes={delSistema} />}
+              <TablaSolicitudes
+                solicitudes={errorDelSistema ? [] : delSistema}
+                mensajeVacio="Todavía no hay solicitudes registradas en el sistema."
+              />
             </div>
           )}
         </div>
