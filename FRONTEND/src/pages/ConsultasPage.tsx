@@ -127,7 +127,6 @@ export default function ConsultasPage() {
             <table>
               <thead>
                 <tr>
-                  <th>Código</th>
                   <th>Nombre</th>
                   <th>Categoría</th>
                   <th className="numero">Cant.</th>
@@ -146,7 +145,6 @@ export default function ConsultasPage() {
                       if (evento.key === 'Enter') setSeleccionado(e)
                     }}
                   >
-                    <td className="codigo">{e.codigo}</td>
                     <td>{e.nombre}</td>
                     <td><span className="etiqueta">{e.categoria}</span></td>
                     <td className="numero">{e.cantidad}</td>
