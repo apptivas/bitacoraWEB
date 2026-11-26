@@ -30,8 +30,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
   const correos: CorreoEnviado[] = [];
 
   const solicitudValida = {
-    tipoElemento: 'poste',
-    nombre: 'Poste de hormigón 12 m',
+    detalles: 'Poste de hormigón de 12 metros para tramo de media tensión',
     isla: 'Santa Cruz',
     cantidad: 10,
     destino: 'Barrio Albatros',
@@ -108,13 +107,13 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
   });
 
   it('valida tipo, cantidad, destino y campos obligatorios', async () => {
-    await crear(tokenA, { ...solicitudValida, tipoElemento: 'cable' }).expect(400);
+    await crear(tokenA, { ...solicitudValida, detalles: '' }).expect(400);
     await crear(tokenA, { ...solicitudValida, cantidad: 0 }).expect(400);
     await crear(tokenA, { ...solicitudValida, cantidad: 1.5 }).expect(400);
     await crear(tokenA, { ...solicitudValida, cantidad: 1001 }).expect(400);
     await crear(tokenA, { ...solicitudValida, destino: '   ' }).expect(400);
     await crear(tokenA, { ...solicitudValida, isla: 'Marte' }).expect(400);
-    await crear(tokenA, { ...solicitudValida, nombre: '  ' }).expect(400);
+    await crear(tokenA, { ...solicitudValida, detalles: '  ' }).expect(400);
     await crear(tokenA, { ...solicitudValida, ubicacion: '   ' }).expect(400);
     await crear(tokenA, { ...solicitudValida, ubicacion: undefined }).expect(201);
   });

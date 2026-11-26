@@ -8,40 +8,30 @@ import {
 } from '../api/elementos'
 import {
   ISLAS,
-  TIPOS_SOLICITUD,
   crearSolicitud,
   eliminarSolicitud,
   listarSolicitudes,
   listarSolicitudesDelSistema,
   type NuevaSolicitud,
   type Solicitud,
-  type TipoSolicitud,
 } from '../api/solicitudes'
 import { descargarManualEtiquetado } from '../api/manuales'
 import FiltroCategorias from '../components/FiltroCategorias'
 import '../solicitudes.css'
 
-const ETIQUETAS_TIPO: Record<TipoSolicitud, string> = {
-  poste: 'Poste',
-  transformador: 'Transformador',
-  gabinete: 'Gabinete',
-  pozo: 'Pozo',
-}
-
 const CANTIDAD_MAXIMA = 1000
 const FECHA = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle: 'short' })
 
 const FORMULARIO_VACIO: NuevaSolicitud = {
-  tipoElemento: 'poste',
   categoria: 'poste',
   subcategoria: null,
-  nombre: '',
+  detalles: '',
   isla: 'Santa Cruz',
   cantidad: 1,
   destino: '',
 }
 
-// Formato de las tablas del historial: código, cantidad, fecha, nombre, isla, destino y ubicación.
+// Formato de las tablas del historial: código, cantidad, fecha, detalles, categoría, isla, destino y ubicación.
 // La tabla siempre se muestra con sus columnas, aunque no tenga registros todavía.
 function TablaSolicitudes({
   solicitudes,
@@ -61,7 +51,7 @@ function TablaSolicitudes({
           <th>Código</th>
           <th className="numero">Cantidad</th>
           <th>Fecha de la solicitud</th>
-          <th>Nombre</th>
+          <th>Detalles</th>
           <th>Categoría</th>
           <th>Isla</th>
           <th>Destino (dirección)</th>
@@ -81,7 +71,7 @@ function TablaSolicitudes({
             <td>{s.codigo ?? <span className="sub">Pendiente</span>}</td>
             <td className="numero">{s.cantidad}</td>
             <td>{FECHA.format(new Date(s.creadoEn))}</td>
-            <td>{s.nombre || '—'}</td>
+            <td>{s.detalles || '—'}</td>
             <td>
               {s.categoria
                 ? `${ETIQUETAS_CATEGORIA[s.categoria as Categoria] ?? s.categoria}${
@@ -221,8 +211,8 @@ export default function SolicitudesPage({ vista, esAdmin = false }: Props) {
     evento.preventDefault()
     setMensaje(null)
 
-    if (!formulario.nombre.trim()) {
-      setMensaje({ tipo: 'error', texto: 'Indica el nombre del elemento.' })
+    if (!formulario.detalles.trim()) {
+      setMensaje({ tipo: 'error', texto: 'Escribe los detalles del elemento.' })
       return
     }
     if (!formulario.destino.trim()) {
@@ -297,31 +287,6 @@ export default function SolicitudesPage({ vista, esAdmin = false }: Props) {
           {vista === 'solicitar' && (
             <form className="tarjeta-form" onSubmit={enviar} noValidate>
               <h3>Nueva solicitud</h3>
-
-              <div className="fila">
-                <label>
-                  Tipo de elemento
-                  <select
-                    value={formulario.tipoElemento}
-                    onChange={(e) => actualizar('tipoElemento', e.target.value as TipoSolicitud)}
-                  >
-                    {TIPOS_SOLICITUD.map((t) => (
-                      <option key={t} value={t}>{ETIQUETAS_TIPO[t]}</option>
-                    ))}
-                  </select>
-                </label>
-
-                <label>
-                  Nombre del elemento
-                  <input
-                    type="text"
-                    placeholder="Ej.: Poste de hormigón 12 m"
-                    value={formulario.nombre}
-                    onChange={(e) => actualizar('nombre', e.target.value)}
-                    maxLength={120}
-                  />
-                </label>
-              </div>
 
               <div className="fila">
                 <label>

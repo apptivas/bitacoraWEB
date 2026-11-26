@@ -15,19 +15,15 @@ function consultaFiltros(filtros?: FiltroCategoriasSolicitudes): string {
   return texto ? `?${texto}` : ''
 }
 
-export const TIPOS_SOLICITUD = ['poste', 'transformador', 'gabinete', 'pozo'] as const
-
-export type TipoSolicitud = (typeof TIPOS_SOLICITUD)[number]
-
 export const ISLAS = ['Santa Cruz', 'San Cristóbal', 'Isabela', 'Floreana'] as const
 export type Isla = (typeof ISLAS)[number]
 
 export interface NuevaSolicitud {
-  tipoElemento: TipoSolicitud
-  // Categoría y subcategoria del elemento (mismo catálogo que el inventario).
+  // Categoría y subcategoría del elemento (mismo catálogo que el inventario).
   categoria: Categoria
   subcategoria: string | null
-  nombre: string
+  // Detalles del elemento que se solicita.
+  detalles: string
   isla: Isla
   cantidad: number
   // Dirección de destino, por ejemplo "Barrio Albatros".

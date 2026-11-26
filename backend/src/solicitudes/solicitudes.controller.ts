@@ -15,12 +15,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { PeticionAutenticada } from '../auth/tipos';
 import { listaDeQuery, validarFiltroCategorias } from '../comun/filtro-categorias';
 import { CATEGORIAS_ELEMENTO, SUBCATEGORIAS_ELEMENTO } from '../elementos/elemento.entity';
-import {
-  ISLAS_SOLICITUD,
-  IslaSolicitud,
-  TIPOS_SOLICITUD,
-  TipoSolicitud,
-} from './solicitud.entity';
+import { ISLAS_SOLICITUD, IslaSolicitud } from './solicitud.entity';
 import { DatosSolicitud, SolicitudesService } from './solicitudes.service';
 
 const CANTIDAD_MAXIMA = 1000;
@@ -35,9 +30,6 @@ function textoRequerido(valor: unknown, nombre: string): string {
 function validarSolicitud(body: unknown): DatosSolicitud {
   const datos = (body ?? {}) as Record<string, unknown>;
 
-  if (!TIPOS_SOLICITUD.includes(datos.tipoElemento as TipoSolicitud)) {
-    throw new BadRequestException(`El tipo debe ser uno de: ${TIPOS_SOLICITUD.join(', ')}.`);
-  }
   const cantidad = datos.cantidad;
   if (!Number.isInteger(cantidad) || (cantidad as number) < 1 || (cantidad as number) > CANTIDAD_MAXIMA) {
     throw new BadRequestException(`La cantidad debe ser un entero entre 1 y ${CANTIDAD_MAXIMA}.`);
@@ -65,8 +57,7 @@ function validarSolicitud(body: unknown): DatosSolicitud {
   return {
     categoria: categoria as string,
     subcategoria: subcategoria as string | null,
-    tipoElemento: datos.tipoElemento as TipoSolicitud,
-    nombre: textoRequerido(datos.nombre, 'El nombre del elemento'),
+    detalles: textoRequerido(datos.detalles, 'Los detalles del elemento'),
     isla: datos.isla as IslaSolicitud,
     cantidad: cantidad as number,
     destino: textoRequerido(datos.destino, 'El destino (dirección)'),

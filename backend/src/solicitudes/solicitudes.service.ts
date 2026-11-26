@@ -1,7 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { IslaSolicitud, SolicitudEntity, TipoSolicitud } from './solicitud.entity';
+import { IslaSolicitud, SolicitudEntity } from './solicitud.entity';
 import { MailService } from '../mail/mail.service';
 import { aplicarFiltroCategorias } from '../comun/filtro-categorias';
 
@@ -11,8 +11,7 @@ export const CORREO_ADMINISTRADOR = 'bitacorasistema572@gmail.com';
 export type SolicitudConPermiso = SolicitudEntity & { puedeEliminar: boolean };
 
 export interface DatosSolicitud {
-  tipoElemento: TipoSolicitud;
-  nombre: string;
+  detalles: string;
   isla: IslaSolicitud;
   cantidad: number;
   destino: string;
@@ -42,7 +41,8 @@ export class SolicitudesService {
         `Se ha registrado una nueva solicitud de materiales.
 
 Solicitante: ${solicitud.solicitante}
-Tipo de elemento: ${solicitud.tipoElemento}
+Categoría: ${solicitud.categoria}${solicitud.subcategoria ? ` · ${solicitud.subcategoria}` : ''}
+Detalles: ${solicitud.detalles}
 Cantidad: ${solicitud.cantidad}
 Destino: ${solicitud.destino}
 Ubicación: ${solicitud.ubicacion ?? 'por marcar en el mapa'}
@@ -58,7 +58,7 @@ Ingresa a Bitácora para revisar esta solicitud.`,
     return solicitud;
   }
 
-  // Elimina una solicitud solo si es la más reciente de su tipo de material.
+  // Elimina una solicitud solo si es la más reciente de su categoría.
   async eliminarUltimaDeTipo(id: number): Promise<{ id: number }> {
     const solicitud = await this.repositorio.findOneBy({ id })
     if (!solicitud) {
@@ -66,12 +66,12 @@ Ingresa a Bitácora para revisar esta solicitud.`,
     }
 
     const ultima = await this.repositorio.findOne({
-      where: { tipoElemento: solicitud.tipoElemento },
+      where: { categoria: solicitud.categoria },
       order: { id: 'DESC' },
     })
     if (ultima?.id !== id) {
       throw new ConflictException(
-        'Solo se puede eliminar la solicitud más reciente de cada tipo de material.',
+        'Solo se puede eliminar la solicitud más reciente de cada categoría.',
       )
     }
 
@@ -95,15 +95,15 @@ Ingresa a Bitácora para revisar esta solicitud.`,
 
     const ultimas = await this.repositorio
       .createQueryBuilder('s')
-      .select('s.tipoElemento', 'tipo')
+      .select('s.categoria', 'tipo')
       .addSelect('MAX(s.id)', 'maxId')
-      .groupBy('s.tipoElemento')
+      .groupBy('s.categoria')
       .getRawMany<{ tipo: string; maxId: number }>();
     const ultimaPorTipo = new Map(ultimas.map((u) => [u.tipo, Number(u.maxId)]));
 
     return filtradas.map((s) =>
       Object.assign(s, {
-        puedeEliminar: esAdmin && ultimaPorTipo.get(s.tipoElemento) === s.id,
+        puedeEliminar: esAdmin && ultimaPorTipo.get(s.categoria) === s.id,
       }),
     ) as SolicitudConPermiso[];
   }
