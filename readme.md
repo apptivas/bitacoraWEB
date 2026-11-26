@@ -52,6 +52,8 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - Los administradores pueden dar o quitar el rol de administrador a otras cuentas: `GET /admin/usuarios` y `PATCH /admin/usuarios/:correo/rol`.
   - Las cuentas con rol de administrador entran al sistema aunque no tengan dominio institucional.
 
+- **Formato de las solicitudes (historial):** cada solicitud tiene código (lo asigna Geomática, vacío hasta entonces), cantidad, fecha de la solicitud, nombre del elemento, isla (Santa Cruz, San Cristóbal, Isabela o Floreana), destino (para qué se va a usar) y ubicación geográfica. El tipo de elemento y el tipo de destino (stock, proyecto o cliente) también se guardan.
+
 ### Pendiente
 
 Asignación del rango de códigos por parte de Geomática, recuperación de contraseña, mapa 2D con Leaflet, áreas de trabajo, administración de usuarios y reportes en PDF.

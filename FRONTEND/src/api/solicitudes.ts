@@ -6,8 +6,13 @@ export const DESTINOS_SOLICITUD = ['stock', 'proyecto', 'cliente'] as const
 export type TipoSolicitud = (typeof TIPOS_SOLICITUD)[number]
 export type DestinoSolicitud = (typeof DESTINOS_SOLICITUD)[number]
 
+export const ISLAS = ['Santa Cruz', 'San Cristóbal', 'Isabela', 'Floreana'] as const
+export type Isla = (typeof ISLAS)[number]
+
 export interface NuevaSolicitud {
   tipoElemento: TipoSolicitud
+  nombre: string
+  isla: Isla
   cantidad: number
   destino: DestinoSolicitud
   proyecto: string
@@ -17,6 +22,8 @@ export interface NuevaSolicitud {
 
 export interface Solicitud extends NuevaSolicitud {
   id: number
+  // Código asignado por el departamento de Geomática; null mientras no se asigne.
+  codigo: string | null
   solicitante: string
   estado: string
   creadoEn: string

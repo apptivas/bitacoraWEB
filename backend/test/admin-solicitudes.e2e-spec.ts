@@ -22,6 +22,8 @@ describe('Panel de administración de solicitudes (e2e)', () => {
 
   const crearSolicitud = (tipoElemento: string, proyecto: string) => ({
     tipoElemento,
+    nombre: `Elemento de ${tipoElemento}`,
+    isla: 'Isabela',
     cantidad: 2,
     destino: 'stock',
     proyecto,

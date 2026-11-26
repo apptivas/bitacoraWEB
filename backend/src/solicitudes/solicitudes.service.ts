@@ -1,7 +1,12 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { DestinoSolicitud, SolicitudEntity, TipoSolicitud } from './solicitud.entity';
+import {
+  DestinoSolicitud,
+  IslaSolicitud,
+  SolicitudEntity,
+  TipoSolicitud,
+} from './solicitud.entity';
 import { MailService } from '../mail/mail.service';
 
 // Destinatario de las notificaciones de nuevas solicitudes.
@@ -11,6 +16,8 @@ export type SolicitudConPermiso = SolicitudEntity & { puedeEliminar: boolean };
 
 export interface DatosSolicitud {
   tipoElemento: TipoSolicitud;
+  nombre: string;
+  isla: IslaSolicitud;
   cantidad: number;
   destino: DestinoSolicitud;
   proyecto: string;

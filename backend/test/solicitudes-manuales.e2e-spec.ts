@@ -31,6 +31,8 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
 
   const solicitudValida = {
     tipoElemento: 'poste',
+    nombre: 'Poste de hormigón 12 m',
+    isla: 'Santa Cruz',
     cantidad: 10,
     destino: 'proyecto',
     proyecto: 'Repotenciación sector Norte',
@@ -112,6 +114,8 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     await crear(tokenA, { ...solicitudValida, cantidad: 1.5 }).expect(400);
     await crear(tokenA, { ...solicitudValida, cantidad: 1001 }).expect(400);
     await crear(tokenA, { ...solicitudValida, destino: 'vecino' }).expect(400);
+    await crear(tokenA, { ...solicitudValida, isla: 'Marte' }).expect(400);
+    await crear(tokenA, { ...solicitudValida, nombre: '  ' }).expect(400);
     await crear(tokenA, { ...solicitudValida, proyecto: '   ' }).expect(400);
     await crear(tokenA, { ...solicitudValida, ubicacion: undefined }).expect(400);
   });

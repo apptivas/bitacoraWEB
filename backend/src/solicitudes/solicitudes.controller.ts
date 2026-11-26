@@ -15,6 +15,8 @@ import type { PeticionAutenticada } from '../auth/tipos';
 import {
   DESTINOS_SOLICITUD,
   DestinoSolicitud,
+  ISLAS_SOLICITUD,
+  IslaSolicitud,
   TIPOS_SOLICITUD,
   TipoSolicitud,
 } from './solicitud.entity';
@@ -42,6 +44,9 @@ function validarSolicitud(body: unknown): DatosSolicitud {
   if (!DESTINOS_SOLICITUD.includes(datos.destino as DestinoSolicitud)) {
     throw new BadRequestException(`El destino debe ser uno de: ${DESTINOS_SOLICITUD.join(', ')}.`);
   }
+  if (!ISLAS_SOLICITUD.includes(datos.isla as IslaSolicitud)) {
+    throw new BadRequestException(`La isla debe ser una de: ${ISLAS_SOLICITUD.join(', ')}.`);
+  }
 
   const observaciones = datos.observaciones;
   if (observaciones !== undefined && typeof observaciones !== 'string') {
@@ -50,6 +55,8 @@ function validarSolicitud(body: unknown): DatosSolicitud {
 
   return {
     tipoElemento: datos.tipoElemento as TipoSolicitud,
+    nombre: textoRequerido(datos.nombre, 'El nombre del elemento'),
+    isla: datos.isla as IslaSolicitud,
     cantidad: cantidad as number,
     destino: datos.destino as DestinoSolicitud,
     proyecto: textoRequerido(datos.proyecto, 'El proyecto o motivo'),
