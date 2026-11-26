@@ -35,6 +35,8 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     isla: 'Santa Cruz',
     cantidad: 10,
     destino: 'Barrio Albatros',
+    categoria: 'poste',
+    subcategoria: 'hormigon',
   };
 
   const registrar = async (correo: string, clave: string) => {
@@ -143,6 +145,42 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     expect(res.body.length).toBeGreaterThanOrEqual(1);
     expect(res.body.some((s: { solicitante: string }) => s.solicitante === 'tecnico.a@elecgalapagos.com.ec')).toBe(true);
     await request(app.getHttpServer()).get('/solicitudes/todas').expect(401);
+  });
+
+  it('valida la categoría y la subcategoría', async () => {
+    await crear(tokenA, { ...solicitudValida, categoria: 'inventada' }).expect(400);
+    await crear(tokenA, { ...solicitudValida, categoria: undefined }).expect(400);
+    await crear(tokenA, { ...solicitudValida, categoria: 'pozo', subcategoria: 'hormigon' }).expect(400);
+    await crear(tokenA, { ...solicitudValida, subcategoria: 'monofasico' }).expect(400);
+  });
+
+  it('filtra el historial por categoría y subcategoría, con la misma regla que el inventario', async () => {
+    await crear(tokenA, { ...solicitudValida, categoria: 'transformador', subcategoria: 'trifasico', proyecto: 'x' }).expect(201);
+
+    const solo = await request(app.getHttpServer())
+      .get('/solicitudes/todas?categoria=transformador')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .expect(200);
+    expect(solo.body.every((s: { categoria: string }) => s.categoria === 'transformador')).toBe(true);
+    expect(solo.body.length).toBeGreaterThanOrEqual(1);
+
+    const union = await request(app.getHttpServer())
+      .get('/solicitudes/todas?categoria=transformador&subcategoria=hormigon')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .expect(200);
+    expect(union.body.every((s: { categoria: string; subcategoria: string | null }) =>
+      s.categoria === 'transformador' || s.subcategoria === 'hormigon')).toBe(true);
+
+    await request(app.getHttpServer())
+      .get('/solicitudes/todas?categoria=inventada')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .expect(400);
+
+    const propias = await request(app.getHttpServer())
+      .get('/solicitudes?subcategoria=trifasico')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .expect(200);
+    expect(propias.body.every((s: { subcategoria: string }) => s.subcategoria === 'trifasico')).toBe(true);
   });
 
   it('exige sesión para solicitudes', async () => {

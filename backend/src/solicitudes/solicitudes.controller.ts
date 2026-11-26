@@ -7,11 +7,14 @@ import {
   Get,
   Param,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { PeticionAutenticada } from '../auth/tipos';
+import { listaDeQuery, validarFiltroCategorias } from '../comun/filtro-categorias';
+import { CATEGORIAS_ELEMENTO, SUBCATEGORIAS_ELEMENTO } from '../elementos/elemento.entity';
 import {
   ISLAS_SOLICITUD,
   IslaSolicitud,
@@ -43,8 +46,25 @@ function validarSolicitud(body: unknown): DatosSolicitud {
     throw new BadRequestException(`La isla debe ser una de: ${ISLAS_SOLICITUD.join(', ')}.`);
   }
 
+  const categoria = datos.categoria as string;
+  if (!CATEGORIAS_ELEMENTO.includes(categoria as (typeof CATEGORIAS_ELEMENTO)[number])) {
+    throw new BadRequestException(`La categoría debe ser una de: ${CATEGORIAS_ELEMENTO.join(', ')}.`);
+  }
+  const subcategoria = datos.subcategoria === undefined || datos.subcategoria === '' ? null : datos.subcategoria;
+  if (subcategoria !== null) {
+    const permitidas = SUBCATEGORIAS_ELEMENTO[categoria as string] ?? [];
+    if (!permitidas.includes(subcategoria as string)) {
+      throw new BadRequestException(
+        permitidas.length > 0
+          ? `La subcategoría de ${categoria} debe ser una de: ${permitidas.join(', ')}.`
+          : `${categoria} no tiene subcategorías.`,
+      );
+    }
+  }
 
   return {
+    categoria: categoria as string,
+    subcategoria: subcategoria as string | null,
     tipoElemento: datos.tipoElemento as TipoSolicitud,
     nombre: textoRequerido(datos.nombre, 'El nombre del elemento'),
     isla: datos.isla as IslaSolicitud,
@@ -67,14 +87,27 @@ export class SolicitudesController {
 
   // Solo devuelve las solicitudes del usuario que consulta.
   @Get()
-  listar(@Req() req: PeticionAutenticada) {
-    return this.solicitudes.listarDe(req.usuario!.sub);
+  listar(
+    @Req() req: PeticionAutenticada,
+    @Query('categoria') categoria?: string | string[],
+    @Query('subcategoria') subcategoria?: string | string[],
+  ) {
+    const categorias = listaDeQuery(categoria);
+    const subcategorias = listaDeQuery(subcategoria);
+    validarFiltroCategorias(categorias, subcategorias);
+    return this.solicitudes.listarDe(req.usuario!.sub, categorias, subcategorias);
   }
 
   // Historial del sistema: todas las solicitudes, para cualquier usuario con sesión.
   @Get('todas')
-  listarDelSistema() {
-    return this.solicitudes.listarTodas();
+  listarDelSistema(
+    @Query('categoria') categoria?: string | string[],
+    @Query('subcategoria') subcategoria?: string | string[],
+  ) {
+    const categorias = listaDeQuery(categoria);
+    const subcategorias = listaDeQuery(subcategoria);
+    validarFiltroCategorias(categorias, subcategorias);
+    return this.solicitudes.listarTodas(categorias, subcategorias);
   }
 
   // Panel de administración: todas las solicitudes del sistema.

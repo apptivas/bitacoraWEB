@@ -1,4 +1,19 @@
 import { obtenerToken } from './auth'
+import type { Categoria } from './elementos'
+
+export interface FiltroCategoriasSolicitudes {
+  categorias: Categoria[]
+  subcategorias: string[]
+}
+
+function consultaFiltros(filtros?: FiltroCategoriasSolicitudes): string {
+  if (!filtros) return ''
+  const params = new URLSearchParams()
+  if (filtros.categorias.length > 0) params.set('categoria', filtros.categorias.join(','))
+  if (filtros.subcategorias.length > 0) params.set('subcategoria', filtros.subcategorias.join(','))
+  const texto = params.toString()
+  return texto ? `?${texto}` : ''
+}
 
 export const TIPOS_SOLICITUD = ['poste', 'transformador', 'gabinete', 'pozo'] as const
 
@@ -9,6 +24,9 @@ export type Isla = (typeof ISLAS)[number]
 
 export interface NuevaSolicitud {
   tipoElemento: TipoSolicitud
+  // Categoría y subcategoria del elemento (mismo catálogo que el inventario).
+  categoria: Categoria
+  subcategoria: string | null
   nombre: string
   isla: Isla
   cantidad: number
@@ -47,8 +65,8 @@ export async function crearSolicitud(datos: NuevaSolicitud): Promise<Solicitud> 
   return (await respuesta.json()) as Solicitud
 }
 
-export async function listarSolicitudes(): Promise<Solicitud[]> {
-  const respuesta = await fetch('/solicitudes', { headers: cabeceras() })
+export async function listarSolicitudes(filtros?: FiltroCategoriasSolicitudes): Promise<Solicitud[]> {
+  const respuesta = await fetch(`/solicitudes${consultaFiltros(filtros)}`, { headers: cabeceras() })
   if (!respuesta.ok) return leerError(respuesta, 'No se pudieron cargar tus solicitudes.')
   const datos: unknown = await respuesta.json()
   if (!Array.isArray(datos)) {
@@ -58,8 +76,8 @@ export async function listarSolicitudes(): Promise<Solicitud[]> {
 }
 
 // Historial del sistema: todas las solicitudes, visibles para cualquier usuario con sesión.
-export async function listarSolicitudesDelSistema(): Promise<Solicitud[]> {
-  const respuesta = await fetch('/solicitudes/todas', { headers: cabeceras() })
+export async function listarSolicitudesDelSistema(filtros?: FiltroCategoriasSolicitudes): Promise<Solicitud[]> {
+  const respuesta = await fetch(`/solicitudes/todas${consultaFiltros(filtros)}`, { headers: cabeceras() })
   if (!respuesta.ok) return leerError(respuesta, 'No se pudo cargar el historial del sistema.')
   const datos: unknown = await respuesta.json()
   if (!Array.isArray(datos)) {

@@ -1,5 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
+  CATEGORIAS,
+  ETIQUETAS_CATEGORIA,
+  SUBCATEGORIAS,
+  etiquetaSubcategoria,
+  type Categoria,
+} from '../api/elementos'
+import {
   ISLAS,
   TIPOS_SOLICITUD,
   crearSolicitud,
@@ -10,6 +17,7 @@ import {
   type TipoSolicitud,
 } from '../api/solicitudes'
 import { descargarManualEtiquetado } from '../api/manuales'
+import FiltroCategorias from '../components/FiltroCategorias'
 import '../solicitudes.css'
 
 const ETIQUETAS_TIPO: Record<TipoSolicitud, string> = {
@@ -24,6 +32,8 @@ const FECHA = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle:
 
 const FORMULARIO_VACIO: NuevaSolicitud = {
   tipoElemento: 'poste',
+  categoria: 'poste',
+  subcategoria: null,
   nombre: '',
   isla: 'Santa Cruz',
   cantidad: 1,
@@ -47,6 +57,7 @@ function TablaSolicitudes({
           <th className="numero">Cantidad</th>
           <th>Fecha de la solicitud</th>
           <th>Nombre</th>
+          <th>Categoría</th>
           <th>Isla</th>
           <th>Destino (dirección)</th>
           <th>Ubicación (coordenadas)</th>
@@ -54,10 +65,10 @@ function TablaSolicitudes({
       </thead>
       <tbody>
         {solicitudes === null && (
-          <tr><td colSpan={7} className="vacio-texto">Cargando…</td></tr>
+          <tr><td colSpan={8} className="vacio-texto">Cargando…</td></tr>
         )}
         {solicitudes?.length === 0 && (
-          <tr><td colSpan={7} className="vacio-texto">{mensajeVacio}</td></tr>
+          <tr><td colSpan={8} className="vacio-texto">{mensajeVacio}</td></tr>
         )}
         {solicitudes?.map((s) => (
           <tr key={s.id}>
@@ -65,6 +76,13 @@ function TablaSolicitudes({
             <td className="numero">{s.cantidad}</td>
             <td>{FECHA.format(new Date(s.creadoEn))}</td>
             <td>{s.nombre || '—'}</td>
+            <td>
+              {s.categoria
+                ? `${ETIQUETAS_CATEGORIA[s.categoria as Categoria] ?? s.categoria}${
+                    s.subcategoria ? ` · ${etiquetaSubcategoria(s.subcategoria)}` : ''
+                  }`
+                : '—'}
+            </td>
             <td>{s.isla || '—'}</td>
             <td>{s.destino}</td>
             <td>{s.ubicacion ?? <span className="sub">Por marcar en el mapa</span>}</td>
@@ -89,12 +107,15 @@ export default function SolicitudesPage({ vista }: Props) {
   const [recargar, setRecargar] = useState(0)
   const [delSistema, setDelSistema] = useState<Solicitud[] | null>(null)
   const [errorDelSistema, setErrorDelSistema] = useState<string | null>(null)
+  // Filtro de categorías del historial (mismo criterio que el inventario).
+  const [categorias, setCategorias] = useState<Categoria[]>([])
+  const [subcategorias, setSubcategorias] = useState<string[]>([])
 
   // Historial completo del sistema: solo se carga en la vista de historial.
   useEffect(() => {
     if (vista !== 'historial') return
     let vigente = true
-    listarSolicitudesDelSistema()
+    listarSolicitudesDelSistema({ categorias, subcategorias })
       .then((datos) => {
         if (!vigente) return
         setDelSistema(datos)
@@ -106,11 +127,11 @@ export default function SolicitudesPage({ vista }: Props) {
     return () => {
       vigente = false
     }
-  }, [vista, recargar])
+  }, [vista, recargar, categorias, subcategorias])
 
   useEffect(() => {
     let vigente = true
-    listarSolicitudes()
+    listarSolicitudes({ categorias, subcategorias })
       .then((datos) => {
         if (!vigente) return
         setSolicitudes(datos)
@@ -122,7 +143,7 @@ export default function SolicitudesPage({ vista }: Props) {
     return () => {
       vigente = false
     }
-  }, [recargar])
+  }, [recargar, categorias, subcategorias])
 
   function actualizar<K extends keyof NuevaSolicitud>(campo: K, valor: NuevaSolicitud[K]) {
     setFormulario((actual) => ({ ...actual, [campo]: valor }))
@@ -236,6 +257,38 @@ export default function SolicitudesPage({ vista }: Props) {
 
               <div className="fila">
                 <label>
+                  Categoría
+                  <select
+                    value={formulario.categoria}
+                    onChange={(e) => {
+                      const nueva = e.target.value as Categoria
+                      setFormulario((actual) => ({ ...actual, categoria: nueva, subcategoria: null }))
+                    }}
+                  >
+                    {CATEGORIAS.map((c) => (
+                      <option key={c} value={c}>{ETIQUETAS_CATEGORIA[c]}</option>
+                    ))}
+                  </select>
+                </label>
+
+                {(SUBCATEGORIAS[formulario.categoria] ?? []).length > 0 && (
+                  <label>
+                    Subcategoría
+                    <select
+                      value={formulario.subcategoria ?? ''}
+                      onChange={(e) => actualizar('subcategoria', e.target.value || null)}
+                    >
+                      <option value="">Sin subcategoría</option>
+                      {(SUBCATEGORIAS[formulario.categoria] ?? []).map((s) => (
+                        <option key={s.valor} value={s.valor}>{s.etiqueta}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+
+              <div className="fila">
+                <label>
                   Isla
                   <select
                     value={formulario.isla}
@@ -284,6 +337,20 @@ export default function SolicitudesPage({ vista }: Props) {
                 {enviando ? 'Enviando…' : 'Enviar solicitud'}
               </button>
             </form>
+          )}
+
+          {vista === 'historial' && (
+            <div className="tarjeta-lista">
+              <h3>Filtrar por categoría</h3>
+              <FiltroCategorias
+                categorias={categorias}
+                subcategorias={subcategorias}
+                onCambiar={(nuevasCategorias, nuevasSubcategorias) => {
+                  setCategorias(nuevasCategorias)
+                  setSubcategorias(nuevasSubcategorias)
+                }}
+              />
+            </div>
           )}
 
           <div className="tarjeta-lista">

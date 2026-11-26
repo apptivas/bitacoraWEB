@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { IslaSolicitud, SolicitudEntity, TipoSolicitud } from './solicitud.entity';
 import { MailService } from '../mail/mail.service';
+import { aplicarFiltroCategorias } from '../comun/filtro-categorias';
 
 // Destinatario de las notificaciones de nuevas solicitudes.
 export const CORREO_ADMINISTRADOR = 'bitacorasistema572@gmail.com';
@@ -16,6 +17,8 @@ export interface DatosSolicitud {
   cantidad: number;
   destino: string;
   ubicacion: string | null;
+  categoria: string;
+  subcategoria: string | null;
 }
 
 @Injectable()
@@ -91,14 +94,25 @@ Ingresa a Bitácora para revisar esta solicitud.`,
   }
 
   // Historial compartido: todas las solicitudes del sistema, visibles para cualquier usuario con sesión.
-  listarTodas(): Promise<SolicitudEntity[]> {
-    return this.repositorio.find({ order: { creadoEn: 'DESC', id: 'DESC' } });
+  listarTodas(categorias: string[] = [], subcategorias: string[] = []): Promise<SolicitudEntity[]> {
+    const consulta = this.repositorio.createQueryBuilder('s');
+    return aplicarFiltroCategorias(consulta, 's', categorias, subcategorias)
+      .orderBy('s.creadoEn', 'DESC')
+      .addOrderBy('s.id', 'DESC')
+      .getMany();
   }
 
-  listarDe(solicitante: string): Promise<SolicitudEntity[]> {
-    return this.repositorio.find({
-      where: { solicitante },
-      order: { creadoEn: 'DESC', id: 'DESC' },
-    });
+  listarDe(
+    solicitante: string,
+    categorias: string[] = [],
+    subcategorias: string[] = [],
+  ): Promise<SolicitudEntity[]> {
+    const consulta = this.repositorio
+      .createQueryBuilder('s')
+      .where('s.solicitante = :solicitante', { solicitante });
+    return aplicarFiltroCategorias(consulta, 's', categorias, subcategorias)
+      .orderBy('s.creadoEn', 'DESC')
+      .addOrderBy('s.id', 'DESC')
+      .getMany();
   }
 }

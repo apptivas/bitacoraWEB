@@ -52,7 +52,7 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - Los administradores pueden dar o quitar el rol de administrador a otras cuentas: `GET /admin/usuarios` y `PATCH /admin/usuarios/:correo/rol`.
   - Las cuentas con rol de administrador entran al sistema aunque no tengan dominio institucional.
 
-- **Formato de las solicitudes (historial):** cada solicitud tiene código (lo asigna Geomática, vacío hasta entonces), cantidad, fecha de la solicitud, nombre del elemento, isla (Santa Cruz, San Cristóbal, Isabela o Floreana), destino (dirección) y ubicación (coordenadas que se marcarán en el mapa). El tipo de elemento también se guarda.
+- **Formato de las solicitudes (historial):** cada solicitud tiene código (lo asigna Geomática, vacío hasta entonces), cantidad, fecha de la solicitud, nombre del elemento, isla (Santa Cruz, San Cristóbal, Isabela o Floreana), destino (dirección) y ubicación (coordenadas que se marcarán en el mapa). El tipo de elemento, la categoría y la subcategoría también se guardan. El historial (propio y del sistema) se filtra por categoría y subcategoría con la misma regla que el inventario: `GET /solicitudes?categoria=poste,pozo&subcategoria=hormigon` (y `/solicitudes/todas`).
 
 ### Pendiente
 

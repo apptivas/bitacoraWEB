@@ -18,6 +18,13 @@ export class SolicitudEntity {
   @Column({ type: 'varchar', length: 20 })
   tipoElemento!: TipoSolicitud;
 
+  // Categoría y subcategoría del elemento, con el mismo catálogo que el inventario.
+  @Column({ type: 'varchar', length: 40, default: '' })
+  categoria!: string;
+
+  @Column({ type: 'varchar', length: 30, nullable: true })
+  subcategoria!: string | null;
+
   @Column({ type: 'integer' })
   cantidad!: number;
 
