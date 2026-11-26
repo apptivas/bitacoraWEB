@@ -12,6 +12,7 @@ import { ElementosModule } from './elementos/elementos.module';
 import { ManualesModule } from './manuales/manuales.module';
 import { SolicitudesModule } from './solicitudes/solicitudes.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
+import { UsuariosAdminModule } from './usuarios/usuarios-admin.module';
 import { MailAdminModule } from './mail/mail-admin.module';
 
 @Module({
@@ -36,6 +37,7 @@ import { MailAdminModule } from './mail/mail-admin.module';
 
     ArreglosModule,
     UsuariosModule,
+    UsuariosAdminModule,
     AuthModule,
     ElementosModule,
     SolicitudesModule,

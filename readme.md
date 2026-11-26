@@ -46,7 +46,11 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
 - **Navegación (menús desplegables):**
   - CONSULTAS: Inventario de bodega (consulta de elementos) e Historial de solicitudes (solicitudes propias).
   - SOLICITUDES: Solicitar elementos (formulario y manual) e Ingresar elementos (página vacía por ahora).
-  - ADMINISTRACIÓN (solo administradores): Panel de solicitudes.
+  - ADMINISTRACIÓN (solo administradores): Panel de solicitudes y Administradores y cuentas.
+- **Administrador principal y gestión de administradores:**
+  - La cuenta configurada en `ADMINISTRADOR_PRINCIPAL` (en `backend/.env`) se crea como administradora, puede entrar aunque su dominio no sea institucional y no puede perder ese rol.
+  - Los administradores pueden dar o quitar el rol de administrador a otras cuentas: `GET /admin/usuarios` y `PATCH /admin/usuarios/:correo/rol`.
+  - Las cuentas con rol de administrador entran al sistema aunque no tengan dominio institucional.
 
 ### Pendiente
 

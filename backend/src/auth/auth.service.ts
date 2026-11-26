@@ -21,9 +21,17 @@ export function dominioRestringido(): boolean {
   return process.env.PERMITIR_CUALQUIER_CORREO !== 'true';
 }
 
-// Regla de acceso a la parte privada: con la restricción activa solo entran correos institucionales.
-export function puedeAccederAlSistema(correo: string): boolean {
-  if (!dominioRestringido()) return true;
+// Cuenta administradora principal, configurada en backend/.env (ADMINISTRADOR_PRINCIPAL).
+// Se crea con rol admin y no puede perder ese rol.
+export function esAdministradorPrincipal(correo: string): boolean {
+  const principal = process.env.ADMINISTRADOR_PRINCIPAL?.trim().toLowerCase();
+  return !!principal && correo.trim().toLowerCase() === principal;
+}
+
+// Regla de acceso a la parte privada: con la restricción activa solo entran correos institucionales
+// y los administradores (que pueden tener cualquier dominio).
+export function puedeAccederAlSistema(correo: string, rol?: string): boolean {
+  if (!dominioRestringido() || rol === 'admin' || esAdministradorPrincipal(correo)) return true;
   const normalizado = correo.trim().toLowerCase();
   return normalizado.endsWith(DOMINIO_CORREO) && normalizado.length > DOMINIO_CORREO.length;
 }
@@ -49,7 +57,8 @@ export class AuthService {
   async registrar(correo: string, clave: string) {
     const correoNormalizado = this.normalizarCorreo(correo);
 
-    if (dominioRestringido()) {
+    const esPrincipal = esAdministradorPrincipal(correoNormalizado);
+    if (dominioRestringido() && !esPrincipal) {
       const esDominioValido =
         correoNormalizado.endsWith(DOMINIO_CORREO) &&
         correoNormalizado.length > DOMINIO_CORREO.length;
@@ -68,7 +77,11 @@ export class AuthService {
       throw new ConflictException('Ya existe una cuenta con ese correo.');
     }
 
-    const usuario = await this.usuarios.crear(correoNormalizado, await generarHash(clave));
+    const usuario = await this.usuarios.crear(
+      correoNormalizado,
+      await generarHash(clave),
+      esPrincipal ? 'admin' : 'usuario',
+    );
     await this.enviarBienvenida(usuario.correo);
     return this.emitirSesion({ correo: usuario.correo, rol: usuario.rol });
   }
@@ -90,7 +103,12 @@ export class AuthService {
     if (!usuario || !coincide) {
       throw new UnauthorizedException('Correo o contraseña incorrectos.');
     }
-    if (!puedeAccederAlSistema(usuario.correo)) {
+    // La cuenta principal siempre es administradora, aunque se hubiera creado antes de configurarla.
+    if (esAdministradorPrincipal(usuario.correo) && usuario.rol !== 'admin') {
+      await this.usuarios.cambiarRol(usuario.correo, 'admin');
+      usuario.rol = 'admin';
+    }
+    if (!puedeAccederAlSistema(usuario.correo, usuario.rol)) {
       throw new ForbiddenException(MENSAJE_ACCESO_RESTRINGIDO);
     }
     return this.emitirSesion({ correo: usuario.correo, rol: usuario.rol });

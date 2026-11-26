@@ -5,13 +5,14 @@ import AdministracionPage from './AdministracionPage'
 import ConsultasPage from './ConsultasPage'
 import IngresarElementosPage from './IngresarElementosPage'
 import SolicitudesPage from './SolicitudesPage'
+import UsuariosAdminPage from './UsuariosAdminPage'
 
 interface Props {
   usuario: Usuario
   onCerrarSesion: () => void
 }
 
-type Vista = 'inventario' | 'historial' | 'solicitar' | 'ingresar' | 'administrar'
+type Vista = 'inventario' | 'historial' | 'solicitar' | 'ingresar' | 'administrar' | 'cuentas'
 
 export default function InicioPage({ usuario, onCerrarSesion }: Props) {
   const [vista, setVista] = useState<Vista>('inventario')
@@ -36,7 +37,10 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
   if (esAdmin) {
     grupos.push({
       titulo: 'ADMINISTRACIÓN',
-      opciones: [{ id: 'administrar', etiqueta: 'Panel de solicitudes' }],
+      opciones: [
+        { id: 'administrar', etiqueta: 'Panel de solicitudes' },
+        { id: 'cuentas', etiqueta: 'Administradores y cuentas' },
+      ],
     })
   }
 
@@ -59,6 +63,7 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
       {vista === 'solicitar' && <SolicitudesPage vista="solicitar" />}
       {vista === 'ingresar' && <IngresarElementosPage />}
       {vista === 'administrar' && esAdmin && <AdministracionPage />}
+      {vista === 'cuentas' && esAdmin && <UsuariosAdminPage />}
     </main>
   )
 }

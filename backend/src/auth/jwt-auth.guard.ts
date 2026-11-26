@@ -26,7 +26,7 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     // Un token emitido en modo de pruebas deja de servir si la restricción vuelve a estar activa.
-    if (!puedeAccederAlSistema(payload.sub)) {
+    if (!puedeAccederAlSistema(payload.sub, payload.rol)) {
       throw new ForbiddenException(MENSAJE_ACCESO_RESTRINGIDO);
     }
 
