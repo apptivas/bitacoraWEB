@@ -1,16 +1,19 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Brackets, Repository } from 'typeorm';
 import { ElementoEntity, CategoriaElemento, EstadoElemento } from './elemento.entity';
 
 export interface FiltrosConsulta {
   texto?: string;
-  categoria?: CategoriaElemento;
+  categorias?: CategoriaElemento[];
+  subcategorias?: string[];
   estado?: EstadoElemento;
 }
 
 export type DatosNuevoElemento = Pick<ElementoEntity, 'codigo' | 'nombre' | 'categoria'> &
-  Partial<Pick<ElementoEntity, 'cantidad' | 'descripcion' | 'estado' | 'motivoUso' | 'ubicacion'>>;
+  Partial<
+    Pick<ElementoEntity, 'cantidad' | 'descripcion' | 'estado' | 'motivoUso' | 'ubicacion' | 'subcategoria'>
+  >;
 
 @Injectable()
 export class ElementosService {
@@ -19,7 +22,8 @@ export class ElementosService {
     private readonly repositorio: Repository<ElementoEntity>,
   ) {}
 
-  // Consulta por texto libre (código, nombre, descripción o ubicación) y por categoría/estado.
+  // Texto libre + estado, y un filtro de categorías/subcategorías en el que cada elemento
+  // cumple si su categoría está seleccionada o si su subcategoría lo está (uniones).
   consultar(filtros: FiltrosConsulta): Promise<ElementoEntity[]> {
     const consulta = this.repositorio.createQueryBuilder('e');
 
@@ -30,9 +34,22 @@ export class ElementosService {
         { texto: `%${filtros.texto.toLowerCase()}%` },
       );
     }
-    if (filtros.categoria) {
-      consulta.andWhere('e.categoria = :categoria', { categoria: filtros.categoria });
+
+    const categorias = filtros.categorias ?? [];
+    const subcategorias = filtros.subcategorias ?? [];
+    if (categorias.length > 0 || subcategorias.length > 0) {
+      consulta.andWhere(
+        new Brackets((grupo) => {
+          if (categorias.length > 0) {
+            grupo.orWhere('e.categoria IN (:...categorias)', { categorias });
+          }
+          if (subcategorias.length > 0) {
+            grupo.orWhere('e.subcategoria IN (:...subcategorias)', { subcategorias });
+          }
+        }),
+      );
     }
+
     if (filtros.estado) {
       consulta.andWhere('e.estado = :estado', { estado: filtros.estado });
     }

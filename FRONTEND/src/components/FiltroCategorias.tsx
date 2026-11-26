@@ -1,0 +1,145 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  CATEGORIAS,
+  ETIQUETAS_CATEGORIA,
+  SUBCATEGORIAS,
+  etiquetaSubcategoria,
+  type Categoria,
+} from '../api/elementos'
+import './filtro-categorias.css'
+
+interface Props {
+  categorias: Categoria[]
+  subcategorias: string[]
+  onCambiar: (categorias: Categoria[], subcategorias: string[]) => void
+}
+
+// Selector con casillas para elegir varias categorías y subcategorías a la vez.
+export default function FiltroCategorias({ categorias, subcategorias, onCambiar }: Props) {
+  const [abierto, setAbierto] = useState(false)
+  const contenedor = useRef<HTMLDivElement>(null)
+  const total = categorias.length + subcategorias.length
+
+  // Cierra el panel al hacer clic fuera de él.
+  useEffect(() => {
+    if (!abierto) return
+    function alClicFuera(evento: MouseEvent) {
+      if (contenedor.current && !contenedor.current.contains(evento.target as Node)) {
+        setAbierto(false)
+      }
+    }
+    document.addEventListener('mousedown', alClicFuera)
+    return () => document.removeEventListener('mousedown', alClicFuera)
+  }, [abierto])
+
+  function alternarCategoria(valor: Categoria) {
+    const nuevas = categorias.includes(valor)
+      ? categorias.filter((c) => c !== valor)
+      : [...categorias, valor]
+    onCambiar(nuevas, subcategorias)
+  }
+
+  function alternarSubcategoria(valor: string) {
+    const nuevas = subcategorias.includes(valor)
+      ? subcategorias.filter((s) => s !== valor)
+      : [...subcategorias, valor]
+    onCambiar(categorias, nuevas)
+  }
+
+  // Nombre de la categoría a la que pertenece una subcategoría, para mostrarla en la etiqueta.
+  function categoriaDeSubcategoria(valor: string): Categoria | undefined {
+    return CATEGORIAS.find((c) => SUBCATEGORIAS[c]?.some((s) => s.valor === valor))
+  }
+
+  return (
+    <div className="filtro-categorias" ref={contenedor}>
+      <span className="filtro-etiqueta">Categorías</span>
+      <button
+        type="button"
+        className="filtro-boton"
+        aria-haspopup="listbox"
+        aria-expanded={abierto}
+        onClick={() => setAbierto((v) => !v)}
+      >
+        {total === 0 ? 'Todas' : `${total} seleccionada${total === 1 ? '' : 's'}`}
+        <span aria-hidden="true"> ▾</span>
+      </button>
+
+      {abierto && (
+        <div className="filtro-panel" role="group" aria-label="Categorías">
+          {CATEGORIAS.map((c) => {
+            const subs = SUBCATEGORIAS[c] ?? []
+            return (
+              <div key={c} className="filtro-grupo">
+                <label className="filtro-opcion">
+                  <input
+                    type="checkbox"
+                    checked={categorias.includes(c)}
+                    onChange={() => alternarCategoria(c)}
+                  />
+                  {ETIQUETAS_CATEGORIA[c]}
+                </label>
+                {subs.map((s) => (
+                  <label key={s.valor} className="filtro-opcion subopcion">
+                    <input
+                      type="checkbox"
+                      checked={subcategorias.includes(s.valor)}
+                      onChange={() => alternarSubcategoria(s.valor)}
+                    />
+                    {s.etiqueta}
+                  </label>
+                ))}
+              </div>
+            )
+          })}
+          <div className="filtro-pie">
+            <button
+              type="button"
+              className="boton-texto"
+              onClick={() => onCambiar([], [])}
+              disabled={total === 0}
+            >
+              Quitar todas
+            </button>
+            <button type="button" className="boton-texto" onClick={() => setAbierto(false)}>
+              Listo
+            </button>
+          </div>
+        </div>
+      )}
+
+      {total > 0 && (
+        <ul className="chips" aria-label="Categorías seleccionadas">
+          {categorias.map((c) => (
+            <li key={`c-${c}`} className="chip">
+              {ETIQUETAS_CATEGORIA[c]}
+              <button
+                type="button"
+                aria-label={`Quitar ${ETIQUETAS_CATEGORIA[c]}`}
+                onClick={() => alternarCategoria(c)}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+          {subcategorias.map((s) => {
+            const padre = categoriaDeSubcategoria(s)
+            const texto = padre ? `${ETIQUETAS_CATEGORIA[padre]} · ${etiquetaSubcategoria(s)}` : etiquetaSubcategoria(s)
+            return (
+              <li key={`s-${s}`} className="chip chip-sub">
+                {texto}
+                <button
+                  type="button"
+                  aria-label={`Quitar ${texto}`}
+                  onClick={() => alternarSubcategoria(s)}
+                >
+                  ×
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}

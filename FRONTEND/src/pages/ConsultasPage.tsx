@@ -1,19 +1,28 @@
 import { useEffect, useState } from 'react'
 import {
-  CATEGORIAS,
   ESTADOS,
+  ETIQUETAS_CATEGORIA,
   consultarElementos,
+  etiquetaSubcategoria,
   type Categoria,
   type Elemento,
   type Estado,
 } from '../api/elementos'
+import FiltroCategorias from '../components/FiltroCategorias'
 import '../consultas.css'
 
 const FECHA = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle: 'short' })
 
+// Texto que muestra la categoría de un elemento, con su subcategoría si la tiene.
+function textoCategoria(e: Elemento): string {
+  const base = ETIQUETAS_CATEGORIA[e.categoria]
+  return e.subcategoria ? `${base} · ${etiquetaSubcategoria(e.subcategoria)}` : base
+}
+
 export default function ConsultasPage() {
   const [texto, setTexto] = useState('')
-  const [categoria, setCategoria] = useState<Categoria | ''>('')
+  const [categorias, setCategorias] = useState<Categoria[]>([])
+  const [subcategorias, setSubcategorias] = useState<string[]>([])
   const [estado, setEstado] = useState<Estado | ''>('')
   const [resultados, setResultados] = useState<Elemento[]>([])
   const [seleccionado, setSeleccionado] = useState<Elemento | null>(null)
@@ -25,7 +34,7 @@ export default function ConsultasPage() {
     let vigente = true
     const espera = setTimeout(() => {
       setCargando(true)
-      consultarElementos({ texto, categoria, estado })
+      consultarElementos({ texto, categorias, subcategorias, estado })
         .then((datos) => {
           if (!vigente) return
           setResultados(datos)
@@ -44,13 +53,14 @@ export default function ConsultasPage() {
       vigente = false
       clearTimeout(espera)
     }
-  }, [texto, categoria, estado])
+  }, [texto, categorias, subcategorias, estado])
 
-  const hayFiltros = texto !== '' || categoria !== '' || estado !== ''
+  const hayFiltros = texto !== '' || categorias.length > 0 || subcategorias.length > 0 || estado !== ''
 
   function limpiarFiltros() {
     setTexto('')
-    setCategoria('')
+    setCategorias([])
+    setSubcategorias([])
     setEstado('')
   }
 
@@ -75,15 +85,14 @@ export default function ConsultasPage() {
           />
         </label>
 
-        <label>
-          <span>Categoría</span>
-          <select value={categoria} onChange={(e) => setCategoria(e.target.value as Categoria | '')}>
-            <option value="">Todas</option>
-            {CATEGORIAS.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-        </label>
+        <FiltroCategorias
+          categorias={categorias}
+          subcategorias={subcategorias}
+          onCambiar={(nuevasCategorias, nuevasSubcategorias) => {
+            setCategorias(nuevasCategorias)
+            setSubcategorias(nuevasSubcategorias)
+          }}
+        />
 
         <label>
           <span>Estado</span>
@@ -146,7 +155,7 @@ export default function ConsultasPage() {
                     }}
                   >
                     <td>{e.nombre}</td>
-                    <td><span className="etiqueta">{e.categoria}</span></td>
+                    <td><span className="etiqueta">{textoCategoria(e)}</span></td>
                     <td className="numero">{e.cantidad}</td>
                     <td><span className={`estado estado-${e.estado.replace(/ /g, '-')}`}>{e.estado}</span></td>
                     <td>{e.ubicacion || '—'}</td>
@@ -168,7 +177,7 @@ export default function ConsultasPage() {
 
               <dl>
                 <dt>Categoría</dt>
-                <dd>{seleccionado.categoria}</dd>
+                <dd>{textoCategoria(seleccionado)}</dd>
                 <dt>Cantidad</dt>
                 <dd>{seleccionado.cantidad}</dd>
                 <dt>Ubicación</dt>

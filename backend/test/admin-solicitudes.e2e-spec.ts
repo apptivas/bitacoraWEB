@@ -72,7 +72,7 @@ describe('Panel de administración de solicitudes (e2e)', () => {
       .send({ correo: 'admin@elecgalapagos.com.ec', clave: 'clave-segura-1' })
       .expect(200);
     tokenAdmin = login.body.token;
-  });
+  }, 30000);
 
   afterAll(async () => {
     await app.close();

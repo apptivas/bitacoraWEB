@@ -1,0 +1,133 @@
+/* Selector de categorías y subcategorías de la pantalla de consulta. */
+
+.filtro-categorias {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 260px;
+  min-width: 220px;
+}
+
+.filtro-etiqueta {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--texto-suave);
+}
+
+.filtro-boton {
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+
+.filtro-boton:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 1px;
+}
+
+.filtro-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  width: 280px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  box-shadow: 0 12px 28px -12px rgba(7, 58, 80, 0.35);
+}
+
+.filtro-grupo {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 0;
+}
+
+/* Mayor especificidad que ".filtros label" de consultas.css, que apila las etiquetas. */
+.filtro-panel .filtro-opcion {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+
+.filtro-opcion:hover {
+  background: #f3f8fb;
+}
+
+.filtro-opcion input {
+  accent-color: var(--azul);
+}
+
+.filtro-panel .subopcion {
+  padding-left: 28px;
+  color: var(--texto-suave);
+}
+
+.filtro-pie {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding: 6px 4px 0;
+  border-top: 1px solid var(--borde);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  border-radius: 999px;
+  background: #e6f2f7;
+  color: var(--azul-oscuro);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.chip-sub {
+  background: #fdf3d0;
+  color: #7a5b00;
+}
+
+.chip button {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.08);
+  color: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chip button:hover {
+  background: rgba(0, 0, 0, 0.16);
+}

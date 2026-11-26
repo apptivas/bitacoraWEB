@@ -12,6 +12,14 @@ export const CATEGORIAS_ELEMENTO = [
 
 export const ESTADOS_ELEMENTO = ['disponible', 'en uso', 'en mantenimiento', 'retirado'] as const;
 
+// Subcategorías por categoría. Las categorías que no aparecen aquí no tienen subcategorías.
+export const SUBCATEGORIAS_ELEMENTO: Readonly<Record<string, readonly string[]>> = {
+  poste: ['hormigon', 'plastico'],
+  transformador: ['monofasico', 'trifasico'],
+};
+
+export const TODAS_LAS_SUBCATEGORIAS: readonly string[] = Object.values(SUBCATEGORIAS_ELEMENTO).flat();
+
 export type CategoriaElemento = (typeof CATEGORIAS_ELEMENTO)[number];
 export type EstadoElemento = (typeof ESTADOS_ELEMENTO)[number];
 
@@ -28,6 +36,9 @@ export class ElementoEntity {
 
   @Column({ type: 'varchar', length: 40 })
   categoria!: CategoriaElemento;
+
+  @Column({ type: 'varchar', length: 30, nullable: true })
+  subcategoria!: string | null;
 
   @Column({ type: 'integer', default: 1 })
   cantidad!: number;

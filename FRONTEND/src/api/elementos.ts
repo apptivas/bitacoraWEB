@@ -15,11 +15,49 @@ export const ESTADOS = ['disponible', 'en uso', 'en mantenimiento', 'retirado'] 
 export type Categoria = (typeof CATEGORIAS)[number]
 export type Estado = (typeof ESTADOS)[number]
 
+// Nombres visibles de cada categoría.
+export const ETIQUETAS_CATEGORIA: Record<Categoria, string> = {
+  poste: 'Postes',
+  pozo: 'Pozos',
+  transformador: 'Transformadores',
+  gabinete: 'Gabinetes',
+  'caja de revision': 'Cajas de revisión',
+  cable: 'Cables',
+  otro: 'Otros',
+}
+
+export interface Subcategoria {
+  valor: string
+  etiqueta: string
+}
+
+// Subcategorías de cada categoría. Las que no tienen entrada no tienen subcategorías.
+export const SUBCATEGORIAS: Partial<Record<Categoria, Subcategoria[]>> = {
+  poste: [
+    { valor: 'hormigon', etiqueta: 'Hormigón' },
+    { valor: 'plastico', etiqueta: 'Plástico' },
+  ],
+  transformador: [
+    { valor: 'monofasico', etiqueta: 'Monofásicos' },
+    { valor: 'trifasico', etiqueta: 'Trifásicos' },
+  ],
+}
+
+export function etiquetaSubcategoria(valor: string | null): string {
+  if (!valor) return ''
+  for (const lista of Object.values(SUBCATEGORIAS)) {
+    const encontrada = lista?.find((s) => s.valor === valor)
+    if (encontrada) return encontrada.etiqueta
+  }
+  return valor
+}
+
 export interface Elemento {
   id: number
   codigo: string
   nombre: string
   categoria: Categoria
+  subcategoria: string | null
   cantidad: number
   descripcion: string
   estado: Estado
@@ -30,7 +68,8 @@ export interface Elemento {
 
 export interface FiltrosConsulta {
   texto?: string
-  categoria?: Categoria | ''
+  categorias?: Categoria[]
+  subcategorias?: string[]
   estado?: Estado | ''
 }
 
@@ -60,7 +99,8 @@ function esLista(datos: unknown): datos is Elemento[] {
 export async function consultarElementos(filtros: FiltrosConsulta): Promise<Elemento[]> {
   const datos = await obtenerJson<unknown>('/elementos', {
     texto: filtros.texto?.trim() ?? '',
-    categoria: filtros.categoria ?? '',
+    categoria: (filtros.categorias ?? []).join(','),
+    subcategoria: (filtros.subcategorias ?? []).join(','),
     estado: filtros.estado ?? '',
   })
   if (!esLista(datos)) {
