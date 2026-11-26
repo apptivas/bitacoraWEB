@@ -53,6 +53,17 @@ export async function listarSolicitudes(): Promise<Solicitud[]> {
   return datos as Solicitud[]
 }
 
+// Historial del sistema: todas las solicitudes, visibles para cualquier usuario con sesión.
+export async function listarSolicitudesDelSistema(): Promise<Solicitud[]> {
+  const respuesta = await fetch('/solicitudes/todas', { headers: cabeceras() })
+  if (!respuesta.ok) return leerError(respuesta, 'No se pudo cargar el historial del sistema.')
+  const datos: unknown = await respuesta.json()
+  if (!Array.isArray(datos)) {
+    throw new Error('La respuesta del servidor no tiene el formato esperado.')
+  }
+  return datos as Solicitud[]
+}
+
 export interface SolicitudAdmin extends Solicitud {
   // Calculado por el servidor: solo la más reciente de cada tipo de material puede eliminarse.
   puedeEliminar: boolean

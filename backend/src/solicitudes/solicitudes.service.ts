@@ -92,6 +92,11 @@ Ingresa a Bitácora para revisar esta solicitud.`,
     return { id }
   }
 
+  // Historial compartido: todas las solicitudes del sistema, visibles para cualquier usuario con sesión.
+  listarTodas(): Promise<SolicitudEntity[]> {
+    return this.repositorio.find({ order: { creadoEn: 'DESC', id: 'DESC' } });
+  }
+
   listarDe(solicitante: string): Promise<SolicitudEntity[]> {
     return this.repositorio.find({
       where: { solicitante },

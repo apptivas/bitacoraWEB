@@ -4,6 +4,7 @@ import {
   TIPOS_SOLICITUD,
   crearSolicitud,
   listarSolicitudes,
+  listarSolicitudesDelSistema,
   type DestinoSolicitud,
   type NuevaSolicitud,
   type Solicitud,
@@ -49,6 +50,26 @@ export default function SolicitudesPage({ vista }: Props) {
   const [errorLista, setErrorLista] = useState<string | null>(null)
   const [descargando, setDescargando] = useState(false)
   const [recargar, setRecargar] = useState(0)
+  const [delSistema, setDelSistema] = useState<Solicitud[] | null>(null)
+  const [errorDelSistema, setErrorDelSistema] = useState<string | null>(null)
+
+  // Historial completo del sistema: solo se carga en la vista de historial.
+  useEffect(() => {
+    if (vista !== 'historial') return
+    let vigente = true
+    listarSolicitudesDelSistema()
+      .then((datos) => {
+        if (!vigente) return
+        setDelSistema(datos)
+        setErrorDelSistema(null)
+      })
+      .catch((err: Error) => {
+        if (vigente) setErrorDelSistema(err.message)
+      })
+    return () => {
+      vigente = false
+    }
+  }, [vista, recargar])
 
   useEffect(() => {
     let vigente = true
@@ -263,6 +284,43 @@ export default function SolicitudesPage({ vista }: Props) {
               </table>
             )}
           </div>
+
+          {vista === 'historial' && (
+            <div className="tarjeta-lista">
+              <h3>Todas las solicitudes del sistema</h3>
+              {errorDelSistema && <p className="mensaje error" role="alert">{errorDelSistema}</p>}
+              {!errorDelSistema && delSistema === null && <p className="vacio-texto">Cargando…</p>}
+              {delSistema && delSistema.length === 0 && (
+                <p className="vacio-texto">Todavía no hay solicitudes registradas en el sistema.</p>
+              )}
+              {delSistema && delSistema.length > 0 && (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Fecha</th>
+                      <th>Solicitante</th>
+                      <th>Elemento</th>
+                      <th className="numero">Cant.</th>
+                      <th>Destino</th>
+                      <th>Proyecto</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {delSistema.map((s) => (
+                      <tr key={s.id}>
+                        <td>{FECHA.format(new Date(s.creadoEn))}</td>
+                        <td className="correo">{s.solicitante}</td>
+                        <td>{ETIQUETAS_TIPO[s.tipoElemento]}</td>
+                        <td className="numero">{s.cantidad}</td>
+                        <td>{ETIQUETAS_DESTINO[s.destino]}</td>
+                        <td>{s.proyecto}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </section>

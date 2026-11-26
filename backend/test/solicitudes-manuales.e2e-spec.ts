@@ -133,6 +133,17 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     expect(listaB.body).toEqual([]);
   });
 
+  it('el historial del sistema muestra las solicitudes de todos, a cualquier usuario con sesión', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/solicitudes/todas')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .expect(200);
+
+    expect(res.body.length).toBeGreaterThanOrEqual(1);
+    expect(res.body.some((s: { solicitante: string }) => s.solicitante === 'tecnico.a@elecgalapagos.com.ec')).toBe(true);
+    await request(app.getHttpServer()).get('/solicitudes/todas').expect(401);
+  });
+
   it('exige sesión para solicitudes', async () => {
     await request(app.getHttpServer()).get('/solicitudes').expect(401);
     await request(app.getHttpServer()).post('/solicitudes').send(solicitudValida).expect(401);

@@ -74,6 +74,12 @@ export class SolicitudesController {
     return this.solicitudes.listarDe(req.usuario!.sub);
   }
 
+  // Historial del sistema: todas las solicitudes, para cualquier usuario con sesión.
+  @Get('todas')
+  listarDelSistema() {
+    return this.solicitudes.listarTodas();
+  }
+
   // Panel de administración: todas las solicitudes del sistema.
   @Get('admin/todas')
   listarTodas(@Req() req: PeticionAutenticada) {
