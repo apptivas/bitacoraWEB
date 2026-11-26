@@ -8,7 +8,7 @@ export const CATEGORIAS = [
   'otro',
 ] as const
 
-export const ESTADOS = ['disponible', 'en uso', 'en mantenimiento', 'retirado'] as const
+export const ESTADOS = ['disponible', 'usado'] as const
 
 export type Categoria = (typeof CATEGORIAS)[number]
 export type Estado = (typeof ESTADOS)[number]
@@ -116,6 +116,25 @@ export async function ingresarElemento(datos: NuevoElemento): Promise<Elemento> 
     throw new Error(mensaje ?? 'No se pudo ingresar el elemento.')
   }
   return datosRespuesta as Elemento
+}
+
+// Solo administradores: marca el elemento como disponible o usado.
+export async function cambiarEstadoElemento(id: number, estado: Estado): Promise<Elemento> {
+  const token = obtenerToken()
+  const respuesta = await fetch(`/elementos/${id}/estado`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ estado }),
+  })
+  const datos = await respuesta.json().catch(() => null)
+  if (!respuesta.ok) {
+    const mensaje = Array.isArray(datos?.message) ? datos.message.join(' ') : datos?.message
+    throw new Error(mensaje ?? 'No se pudo cambiar el estado.')
+  }
+  return datos as Elemento
 }
 
 export async function consultarElementos(filtros: FiltrosConsulta): Promise<Elemento[]> {

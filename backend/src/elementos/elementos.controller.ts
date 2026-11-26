@@ -2,14 +2,18 @@ import {
   BadRequestException,
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Param,
   ParseIntPipe,
+  Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import type { PeticionAutenticada } from '../auth/tipos';
 import {
   CATEGORIAS_ELEMENTO,
   CategoriaElemento,
@@ -164,6 +168,22 @@ export class ElementosController {
   @Post()
   crear(@Body() body: unknown) {
     return this.elementos.crear(validarNuevoElemento(body));
+  }
+
+  // Solo administradores: marcar un elemento como disponible o usado.
+  @Patch(':id/estado')
+  cambiarEstado(
+    @Req() req: PeticionAutenticada,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: { estado?: unknown },
+  ) {
+    if (req.usuario?.rol !== 'admin') {
+      throw new ForbiddenException('Solo un administrador puede cambiar el estado de un elemento.');
+    }
+    if (!ESTADOS_ELEMENTO.includes(body?.estado as EstadoElemento)) {
+      throw new BadRequestException(`El estado debe ser uno de: ${ESTADOS_ELEMENTO.join(', ')}.`);
+    }
+    return this.elementos.cambiarEstado(id, body.estado as EstadoElemento);
   }
 
   // Ingreso de elementos desde la pantalla "Ingresar elementos".

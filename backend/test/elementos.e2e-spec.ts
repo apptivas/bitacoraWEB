@@ -49,7 +49,7 @@ describe('Consulta de elementos (e2e)', () => {
 
     const elementos = [
       { codigo: 'POS-001', nombre: 'Poste de hormigón 9m', categoria: 'poste', cantidad: 4, estado: 'disponible', ubicacion: 'Bodega central' },
-      { codigo: 'TRF-010', nombre: 'Transformador 25 kVA', categoria: 'transformador', cantidad: 1, estado: 'en uso', ubicacion: 'Sector Norte' },
+      { codigo: 'TRF-010', nombre: 'Transformador 25 kVA', categoria: 'transformador', cantidad: 1, estado: 'usado', ubicacion: 'Sector Norte' },
       { codigo: 'POZ-003', nombre: 'Pozo de revisión', categoria: 'pozo', descripcion: 'Tapa de hierro fundido', ubicacion: 'Calle Bolívar' },
     ];
     for (const elemento of elementos) {
@@ -94,7 +94,7 @@ describe('Consulta de elementos (e2e)', () => {
     const porCategoria = await autenticado('/elementos?categoria=poste').expect(200);
     expect(porCategoria.body.map((e: { codigo: string }) => e.codigo)).toEqual(['POS-001']);
 
-    const porEstado = await autenticado('/elementos?estado=en%20uso').expect(200);
+    const porEstado = await autenticado('/elementos?estado=usado').expect(200);
     expect(porEstado.body.map((e: { codigo: string }) => e.codigo)).toEqual(['TRF-010']);
   });
 

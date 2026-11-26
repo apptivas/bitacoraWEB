@@ -56,7 +56,7 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
 
       <MenuPrincipal grupos={grupos} vistaActiva={vista} onElegir={(id) => setVista(id as Vista)} />
 
-      {vista === 'inventario' && <ConsultasPage />}
+      {vista === 'inventario' && <ConsultasPage esAdmin={esAdmin} />}
       {vista === 'historial' && <SolicitudesPage vista="historial" esAdmin={esAdmin} />}
       {vista === 'solicitar' && <SolicitudesPage vista="solicitar" />}
       {vista === 'ingresar' && <IngresarElementosPage />}

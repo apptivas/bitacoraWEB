@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, Repository } from 'typeorm';
 import { ElementoEntity, CategoriaElemento, EstadoElemento } from './elemento.entity';
 
+
 export interface FiltrosConsulta {
   texto?: string;
   categorias?: CategoriaElemento[];
@@ -63,6 +64,13 @@ export class ElementosService {
       throw new NotFoundException('No existe un elemento con ese identificador.');
     }
     return elemento;
+  }
+
+  // Marca un elemento como disponible o usado. Un elemento usado no regresa a la bodega.
+  async cambiarEstado(id: number, estado: EstadoElemento): Promise<ElementoEntity> {
+    const elemento = await this.obtener(id);
+    elemento.estado = estado;
+    return this.repositorio.save(elemento);
   }
 
   async crear(datos: DatosNuevoElemento): Promise<ElementoEntity> {

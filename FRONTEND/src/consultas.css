@@ -196,6 +196,22 @@ tbody tr.seleccionada {
   color: #92400e;
 }
 
+.estado-usado {
+  background: #eceff1;
+  color: #546e7a;
+}
+
+.cambio-estado {
+  margin-top: 12px;
+}
+
+.cambio-estado button {
+  padding: 6px 0;
+  color: var(--azul);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 .estado-retirado {
   background: #eceff1;
   color: #546e7a;

@@ -8,7 +8,7 @@ export const CATEGORIAS_ELEMENTO = [
   'otro',
 ] as const;
 
-export const ESTADOS_ELEMENTO = ['disponible', 'en uso', 'en mantenimiento', 'retirado'] as const;
+export const ESTADOS_ELEMENTO = ['disponible', 'usado'] as const;
 
 // Subcategorías por categoría. Las categorías que no aparecen aquí no tienen subcategorías.
 export const SUBCATEGORIAS_ELEMENTO: Readonly<Record<string, readonly string[]>> = {

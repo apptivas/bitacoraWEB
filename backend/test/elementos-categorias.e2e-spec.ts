@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { ArregloEntity } from '../src/arreglos/arreglo.entity';
@@ -151,6 +152,52 @@ describe('Filtro por categorías y subcategorías (e2e)', () => {
     await ingresar({ detalles: '   ' }).expect(400);
     await ingresar({ detalles: 'x'.repeat(121) }).expect(400);
     await ingresar({ ubicacion: '' }).expect(400);
+  });
+
+  it('solo el administrador cambia el estado de un elemento, entre disponible y usado', async () => {
+    const creado = await request(app.getHttpServer())
+      .post('/elementos/ingresar')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ categoria: 'otro', detalles: 'Cinta aislante', ubicacion: 'Bodega central' })
+      .expect(201);
+    expect(creado.body.estado).toBe('disponible');
+    const url = `/elementos/${creado.body.id}/estado`;
+
+    await request(app.getHttpServer())
+      .patch(url)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ estado: 'usado' })
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .post('/auth/registro')
+      .send({ correo: 'admin.estados@elecgalapagos.com.ec', clave: 'clave-segura-1', turnstileToken: TOKEN_TURNSTILE_PRUEBA })
+      .expect(201);
+    await app
+      .get(DataSource)
+      .getRepository(UsuarioEntity)
+      .update({ correo: 'admin.estados@elecgalapagos.com.ec' }, { rol: 'admin' });
+    const login = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ correo: 'admin.estados@elecgalapagos.com.ec', clave: 'clave-segura-1' })
+      .expect(200);
+    const tokenAdmin = login.body.token;
+
+    await request(app.getHttpServer())
+      .patch(url)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ estado: 'en uso' })
+      .expect(400);
+
+    const marcado = await request(app.getHttpServer())
+      .patch(url)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ estado: 'usado' })
+      .expect(200);
+    expect(marcado.body.estado).toBe('usado');
+
+    const consulta = await consultar('?estado=usado').expect(200);
+    expect(consulta.body.some((e: { id: number }) => e.id === creado.body.id)).toBe(true);
   });
 
   it('guarda la subcategoría solo si corresponde a la categoría', async () => {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   ESTADOS,
   ETIQUETAS_CATEGORIA,
+  cambiarEstadoElemento,
   consultarElementos,
   etiquetaSubcategoria,
   type Categoria,
@@ -19,8 +20,15 @@ function textoCategoria(e: Elemento): string {
   return e.subcategoria ? `${base} · ${etiquetaSubcategoria(e.subcategoria)}` : base
 }
 
-export default function ConsultasPage() {
+interface Props {
+  // Solo los administradores pueden cambiar el estado de un elemento.
+  esAdmin?: boolean
+}
+
+export default function ConsultasPage({ esAdmin = false }: Props) {
   const [texto, setTexto] = useState('')
+  const [cambiandoEstado, setCambiandoEstado] = useState(false)
+  const [avisoEstado, setAvisoEstado] = useState<string | null>(null)
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [subcategorias, setSubcategorias] = useState<string[]>([])
   const [estado, setEstado] = useState<Estado | ''>('')
@@ -182,6 +190,33 @@ export default function ConsultasPage() {
               <span className={`estado estado-${seleccionado.estado.replace(/ /g, '-')}`}>
                 {seleccionado.estado}
               </span>
+
+              {esAdmin && (
+                <div className="cambio-estado">
+                  <button
+                    type="button"
+                    className="boton-texto"
+                    disabled={cambiandoEstado}
+                    onClick={async () => {
+                      const nuevo = seleccionado.estado === 'usado' ? 'disponible' : 'usado'
+                      setCambiandoEstado(true)
+                      setAvisoEstado(null)
+                      try {
+                        const actualizado = await cambiarEstadoElemento(seleccionado.id, nuevo)
+                        setSeleccionado(actualizado)
+                        setResultados((lista) => lista.map((e) => (e.id === actualizado.id ? actualizado : e)))
+                      } catch (err) {
+                        setAvisoEstado(err instanceof Error ? err.message : 'No se pudo cambiar el estado.')
+                      } finally {
+                        setCambiandoEstado(false)
+                      }
+                    }}
+                  >
+                    {seleccionado.estado === 'usado' ? 'Marcar como disponible' : 'Marcar como usado'}
+                  </button>
+                  {avisoEstado && <p className="mensaje error" role="alert">{avisoEstado}</p>}
+                </div>
+              )}
 
               <dl>
                 <dt>Categoría</dt>
