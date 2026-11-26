@@ -20,14 +20,12 @@ describe('Panel de administración de solicitudes (e2e)', () => {
   let tokenUsuario: string;
   let tokenAdmin: string;
 
-  const crearSolicitud = (tipoElemento: string, proyecto: string) => ({
+  const crearSolicitud = (tipoElemento: string, nombre: string) => ({
     tipoElemento,
-    nombre: `Elemento de ${tipoElemento}`,
+    nombre,
     isla: 'Isabela',
     cantidad: 2,
-    destino: 'stock',
-    proyecto,
-    ubicacion: 'Bodega central',
+    destino: 'Bodega central',
   });
 
   const registrar = async (correo: string) => {
@@ -122,7 +120,7 @@ describe('Panel de administración de solicitudes (e2e)', () => {
       .get('/solicitudes/admin/todas')
       .set('Authorization', `Bearer ${tokenAdmin}`)
       .expect(200);
-    const antigua = lista.body.find((s: { proyecto: string }) => s.proyecto === 'Poste antiguo');
+    const antigua = lista.body.find((s: { nombre: string }) => s.nombre === 'Poste antiguo');
 
     await request(app.getHttpServer())
       .delete(`/solicitudes/admin/${antigua.id}`)
@@ -135,8 +133,8 @@ describe('Panel de administración de solicitudes (e2e)', () => {
       .get('/solicitudes/admin/todas')
       .set('Authorization', `Bearer ${tokenAdmin}`)
       .expect(200);
-    const reciente = lista.body.find((s: { proyecto: string }) => s.proyecto === 'Poste reciente');
-    const antigua = lista.body.find((s: { proyecto: string }) => s.proyecto === 'Poste antiguo');
+    const reciente = lista.body.find((s: { nombre: string }) => s.nombre === 'Poste reciente');
+    const antigua = lista.body.find((s: { nombre: string }) => s.nombre === 'Poste antiguo');
 
     await request(app.getHttpServer())
       .delete(`/solicitudes/admin/${reciente.id}`)

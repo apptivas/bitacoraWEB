@@ -1,10 +1,8 @@
 import { obtenerToken } from './auth'
 
 export const TIPOS_SOLICITUD = ['poste', 'transformador', 'gabinete', 'pozo'] as const
-export const DESTINOS_SOLICITUD = ['stock', 'proyecto', 'cliente'] as const
 
 export type TipoSolicitud = (typeof TIPOS_SOLICITUD)[number]
-export type DestinoSolicitud = (typeof DESTINOS_SOLICITUD)[number]
 
 export const ISLAS = ['Santa Cruz', 'San Cristóbal', 'Isabela', 'Floreana'] as const
 export type Isla = (typeof ISLAS)[number]
@@ -14,13 +12,14 @@ export interface NuevaSolicitud {
   nombre: string
   isla: Isla
   cantidad: number
-  destino: DestinoSolicitud
-  proyecto: string
-  ubicacion: string
+  // Dirección de destino, por ejemplo "Barrio Albatros".
+  destino: string
 }
 
 export interface Solicitud extends NuevaSolicitud {
   id: number
+  // Coordenadas marcadas en el mapa; null mientras no se marquen.
+  ubicacion: string | null
   // Código asignado por el departamento de Geomática; null mientras no se asigne.
   codigo: string | null
   solicitante: string

@@ -17,11 +17,6 @@ const ETIQUETAS_TIPO: Record<TipoSolicitud, string> = {
   pozo: 'Pozo',
 }
 
-const ETIQUETAS_DESTINO: Record<string, string> = {
-  stock: 'Stock de bodega',
-  proyecto: 'Proyecto de red',
-  cliente: 'Cliente (diseño privado)',
-}
 
 // Panel del administrador: revisa todas las solicitudes del sistema.
 export default function AdministracionPage() {
@@ -102,7 +97,7 @@ export default function AdministracionPage() {
                 <th>Elemento</th>
                 <th className="numero">Cant.</th>
                 <th>Destino</th>
-                <th>Proyecto y ubicación</th>
+                <th>Destino y ubicación</th>
                 <th>Eliminar</th>
               </tr>
             </thead>
@@ -113,10 +108,9 @@ export default function AdministracionPage() {
                   <td className="correo">{s.solicitante}</td>
                   <td>{ETIQUETAS_TIPO[s.tipoElemento]}</td>
                   <td className="numero">{s.cantidad}</td>
-                  <td>{ETIQUETAS_DESTINO[s.destino] ?? s.destino}</td>
                   <td>
-                    <strong>{s.proyecto}</strong>
-                    <div className="sub">{s.ubicacion}</div>
+                    <strong>{s.destino}</strong>
+                    <div className="sub">{s.ubicacion ?? 'Por marcar en el mapa'}</div>
                   </td>
                   <td className="acciones">
                     {!s.puedeEliminar && <span className="sub">Solo la más reciente del tipo</span>}

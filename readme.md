@@ -29,7 +29,7 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - En el frontend, la pantalla "Consultar" muestra la búsqueda, los filtros, la tabla de resultados y el detalle del elemento seleccionado.
 
 - **Solicitud de códigos:**
-  - `POST /solicitudes`: registra una solicitud de códigos para postes, transformadores, gabinetes o pozos. Indica tipo de elemento, nombre, isla, cantidad (1 a 1000), tipo de destino (stock, proyecto o cliente), destino (para qué se va a usar) y ubicación geográfica.
+  - `POST /solicitudes`: registra una solicitud de códigos para postes, transformadores, gabinetes o pozos. Indica tipo de elemento, nombre, isla, cantidad (1 a 1000), destino (dirección, por ejemplo "Barrio Albatros") y ubicación (coordenadas del mapa, opcional por ahora).
   - `GET /solicitudes`: lista solo las solicitudes del usuario que consulta.
   - En el frontend, la pantalla "Solicitar códigos" tiene el formulario y la lista "Mis solicitudes".
   - Al crear una solicitud se envía un correo a la dirección del administrador (`CORREO_ADMINISTRADOR` en `solicitudes.service.ts`).
@@ -52,7 +52,7 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - Los administradores pueden dar o quitar el rol de administrador a otras cuentas: `GET /admin/usuarios` y `PATCH /admin/usuarios/:correo/rol`.
   - Las cuentas con rol de administrador entran al sistema aunque no tengan dominio institucional.
 
-- **Formato de las solicitudes (historial):** cada solicitud tiene código (lo asigna Geomática, vacío hasta entonces), cantidad, fecha de la solicitud, nombre del elemento, isla (Santa Cruz, San Cristóbal, Isabela o Floreana), destino (para qué se va a usar) y ubicación geográfica. El tipo de elemento y el tipo de destino (stock, proyecto o cliente) también se guardan.
+- **Formato de las solicitudes (historial):** cada solicitud tiene código (lo asigna Geomática, vacío hasta entonces), cantidad, fecha de la solicitud, nombre del elemento, isla (Santa Cruz, San Cristóbal, Isabela o Floreana), destino (dirección) y ubicación (coordenadas que se marcarán en el mapa). El tipo de elemento también se guarda.
 
 ### Pendiente
 

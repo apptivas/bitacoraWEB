@@ -1,12 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import {
-  DestinoSolicitud,
-  IslaSolicitud,
-  SolicitudEntity,
-  TipoSolicitud,
-} from './solicitud.entity';
+import { IslaSolicitud, SolicitudEntity, TipoSolicitud } from './solicitud.entity';
 import { MailService } from '../mail/mail.service';
 
 // Destinatario de las notificaciones de nuevas solicitudes.
@@ -19,9 +14,8 @@ export interface DatosSolicitud {
   nombre: string;
   isla: IslaSolicitud;
   cantidad: number;
-  destino: DestinoSolicitud;
-  proyecto: string;
-  ubicacion: string;
+  destino: string;
+  ubicacion: string | null;
 }
 
 @Injectable()
@@ -48,8 +42,7 @@ Solicitante: ${solicitud.solicitante}
 Tipo de elemento: ${solicitud.tipoElemento}
 Cantidad: ${solicitud.cantidad}
 Destino: ${solicitud.destino}
-Proyecto: ${solicitud.proyecto}
-Ubicación: ${solicitud.ubicacion}
+Ubicación: ${solicitud.ubicacion ?? 'por marcar en el mapa'}
 
 ID de solicitud: ${solicitud.id}
 

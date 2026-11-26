@@ -13,8 +13,6 @@ import {
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { PeticionAutenticada } from '../auth/tipos';
 import {
-  DESTINOS_SOLICITUD,
-  DestinoSolicitud,
   ISLAS_SOLICITUD,
   IslaSolicitud,
   TIPOS_SOLICITUD,
@@ -41,9 +39,6 @@ function validarSolicitud(body: unknown): DatosSolicitud {
   if (!Number.isInteger(cantidad) || (cantidad as number) < 1 || (cantidad as number) > CANTIDAD_MAXIMA) {
     throw new BadRequestException(`La cantidad debe ser un entero entre 1 y ${CANTIDAD_MAXIMA}.`);
   }
-  if (!DESTINOS_SOLICITUD.includes(datos.destino as DestinoSolicitud)) {
-    throw new BadRequestException(`El destino debe ser uno de: ${DESTINOS_SOLICITUD.join(', ')}.`);
-  }
   if (!ISLAS_SOLICITUD.includes(datos.isla as IslaSolicitud)) {
     throw new BadRequestException(`La isla debe ser una de: ${ISLAS_SOLICITUD.join(', ')}.`);
   }
@@ -54,9 +49,9 @@ function validarSolicitud(body: unknown): DatosSolicitud {
     nombre: textoRequerido(datos.nombre, 'El nombre del elemento'),
     isla: datos.isla as IslaSolicitud,
     cantidad: cantidad as number,
-    destino: datos.destino as DestinoSolicitud,
-    proyecto: textoRequerido(datos.proyecto, 'El proyecto o motivo'),
-    ubicacion: textoRequerido(datos.ubicacion, 'La ubicación'),
+    destino: textoRequerido(datos.destino, 'El destino (dirección)'),
+    // Las coordenadas vendrán del mapa; por ahora la solicitud no las exige.
+    ubicacion: datos.ubicacion === undefined || datos.ubicacion === '' ? null : textoRequerido(datos.ubicacion, 'La ubicación'),
   };
 }
 

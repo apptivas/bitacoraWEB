@@ -1,12 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
-  DESTINOS_SOLICITUD,
   ISLAS,
   TIPOS_SOLICITUD,
   crearSolicitud,
   listarSolicitudes,
   listarSolicitudesDelSistema,
-  type DestinoSolicitud,
   type NuevaSolicitud,
   type Solicitud,
   type TipoSolicitud,
@@ -21,12 +19,6 @@ const ETIQUETAS_TIPO: Record<TipoSolicitud, string> = {
   pozo: 'Pozo',
 }
 
-const ETIQUETAS_DESTINO: Record<DestinoSolicitud, string> = {
-  stock: 'Stock de bodega',
-  proyecto: 'Proyecto de red',
-  cliente: 'Cliente (diseño privado)',
-}
-
 const CANTIDAD_MAXIMA = 1000
 const FECHA = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -35,9 +27,7 @@ const FORMULARIO_VACIO: NuevaSolicitud = {
   nombre: '',
   isla: 'Santa Cruz',
   cantidad: 1,
-  destino: 'stock',
-  proyecto: '',
-  ubicacion: '',
+  destino: '',
 }
 
 // Formato de las tablas del historial: código, cantidad, fecha, nombre, isla, destino y ubicación.
@@ -51,8 +41,8 @@ function TablaSolicitudes({ solicitudes }: { solicitudes: Solicitud[] }) {
           <th>Fecha de la solicitud</th>
           <th>Nombre</th>
           <th>Isla</th>
-          <th>Destino</th>
-          <th>Ubicación geográfica</th>
+          <th>Destino (dirección)</th>
+          <th>Ubicación (coordenadas)</th>
         </tr>
       </thead>
       <tbody>
@@ -63,8 +53,8 @@ function TablaSolicitudes({ solicitudes }: { solicitudes: Solicitud[] }) {
             <td>{FECHA.format(new Date(s.creadoEn))}</td>
             <td>{s.nombre || '—'}</td>
             <td>{s.isla || '—'}</td>
-            <td>{s.proyecto}</td>
-            <td>{s.ubicacion}</td>
+            <td>{s.destino}</td>
+            <td>{s.ubicacion ?? <span className="sub">Por marcar en el mapa</span>}</td>
           </tr>
         ))}
       </tbody>
@@ -133,8 +123,8 @@ export default function SolicitudesPage({ vista }: Props) {
       setMensaje({ tipo: 'error', texto: 'Indica el nombre del elemento.' })
       return
     }
-    if (!formulario.proyecto.trim() || !formulario.ubicacion.trim()) {
-      setMensaje({ tipo: 'error', texto: 'Indica para qué se va a usar y la ubicación geográfica.' })
+    if (!formulario.destino.trim()) {
+      setMensaje({ tipo: 'error', texto: 'Indica la dirección de destino.' })
       return
     }
     if (!Number.isInteger(formulario.cantidad) || formulario.cantidad < 1 || formulario.cantidad > CANTIDAD_MAXIMA) {
@@ -256,43 +246,20 @@ export default function SolicitudesPage({ vista }: Props) {
                 </label>
               </div>
 
-              <fieldset className="destinos">
-                <legend>Tipo de destino</legend>
-                {DESTINOS_SOLICITUD.map((d) => (
-                  <label key={d} className={formulario.destino === d ? 'opcion activa' : 'opcion'}>
-                    <input
-                      type="radio"
-                      name="destino"
-                      value={d}
-                      checked={formulario.destino === d}
-                      onChange={() => actualizar('destino', d)}
-                    />
-                    {ETIQUETAS_DESTINO[d]}
-                  </label>
-                ))}
-              </fieldset>
-
               <label>
-                Destino (para qué se va a usar)
+                Destino (dirección)
                 <input
                   type="text"
-                  placeholder="Ej.: Repotenciación sector Norte"
-                  value={formulario.proyecto}
-                  onChange={(e) => actualizar('proyecto', e.target.value)}
+                  placeholder="Ej.: Barrio Albatros"
+                  value={formulario.destino}
+                  onChange={(e) => actualizar('destino', e.target.value)}
                   maxLength={200}
                 />
               </label>
 
-              <label>
-                Ubicación geográfica
-                <input
-                  type="text"
-                  placeholder="Ej.: Av. Charles Darwin, frente al parque"
-                  value={formulario.ubicacion}
-                  onChange={(e) => actualizar('ubicacion', e.target.value)}
-                  maxLength={200}
-                />
-              </label>
+              <p className="sub">
+                La ubicación geográfica se marcará en el mapa, que se habilitará más adelante.
+              </p>
 
               {mensaje && (
                 <p className={`mensaje ${mensaje.tipo === 'error' ? 'error' : 'exito'}`} role={mensaje.tipo === 'error' ? 'alert' : 'status'}>
