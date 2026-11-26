@@ -67,23 +67,34 @@ export class CodigosService {
     }
     const categoria = solicitud.categoria as CategoriaConCodigo;
 
-    const codigos = await this.generar(manager, categoria, solicitud.cantidad);
-
+    // 1. Comprobar que la bodega tenga las unidades solicitadas, antes de consumir ningún número.
     const elementos = manager.getRepository(ElementoEntity);
-    for (const codigo of codigos) {
-      await elementos.save(
-        elementos.create({
-          codigo,
-          nombre: solicitud.detalles,
-          categoria: solicitud.categoria as ElementoEntity['categoria'],
-          subcategoria: solicitud.subcategoria,
-          cantidad: 1,
-          descripcion: solicitud.detalles,
-          estado: 'usado',
-          ubicacion: solicitud.ubicacion ?? '',
-          solicitudId: solicitud.id,
-        }),
+    const candidatos = await elementos.find({
+      where: { estado: 'disponible', categoria: solicitud.categoria as ElementoEntity['categoria'] },
+      order: { id: 'ASC' },
+    });
+    const normalizar = (texto: string) => texto.trim().replace(/\s+/g, ' ').toLowerCase();
+    const disponibles = candidatos.filter(
+      (e) =>
+        (e.subcategoria ?? null) === (solicitud.subcategoria ?? null) &&
+        normalizar(e.nombre) === normalizar(solicitud.detalles),
+    );
+    if (disponibles.length < solicitud.cantidad) {
+      throw new ConflictException(
+        `No hay suficientes "${solicitud.detalles}" en bodega: hay ${disponibles.length} disponibles y solicitas ${solicitud.cantidad}.`,
       );
+    }
+
+    // 2. Asignar un código a cada unidad tomada de la bodega y marcarla como usada.
+    const tomados = disponibles.slice(0, solicitud.cantidad);
+    const codigos = await this.generar(manager, categoria, solicitud.cantidad);
+    for (let i = 0; i < tomados.length; i++) {
+      const elemento = tomados[i];
+      elemento.codigo = codigos[i];
+      elemento.estado = 'usado';
+      elemento.solicitudId = solicitud.id;
+      elemento.ubicacion = solicitud.ubicacion ?? '';
+      await elementos.save(elemento);
     }
 
     solicitud.codigo = codigos.join(', ');

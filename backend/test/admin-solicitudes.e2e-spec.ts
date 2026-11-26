@@ -12,6 +12,7 @@ import { TurnstileService } from '../src/auth/turnstile.service';
 import { MailService } from '../src/mail/mail.service';
 import { SolicitudEntity } from '../src/solicitudes/solicitud.entity';
 import { SolicitudesModule } from '../src/solicitudes/solicitudes.module';
+import { ElementosModule } from '../src/elementos/elementos.module';
 import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
 import { mockMailService } from './mock-correo';
@@ -49,6 +50,7 @@ describe('Panel de administración de solicitudes (e2e)', () => {
         }),
         UsuariosModule,
         AuthModule,
+        ElementosModule,
         SolicitudesModule,
       ],
     })
@@ -62,6 +64,21 @@ describe('Panel de administración de solicitudes (e2e)', () => {
     await app.init();
 
     tokenUsuario = await registrar('tecnico@elecgalapagos.com.ec');
+
+    // La bodega debe tener los elementos antes de solicitarlos.
+    const sembrar = async (categoria: string, detalles: string, cantidad: number) => {
+      for (let i = 0; i < cantidad; i++) {
+        await request(app.getHttpServer())
+          .post('/elementos/ingresar')
+          .set('Authorization', `Bearer ${tokenUsuario}`)
+          .send({ categoria, detalles, ubicacion: 'Bodega central' })
+          .expect(201);
+      }
+    };
+    await sembrar('poste', 'Poste antiguo', 2);
+    await sembrar('poste', 'Poste reciente', 2);
+    await sembrar('transformador', 'Transformador único', 2);
+    await sembrar('pozo', 'Pozo único', 2);
 
     await registrar('admin@elecgalapagos.com.ec');
     // El rol de administrador se asigna en la base de datos, no desde el registro.

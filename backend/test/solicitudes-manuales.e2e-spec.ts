@@ -40,6 +40,23 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     subcategoria: 'hormigon',
   };
 
+  // Ingresa unidades en la bodega, como lo hace la pantalla "Ingresar elementos".
+  const sembrarBodega = async (
+    token: string,
+    categoria: string,
+    subcategoria: string | null,
+    detalles: string,
+    cantidad: number,
+  ) => {
+    for (let i = 0; i < cantidad; i++) {
+      await request(app.getHttpServer())
+        .post('/elementos/ingresar')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ categoria, subcategoria, detalles, ubicacion: 'Bodega central' })
+        .expect(201);
+    }
+  };
+
   const registrar = async (correo: string, clave: string) => {
     const res = await request(app.getHttpServer())
       .post('/auth/registro')
@@ -81,6 +98,10 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
 
     tokenA = await registrar('tecnico.a@elecgalapagos.com.ec', 'clave-segura-1');
     tokenB = await registrar('tecnico.b@elecgalapagos.com.ec', 'clave-segura-2');
+
+    // La bodega debe tener los elementos antes de solicitarlos.
+    await sembrarBodega(tokenA, 'poste', 'hormigon', solicitudValida.detalles, 60);
+    await sembrarBodega(tokenA, 'transformador', 'trifasico', solicitudValida.detalles, 10);
   });
 
   afterAll(async () => {
@@ -92,6 +113,19 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
       .post('/solicitudes')
       .set('Authorization', `Bearer ${token}`)
       .send(cuerpo);
+
+  it('no acepta una solicitud si la bodega no tiene suficientes unidades, y no consume códigos', async () => {
+    const res = await crear(tokenA, {
+      ...solicitudValida,
+      detalles: 'Elemento que no existe en bodega',
+      cantidad: 1,
+    }).expect(409);
+    expect(res.body.message).toContain('No hay suficientes');
+    expect(res.body.message).toContain('hay 0 disponibles');
+
+    const exceso = await crear(tokenA, { ...solicitudValida, cantidad: 999 }).expect(409);
+    expect(exceso.body.message).toContain('No hay suficientes');
+  });
 
   it('genera un código por unidad, crea los elementos como usados y envía los códigos al solicitante', async () => {
     const res = await crear(tokenA, { ...solicitudValida, cantidad: 10 }).expect(201);
@@ -188,7 +222,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
   });
 
   it('filtra el historial por categoría y subcategoría, con la misma regla que el inventario', async () => {
-    await crear(tokenA, { ...solicitudValida, categoria: 'transformador', subcategoria: 'trifasico', proyecto: 'x' }).expect(201);
+    await crear(tokenA, { ...solicitudValida, categoria: 'transformador', subcategoria: 'trifasico', cantidad: 1 }).expect(201);
 
     const solo = await request(app.getHttpServer())
       .get('/solicitudes/todas?categoria=transformador')
