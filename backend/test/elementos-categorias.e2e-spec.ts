@@ -108,6 +108,17 @@ describe('Filtro por categorías y subcategorías (e2e)', () => {
     await consultar('?categoria=poste,inventada').expect(400);
   });
 
+  it('ya no acepta las categorías retiradas cable y caja de revisión', async () => {
+    await consultar('?categoria=cable').expect(400);
+    await consultar('?categoria=caja de revision').expect(400);
+
+    await request(app.getHttpServer())
+      .post('/elementos')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ codigo: 'X-9', nombre: 'Cable', categoria: 'cable' })
+      .expect(400);
+  });
+
   it('guarda la subcategoría solo si corresponde a la categoría', async () => {
     const enviar = (cuerpo: object) =>
       request(app.getHttpServer())

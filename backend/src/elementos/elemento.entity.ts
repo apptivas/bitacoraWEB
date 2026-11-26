@@ -5,8 +5,6 @@ export const CATEGORIAS_ELEMENTO = [
   'pozo',
   'transformador',
   'gabinete',
-  'caja de revision',
-  'cable',
   'otro',
 ] as const;
 

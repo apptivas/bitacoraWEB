@@ -5,8 +5,6 @@ export const CATEGORIAS = [
   'pozo',
   'transformador',
   'gabinete',
-  'caja de revision',
-  'cable',
   'otro',
 ] as const
 
@@ -21,8 +19,6 @@ export const ETIQUETAS_CATEGORIA: Record<Categoria, string> = {
   pozo: 'Pozos',
   transformador: 'Transformadores',
   gabinete: 'Gabinetes',
-  'caja de revision': 'Cajas de revisión',
-  cable: 'Cables',
   otro: 'Otros',
 }
 

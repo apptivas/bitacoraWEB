@@ -23,7 +23,7 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - `GET /elementos`: lista los elementos. Acepta los filtros `texto` (busca en código, nombre, descripción y ubicación, sin distinguir mayúsculas), `categoria` y `estado`.
   - `GET /elementos/:id`: detalle de un elemento. Responde `404` si no existe.
   - `POST /elementos`: registra un elemento con código único, nombre, categoría y, opcionalmente, cantidad, estado, descripción, motivo de uso y ubicación.
-  - Categorías: poste, pozo, transformador, gabinete, caja de revisión, cable, otro. Estados: disponible, en uso, en mantenimiento, retirado.
+  - Categorías: poste, pozo, transformador, gabinete, otro. Estados: disponible, en uso, en mantenimiento, retirado.
   - Subcategorías: postes (hormigón, plástico) y transformadores (monofásicos, trifásicos). Pozos y gabinetes no tienen subcategorías. Una subcategoría solo se acepta si corresponde a su categoría.
   - El filtro de categorías permite elegir varias a la vez, con casillas, y muestra lo elegido como etiquetas que se pueden quitar. `categoria` y `subcategoria` aceptan varios valores separados por coma (`?categoria=poste,pozo`). Un elemento aparece si cumple cualquiera de los filtros elegidos.
   - En el frontend, la pantalla "Consultar" muestra la búsqueda, los filtros, la tabla de resultados y el detalle del elemento seleccionado.
