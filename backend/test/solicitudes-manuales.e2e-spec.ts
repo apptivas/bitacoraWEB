@@ -115,9 +115,11 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
       .send(cuerpo);
 
   it('no acepta una solicitud si la bodega no tiene suficientes unidades, y no consume códigos', async () => {
+    // Gabinetes no tiene unidades en bodega en esta prueba.
     const res = await crear(tokenA, {
       ...solicitudValida,
-      detalles: 'Elemento que no existe en bodega',
+      categoria: 'gabinete',
+      subcategoria: null,
       cantidad: 1,
     }).expect(409);
     expect(res.body.message).toContain('No hay suficientes');

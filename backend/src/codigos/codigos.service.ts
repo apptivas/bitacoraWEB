@@ -73,15 +73,11 @@ export class CodigosService {
       where: { estado: 'disponible', categoria: solicitud.categoria as ElementoEntity['categoria'] },
       order: { id: 'ASC' },
     });
-    const normalizar = (texto: string) => texto.trim().replace(/\s+/g, ' ').toLowerCase();
-    const disponibles = candidatos.filter(
-      (e) =>
-        (e.subcategoria ?? null) === (solicitud.subcategoria ?? null) &&
-        normalizar(e.nombre) === normalizar(solicitud.detalles),
-    );
+    // Los elementos se comparan solo por categoría.
+    const disponibles = candidatos;
     if (disponibles.length < solicitud.cantidad) {
       throw new ConflictException(
-        `No hay suficientes "${solicitud.detalles}" en bodega: hay ${disponibles.length} disponibles y solicitas ${solicitud.cantidad}.`,
+        `No hay suficientes elementos de ${solicitud.categoria} en bodega: hay ${disponibles.length} disponibles y solicitas ${solicitud.cantidad}.`,
       );
     }
 

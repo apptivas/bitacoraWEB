@@ -75,8 +75,8 @@ describe('Panel de administración de solicitudes (e2e)', () => {
           .expect(201);
       }
     };
-    await sembrar('poste', 'Poste antiguo', 2);
-    await sembrar('poste', 'Poste reciente', 2);
+    await sembrar('poste', 'Poste antiguo', 10);
+    await sembrar('poste', 'Poste reciente', 10);
     await sembrar('transformador', 'Transformador único', 2);
     await sembrar('pozo', 'Pozo único', 2);
 

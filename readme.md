@@ -61,7 +61,7 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
 
 - **Códigos de identificación (al solicitar):** al registrar una solicitud de postes, transformadores, gabinetes o pozos, el sistema:
   1. Genera un código por unidad, en secuencia por categoría. Postes: 6 dígitos (desde 143533). Transformadores: `EEPG` + 4 dígitos (desde 2062). Gabinetes: `EEPG` + 4 dígitos (desde 0001, no hay registro en el Excel). Pozos: `EEPG` + 4 dígitos (desde 0551). Los contadores están en la tabla `contadores_codigo`.
-  2. Antes de generar nada, revisa la bodega: toma las unidades `disponible` con la misma categoría, subcategoría y detalle (sin distinguir mayúsculas ni espacios). Si no hay suficientes, rechaza la solicitud con `409` y el número de disponibles. Si hay, asigna a cada unidad su código, la marca `usado` y la vincula a la solicitud, que queda descontada de la bodega.
+  2. Antes de generar nada, revisa la bodega: toma las unidades `disponible` de la misma categoría (el detalle no interviene). Si no hay suficientes, rechaza la solicitud con `409` y el número de disponibles. Si hay, asigna a cada unidad su código, la marca `usado` y la vincula a la solicitud, que queda descontada de la bodega.
   3. Envía al solicitante un correo con sus códigos y las especificaciones de marcado del manual de su tipo.
   Todo ocurre en una sola transacción. "Otros" no genera códigos y no se puede solicitar.
 - **Pendiente para diseños privados:** el prefijo `P` del manual no está implementado, porque no hay un campo que marque el destino como privado.
