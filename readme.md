@@ -29,7 +29,7 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - En el frontend, la pantalla "Consultar" muestra la búsqueda, los filtros, la tabla de resultados y el detalle del elemento seleccionado.
 
 - **Solicitud de códigos:**
-  - `POST /solicitudes`: registra una solicitud de códigos para postes, transformadores, gabinetes o pozos. Indica cantidad (1 a 1000), destino (stock, proyecto o cliente), proyecto o motivo, ubicación y observaciones opcionales. Queda en estado `pendiente`.
+  - `POST /solicitudes`: registra una solicitud de códigos para postes, transformadores, gabinetes o pozos. Indica tipo de elemento, nombre, isla, cantidad (1 a 1000), tipo de destino (stock, proyecto o cliente), destino (para qué se va a usar) y ubicación geográfica.
   - `GET /solicitudes`: lista solo las solicitudes del usuario que consulta.
   - En el frontend, la pantalla "Solicitar códigos" tiene el formulario y la lista "Mis solicitudes".
   - Al crear una solicitud se envía un correo a la dirección del administrador (`CORREO_ADMINISTRADOR` en `solicitudes.service.ts`).

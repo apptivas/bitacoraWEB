@@ -37,7 +37,6 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     destino: 'proyecto',
     proyecto: 'Repotenciación sector Norte',
     ubicacion: 'Av. Charles Darwin',
-    observaciones: 'Entrega antes del 15 de diciembre',
   };
 
   const registrar = async (correo: string, clave: string) => {

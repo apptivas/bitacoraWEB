@@ -38,7 +38,6 @@ const FORMULARIO_VACIO: NuevaSolicitud = {
   destino: 'stock',
   proyecto: '',
   ubicacion: '',
-  observaciones: '',
 }
 
 // Formato de las tablas del historial: código, cantidad, fecha, nombre, isla, destino y ubicación.
@@ -292,15 +291,6 @@ export default function SolicitudesPage({ vista }: Props) {
                   value={formulario.ubicacion}
                   onChange={(e) => actualizar('ubicacion', e.target.value)}
                   maxLength={200}
-                />
-              </label>
-
-              <label>
-                Observaciones <span className="opcional">(opcional)</span>
-                <textarea
-                  rows={3}
-                  value={formulario.observaciones}
-                  onChange={(e) => actualizar('observaciones', e.target.value)}
                 />
               </label>
 

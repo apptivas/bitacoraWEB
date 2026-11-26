@@ -17,7 +17,6 @@ export interface NuevaSolicitud {
   destino: DestinoSolicitud
   proyecto: string
   ubicacion: string
-  observaciones: string
 }
 
 export interface Solicitud extends NuevaSolicitud {
@@ -25,7 +24,6 @@ export interface Solicitud extends NuevaSolicitud {
   // Código asignado por el departamento de Geomática; null mientras no se asigne.
   codigo: string | null
   solicitante: string
-  estado: string
   creadoEn: string
 }
 

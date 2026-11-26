@@ -22,7 +22,6 @@ export interface DatosSolicitud {
   destino: DestinoSolicitud;
   proyecto: string;
   ubicacion: string;
-  observaciones: string;
 }
 
 @Injectable()
@@ -51,7 +50,6 @@ Cantidad: ${solicitud.cantidad}
 Destino: ${solicitud.destino}
 Proyecto: ${solicitud.proyecto}
 Ubicación: ${solicitud.ubicacion}
-Observaciones: ${solicitud.observaciones}
 
 ID de solicitud: ${solicitud.id}
 

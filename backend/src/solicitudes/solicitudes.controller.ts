@@ -48,10 +48,6 @@ function validarSolicitud(body: unknown): DatosSolicitud {
     throw new BadRequestException(`La isla debe ser una de: ${ISLAS_SOLICITUD.join(', ')}.`);
   }
 
-  const observaciones = datos.observaciones;
-  if (observaciones !== undefined && typeof observaciones !== 'string') {
-    throw new BadRequestException('Las observaciones deben ser texto.');
-  }
 
   return {
     tipoElemento: datos.tipoElemento as TipoSolicitud,
@@ -61,7 +57,6 @@ function validarSolicitud(body: unknown): DatosSolicitud {
     destino: datos.destino as DestinoSolicitud,
     proyecto: textoRequerido(datos.proyecto, 'El proyecto o motivo'),
     ubicacion: textoRequerido(datos.ubicacion, 'La ubicación'),
-    observaciones: (observaciones as string | undefined)?.trim() ?? '',
   };
 }
 

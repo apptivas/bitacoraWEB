@@ -44,13 +44,6 @@ export class SolicitudEntity {
   @Column({ type: 'varchar', length: 200 })
   ubicacion!: string;
 
-  @Column({ type: 'text', default: '' })
-  observaciones!: string;
-
-  // Las solicitudes no tienen flujo de aprobación: el campo queda en 'pendiente' (se conserva por compatibilidad con datos existentes).
-  @Column({ type: 'varchar', length: 20, default: 'pendiente' })
-  estado!: string;
-
   @CreateDateColumn()
   creadoEn!: Date;
 }
