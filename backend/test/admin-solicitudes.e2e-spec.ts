@@ -7,15 +7,14 @@ import { DataSource } from 'typeorm';
 import { ArregloEntity } from '../src/arreglos/arreglo.entity';
 import { AuthModule } from '../src/auth/auth.module';
 import { ContadorCodigoEntity } from '../src/codigos/contador-codigo.entity';
-import { ElementoEntity } from '../src/elementos/elemento.entity';
+import { CodigoLiberadoEntity } from '../src/codigos/codigo-liberado.entity';
 import { TurnstileService } from '../src/auth/turnstile.service';
 import { MailService } from '../src/mail/mail.service';
 import { SolicitudEntity } from '../src/solicitudes/solicitud.entity';
 import { SolicitudesModule } from '../src/solicitudes/solicitudes.module';
-import { ElementosModule } from '../src/elementos/elementos.module';
 import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
-import { mockMailService } from './mock-correo';
+import { correosDePrueba, mockMailService } from './mock-correo';
 import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
 
 describe('Panel de administración de solicitudes (e2e)', () => {
@@ -23,11 +22,19 @@ describe('Panel de administración de solicitudes (e2e)', () => {
   let tokenUsuario: string;
   let tokenAdmin: string;
 
+  // Opción completa de cada categoría que tiene grupos obligatorios.
+  const SUBCATEGORIA_DE: Record<string, string> = {
+    poste: '12m,hormigon',
+    transformador: 'trifasico',
+    pozo: 'tapa_metal',
+  };
+
   const crearSolicitud = (categoria: string, detalles: string) => ({
     detalles,
     categoria,
+    subcategoria: SUBCATEGORIA_DE[categoria],
     isla: 'Isabela',
-    cantidad: 2,
+    cantidad: 1,
     destino: 'Bodega central',
   });
 
@@ -45,12 +52,11 @@ describe('Panel de administración de solicitudes (e2e)', () => {
         TypeOrmModule.forRoot({
           type: 'better-sqlite3',
           database: ':memory:',
-          entities: [ArregloEntity, UsuarioEntity, ElementoEntity, SolicitudEntity, ContadorCodigoEntity],
+          entities: [ArregloEntity, UsuarioEntity, SolicitudEntity, ContadorCodigoEntity, CodigoLiberadoEntity],
           synchronize: true,
         }),
         UsuariosModule,
         AuthModule,
-        ElementosModule,
         SolicitudesModule,
       ],
     })
@@ -64,21 +70,6 @@ describe('Panel de administración de solicitudes (e2e)', () => {
     await app.init();
 
     tokenUsuario = await registrar('tecnico@elecgalapagos.com.ec');
-
-    // La bodega debe tener los elementos antes de solicitarlos.
-    const sembrar = async (categoria: string, detalles: string, cantidad: number) => {
-      for (let i = 0; i < cantidad; i++) {
-        await request(app.getHttpServer())
-          .post('/elementos/ingresar')
-          .set('Authorization', `Bearer ${tokenUsuario}`)
-          .send({ categoria, detalles, ubicacion: 'Bodega central' })
-          .expect(201);
-      }
-    };
-    await sembrar('poste', 'Poste antiguo', 10);
-    await sembrar('poste', 'Poste reciente', 10);
-    await sembrar('transformador', 'Transformador único', 2);
-    await sembrar('pozo', 'Pozo único', 2);
 
     await registrar('admin@elecgalapagos.com.ec');
     // El rol de administrador se asigna en la base de datos, no desde el registro.
@@ -97,10 +88,14 @@ describe('Panel de administración de solicitudes (e2e)', () => {
     await app.close();
   });
 
-  it('cualquier usuario ve el historial, pero solo el administrador puede eliminar', async () => {
+  it('el historial del sistema es solo para administradores', async () => {
     await request(app.getHttpServer())
       .get('/solicitudes/todas')
       .set('Authorization', `Bearer ${tokenUsuario}`)
+      .expect(403);
+    await request(app.getHttpServer())
+      .get('/solicitudes/todas')
+      .set('Authorization', `Bearer ${tokenAdmin}`)
       .expect(200);
     await request(app.getHttpServer())
       .delete('/solicitudes/admin/1')
@@ -121,6 +116,9 @@ describe('Panel de administración de solicitudes (e2e)', () => {
     await enviar(crearSolicitud('transformador', 'Transformador único'));
     const poste2 = await enviar(crearSolicitud('poste', 'Poste reciente'));
     await enviar(crearSolicitud('pozo', 'Pozo único'));
+    // Cada envío de cantidad 1 devuelve una lista con una sola solicitud.
+    const idPoste1 = poste1.body[0].id;
+    const idPoste2 = poste2.body[0].id;
 
     const res = await request(app.getHttpServer())
       .get('/solicitudes/todas')
@@ -129,8 +127,8 @@ describe('Panel de administración de solicitudes (e2e)', () => {
 
     expect(res.body).toHaveLength(4);
     const permiso = (id: number) => res.body.find((s: { id: number }) => s.id === id).puedeEliminar;
-    expect(permiso(poste2.body.id)).toBe(true);
-    expect(permiso(poste1.body.id)).toBe(false);
+    expect(permiso(idPoste2)).toBe(true);
+    expect(permiso(idPoste1)).toBe(false);
     expect(res.body.filter((s: { puedeEliminar: boolean }) => s.puedeEliminar)).toHaveLength(3);
   });
 
@@ -145,6 +143,29 @@ describe('Panel de administración de solicitudes (e2e)', () => {
       .delete(`/solicitudes/admin/${antigua.id}`)
       .set('Authorization', `Bearer ${tokenAdmin}`)
       .expect(409);
+  });
+
+  it('al eliminar una solicitud, envía al solicitante el aviso de anulación con sus códigos', async () => {
+    const lista = await request(app.getHttpServer())
+      .get('/solicitudes/todas')
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .expect(200);
+    const candidata = lista.body.find((s: { puedeEliminar: boolean; codigo: string | null }) => s.puedeEliminar && s.codigo);
+    expect(candidata).toBeDefined();
+
+    await request(app.getHttpServer())
+      .delete(`/solicitudes/admin/${candidata.id}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .expect(200);
+
+    const primerCodigo = candidata.codigo.split(',')[0].trim();
+    expect(correosDePrueba).toContainEqual(
+      expect.objectContaining({
+        destinatario: candidata.solicitante,
+        asunto: 'Solicitud anulada: códigos de identificación cancelados',
+        mensaje: expect.stringContaining(primerCodigo),
+      }),
+    );
   });
 
   it('elimina la más reciente de un tipo y deja la anterior de ese tipo disponible para eliminar', async () => {
@@ -166,6 +187,29 @@ describe('Panel de administración de solicitudes (e2e)', () => {
       .expect(200);
     expect(despues.body.find((s: { id: number }) => s.id === reciente.id)).toBeUndefined();
     expect(despues.body.find((s: { id: number }) => s.id === antigua.id).puedeEliminar).toBe(true);
+  });
+
+  it('al eliminar la última solicitud de un tipo, sus códigos vuelven a asignarse', async () => {
+    const enviar = (cantidad: number) =>
+      request(app.getHttpServer())
+        .post('/solicitudes')
+        .set('Authorization', `Bearer ${tokenUsuario}`)
+        .send({ ...crearSolicitud('gabinete', 'Gabinete de prueba'), cantidad })
+        .expect(201);
+
+    // Cuatro unidades, cada una con su solicitud. La más reciente es la última.
+    const primera = await enviar(4);
+    expect(primera.body).toHaveLength(4);
+    const ultima = primera.body[3];
+
+    await request(app.getHttpServer())
+      .delete(`/solicitudes/admin/${ultima.id}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .expect(200);
+
+    // El código liberado se reutiliza primero.
+    const segunda = await enviar(1);
+    expect(segunda.body[0].codigo).toBe(ultima.codigo);
   });
 
   it('valida el identificador y responde 404 si la solicitud no existe', async () => {

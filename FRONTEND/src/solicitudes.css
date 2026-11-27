@@ -231,3 +231,11 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Unidades de una misma solicitud: mismo color de fondo y una franja a la izquierda. */
+.grupo-solicitud td:first-child {
+  box-shadow: inset 4px 0 0 var(--color-grupo);
+}
+
+.grupo-solicitud.grupo-0 { --color-grupo: #2b7bb9; background: #e8f2fb; }
+.grupo-solicitud.grupo-1 { --color-grupo: #2e9d6a; background: #e7f6ee; }

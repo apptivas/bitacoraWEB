@@ -2,10 +2,11 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import {
   CATEGORIAS,
   ETIQUETAS_CATEGORIA,
-  SUBCATEGORIAS,
+  GRUPOS_POR_CATEGORIA,
+  GRUPO_DE_VALOR,
   etiquetaSubcategoria,
   type Categoria,
-} from '../api/elementos'
+} from '../api/catalogo'
 import {
   ISLAS,
   crearSolicitud,
@@ -31,7 +32,7 @@ const FORMULARIO_VACIO: NuevaSolicitud = {
   destino: '',
 }
 
-// Formato de las tablas del historial: código, cantidad, fecha, detalles, categoría, isla, destino y ubicación.
+// Formato de las tablas del historial: código, cantidad, fecha, motivo, categoría, isla, destino y ubicación.
 // La tabla siempre se muestra con sus columnas, aunque no tenga registros todavía.
 function TablaSolicitudes({
   solicitudes,
@@ -43,15 +44,36 @@ function TablaSolicitudes({
   // Columna extra de acciones (solo para administradores en el historial del sistema).
   accion?: (s: Solicitud) => ReactNode
 }) {
-  const columnas = accion ? 9 : 8
+  const columnas = accion ? 10 : 9
+
+  // Las unidades de una misma solicitud (mismo número) se pintan del mismo color.
+  // Solo se colorean los números que aparecen más de una vez. Los colores se alternan entre
+  // solicitudes consecutivas, así cada grupo se distingue del que está justo encima o debajo.
+  const cuantas = new Map<string, number>()
+  for (const s of solicitudes ?? []) {
+    if (s.numero) cuantas.set(s.numero, (cuantas.get(s.numero) ?? 0) + 1)
+  }
+  const indicePorNumero = new Map<string, number>()
+  for (const s of solicitudes ?? []) {
+    if (s.numero && (cuantas.get(s.numero) ?? 0) > 1 && !indicePorNumero.has(s.numero)) {
+      indicePorNumero.set(s.numero, indicePorNumero.size)
+    }
+  }
+  const claseGrupo = (numero: string | null): string => {
+    if (!numero) return ''
+    const indice = indicePorNumero.get(numero)
+    return indice === undefined ? '' : `grupo-solicitud grupo-${indice % 2}`
+  }
+
   return (
     <table>
       <thead>
         <tr>
+          <th>Nº solicitud</th>
           <th>Código</th>
           <th className="numero">Cantidad</th>
           <th>Fecha de la solicitud</th>
-          <th>Detalles</th>
+          <th>Motivo</th>
           <th>Categoría</th>
           <th>Isla</th>
           <th>Destino (dirección)</th>
@@ -67,7 +89,8 @@ function TablaSolicitudes({
           <tr><td colSpan={columnas} className="vacio-texto">{mensajeVacio}</td></tr>
         )}
         {solicitudes?.map((s) => (
-          <tr key={s.id}>
+          <tr key={s.id} className={claseGrupo(s.numero)}>
+            <td>{s.numero ?? `#${s.id}`}</td>
             <td>{s.codigo ?? <span className="sub">Pendiente</span>}</td>
             <td className="numero">{s.cantidad}</td>
             <td>{FECHA.format(new Date(s.creadoEn))}</td>
@@ -90,14 +113,31 @@ function TablaSolicitudes({
   )
 }
 
+// Opción elegida dentro de un grupo, dentro del texto de subcategoría (opciones separadas por coma).
+function valorDeGrupo(subcategoria: string | null, grupo: string): string {
+  return (subcategoria ?? '').split(',').find((v) => v !== '' && GRUPO_DE_VALOR[v] === grupo) ?? ''
+}
+
+// Cambia la opción de un grupo y devuelve el nuevo texto de subcategoría (o null si no queda ninguna).
+function cambiarGrupo(subcategoria: string | null, grupo: string, valor: string): string | null {
+  const otros = (subcategoria ?? '').split(',').filter((v) => v !== '' && GRUPO_DE_VALOR[v] !== grupo)
+  const todos = valor ? [...otros, valor] : otros
+  return todos.length > 0 ? todos.join(',') : null
+}
+
 interface Props {
   vista: 'solicitar' | 'historial'
   // Solo los administradores ven el botón de eliminar en el historial del sistema.
   esAdmin?: boolean
+  // Tipo de material elegido en el catálogo: rellena categoría y subcategoría al abrir el formulario.
+  inicial?: { categoria: Categoria; subcategoria: string | null }
 }
 
-export default function SolicitudesPage({ vista, esAdmin = false }: Props) {
-  const [formulario, setFormulario] = useState<NuevaSolicitud>(FORMULARIO_VACIO)
+export default function SolicitudesPage({ vista, esAdmin = false, inicial }: Props) {
+  const [formulario, setFormulario] = useState<NuevaSolicitud>(() => ({
+    ...FORMULARIO_VACIO,
+    ...(inicial ? { categoria: inicial.categoria, subcategoria: inicial.subcategoria } : {}),
+  }))
   const [enviando, setEnviando] = useState(false)
   const [mensaje, setMensaje] = useState<{ tipo: 'error' | 'exito'; texto: string } | null>(null)
   const [solicitudes, setSolicitudes] = useState<Solicitud[] | null>(null)
@@ -141,7 +181,7 @@ export default function SolicitudesPage({ vista, esAdmin = false }: Props) {
     }
     return (
       <div className="confirmacion">
-        <span>¿Eliminar esta solicitud?</span>
+        <span>¿Eliminar esta solicitud? Sus códigos volverán a estar disponibles.</span>
         <div className="botones">
           <button
             type="button"
@@ -164,14 +204,15 @@ export default function SolicitudesPage({ vista, esAdmin = false }: Props) {
     )
   }
   const [delSistema, setDelSistema] = useState<Solicitud[] | null>(null)
+  const [busquedaCodigo, setBusquedaCodigo] = useState('')
   const [errorDelSistema, setErrorDelSistema] = useState<string | null>(null)
   // Filtro de categorías del historial (mismo criterio que el inventario).
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [subcategorias, setSubcategorias] = useState<string[]>([])
 
-  // Historial completo del sistema: solo se carga en la vista de historial.
+  // Historial completo del sistema: solo lo ve el administrador, y solo se carga en la vista de historial.
   useEffect(() => {
-    if (vista !== 'historial') return
+    if (vista !== 'historial' || !esAdmin) return
     let vigente = true
     listarSolicitudesDelSistema({ categorias, subcategorias })
       .then((datos) => {
@@ -185,9 +226,11 @@ export default function SolicitudesPage({ vista, esAdmin = false }: Props) {
     return () => {
       vigente = false
     }
-  }, [vista, recargar, categorias, subcategorias])
+  }, [vista, recargar, categorias, subcategorias, esAdmin])
 
+  // Las solicitudes propias solo se muestran (y se cargan) en el historial.
   useEffect(() => {
+    if (vista !== 'historial') return
     let vigente = true
     listarSolicitudes({ categorias, subcategorias })
       .then((datos) => {
@@ -201,7 +244,7 @@ export default function SolicitudesPage({ vista, esAdmin = false }: Props) {
     return () => {
       vigente = false
     }
-  }, [recargar, categorias, subcategorias])
+  }, [vista, recargar, categorias, subcategorias])
 
   function actualizar<K extends keyof NuevaSolicitud>(campo: K, valor: NuevaSolicitud[K]) {
     setFormulario((actual) => ({ ...actual, [campo]: valor }))
@@ -212,7 +255,7 @@ export default function SolicitudesPage({ vista, esAdmin = false }: Props) {
     setMensaje(null)
 
     if (!formulario.detalles.trim()) {
-      setMensaje({ tipo: 'error', texto: 'Escribe los detalles del elemento.' })
+      setMensaje({ tipo: 'error', texto: 'Escribe el motivo de la solicitud.' })
       return
     }
     if (!formulario.destino.trim()) {
@@ -226,11 +269,17 @@ export default function SolicitudesPage({ vista, esAdmin = false }: Props) {
 
     setEnviando(true)
     try {
-      const registrada = await crearSolicitud(formulario)
+      const registradas = await crearSolicitud(formulario)
       setFormulario(FORMULARIO_VACIO)
+      // Todas las unidades comparten el número de la solicitud.
+      const numero = registradas[0]?.numero ?? ''
+      const codigos = registradas.map((s) => s.codigo ?? 'pendiente').join(', ')
       setMensaje({
         tipo: 'exito',
-        texto: `Tu solicitud ha sido registrada y aprobada. Códigos asignados: ${registrada.codigo ?? 'pendientes'}. Te enviamos el detalle por correo.`,
+        texto:
+          registradas.length === 1
+            ? `Tu solicitud ${numero} ha sido registrada. Código asignado: ${codigos}. Te enviamos el detalle por correo.`
+            : `Tu solicitud ${numero} ha sido registrada con ${registradas.length} unidades. Códigos asignados: ${codigos}. Te enviamos el detalle por correo.`,
       })
       setRecargar((n) => n + 1)
     } catch (err) {
@@ -307,20 +356,25 @@ export default function SolicitudesPage({ vista, esAdmin = false }: Props) {
                   </select>
                 </label>
 
-                {(SUBCATEGORIAS[formulario.categoria] ?? []).length > 0 && (
-                  <label>
-                    Subcategoría
-                    <select
-                      value={formulario.subcategoria ?? ''}
-                      onChange={(e) => actualizar('subcategoria', e.target.value || null)}
-                    >
-                      <option value="">Sin subcategoría</option>
-                      {(SUBCATEGORIAS[formulario.categoria] ?? []).map((s) => (
-                        <option key={s.valor} value={s.valor}>{s.etiqueta}</option>
-                      ))}
-                    </select>
-                  </label>
-                )}
+                {(GRUPOS_POR_CATEGORIA[formulario.categoria] ?? [])
+                  .filter((g) => g.opciones.length > 0)
+                  .map((g) => (
+                    <label key={g.id}>
+                      {g.etiqueta}
+                      <select
+                        required
+                        value={valorDeGrupo(formulario.subcategoria, g.id)}
+                        onChange={(e) =>
+                          actualizar('subcategoria', cambiarGrupo(formulario.subcategoria, g.id, e.target.value))
+                        }
+                      >
+                        <option value="" disabled>Elige una opción</option>
+                        {g.opciones.map((o) => (
+                          <option key={o.valor} value={o.valor}>{o.etiqueta}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
               </div>
 
               <div className="fila">
@@ -359,6 +413,17 @@ export default function SolicitudesPage({ vista, esAdmin = false }: Props) {
                 />
               </label>
 
+              <label>
+                Motivo
+                <textarea
+                  rows={3}
+                  placeholder="Explica por qué se solicitan estos materiales"
+                  value={formulario.detalles}
+                  onChange={(e) => actualizar('detalles', e.target.value)}
+                  maxLength={500}
+                />
+              </label>
+
               <p className="sub">
                 La ubicación geográfica se marcará en el mapa, que se habilitará más adelante.
               </p>
@@ -389,23 +454,44 @@ export default function SolicitudesPage({ vista, esAdmin = false }: Props) {
             </div>
           )}
 
-          <div className="tarjeta-lista">
-            <h3>Mis solicitudes</h3>
-            {errorLista && <p className="mensaje error" role="alert">{errorLista}</p>}
-            <TablaSolicitudes
-              solicitudes={errorLista ? [] : solicitudes}
-              mensajeVacio="Todavía no has enviado solicitudes."
-            />
-          </div>
-
           {vista === 'historial' && (
+            <div className="tarjeta-lista">
+              <h3>Mis solicitudes</h3>
+              {errorLista && <p className="mensaje error" role="alert">{errorLista}</p>}
+              <TablaSolicitudes
+                solicitudes={errorLista ? [] : solicitudes}
+                mensajeVacio="Todavía no has enviado solicitudes."
+              />
+            </div>
+          )}
+
+          {vista === 'historial' && esAdmin && (
             <div className="tarjeta-lista">
               <h3>Todas las solicitudes del sistema</h3>
               {errorDelSistema && <p className="mensaje error" role="alert">{errorDelSistema}</p>}
               {avisoEliminar && <p className="mensaje aviso" role="status">{avisoEliminar}</p>}
+              <label>
+                Buscar por código serial
+                <input
+                  type="search"
+                  value={busquedaCodigo}
+                  onChange={(e) => setBusquedaCodigo(e.target.value)}
+                  placeholder="Por ejemplo, EEPG2062"
+                />
+              </label>
               <TablaSolicitudes
-                solicitudes={errorDelSistema ? [] : delSistema}
-                mensajeVacio="Todavía no hay solicitudes registradas en el sistema."
+                solicitudes={
+                  errorDelSistema
+                    ? []
+                    : (delSistema ?? []).filter((s) =>
+                        (s.codigo ?? '').toLowerCase().includes(busquedaCodigo.trim().toLowerCase()),
+                      )
+                }
+                mensajeVacio={
+                  busquedaCodigo.trim() === ''
+                    ? 'Todavía no hay solicitudes registradas en el sistema.'
+                    : 'Ningún código coincide con la búsqueda.'
+                }
                 accion={esAdmin ? accionEliminar : undefined}
               />
             </div>

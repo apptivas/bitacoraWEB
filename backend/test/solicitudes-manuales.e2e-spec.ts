@@ -1,14 +1,13 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { getDataSourceToken, TypeOrmModule } from '@nestjs/typeorm';
 import request from 'supertest';
 import { App } from 'supertest/types';
+import { DataSource } from 'typeorm';
 import { ArregloEntity } from '../src/arreglos/arreglo.entity';
 import { AuthModule } from '../src/auth/auth.module';
 import { ContadorCodigoEntity } from '../src/codigos/contador-codigo.entity';
-import { DataSource } from 'typeorm';
-import { ElementoEntity } from '../src/elementos/elemento.entity';
-import { ElementosModule } from '../src/elementos/elementos.module';
+import { CodigoLiberadoEntity } from '../src/codigos/codigo-liberado.entity';
 import { ManualesModule } from '../src/manuales/manuales.module';
 import { MailService } from '../src/mail/mail.service';
 import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
@@ -29,6 +28,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
   let app: INestApplication<App>;
   let tokenA: string;
   let tokenB: string;
+  let tokenAdmin: string;
   const correos: CorreoEnviado[] = [];
 
   const solicitudValida = {
@@ -37,24 +37,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     cantidad: 10,
     destino: 'Barrio Albatros',
     categoria: 'poste',
-    subcategoria: 'hormigon',
-  };
-
-  // Ingresa unidades en la bodega, como lo hace la pantalla "Ingresar elementos".
-  const sembrarBodega = async (
-    token: string,
-    categoria: string,
-    subcategoria: string | null,
-    detalles: string,
-    cantidad: number,
-  ) => {
-    for (let i = 0; i < cantidad; i++) {
-      await request(app.getHttpServer())
-        .post('/elementos/ingresar')
-        .set('Authorization', `Bearer ${token}`)
-        .send({ categoria, subcategoria, detalles, ubicacion: 'Bodega central' })
-        .expect(201);
-    }
+    subcategoria: '12m,hormigon',
   };
 
   const registrar = async (correo: string, clave: string) => {
@@ -71,12 +54,11 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
         TypeOrmModule.forRoot({
           type: 'better-sqlite3',
           database: ':memory:',
-          entities: [ArregloEntity, UsuarioEntity, ElementoEntity, SolicitudEntity, ContadorCodigoEntity],
+          entities: [ArregloEntity, UsuarioEntity, SolicitudEntity, ContadorCodigoEntity, CodigoLiberadoEntity],
           synchronize: true,
         }),
         UsuariosModule,
         AuthModule,
-        ElementosModule,
         SolicitudesModule,
         ManualesModule,
       ],
@@ -99,9 +81,17 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     tokenA = await registrar('tecnico.a@elecgalapagos.com.ec', 'clave-segura-1');
     tokenB = await registrar('tecnico.b@elecgalapagos.com.ec', 'clave-segura-2');
 
-    // La bodega debe tener los elementos antes de solicitarlos.
-    await sembrarBodega(tokenA, 'poste', 'hormigon', solicitudValida.detalles, 60);
-    await sembrarBodega(tokenA, 'transformador', 'trifasico', solicitudValida.detalles, 10);
+    // Un administrador se crea en la base de datos, como en la pantalla real.
+    await registrar('admin@elecgalapagos.com.ec', 'clave-segura-3');
+    await moduleRef
+      .get<DataSource>(getDataSourceToken())
+      .getRepository(UsuarioEntity)
+      .update({ correo: 'admin@elecgalapagos.com.ec' }, { rol: 'admin' });
+    const login = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ correo: 'admin@elecgalapagos.com.ec', clave: 'clave-segura-3' })
+      .expect(200);
+    tokenAdmin = login.body.token as string;
   });
 
   afterAll(async () => {
@@ -114,39 +104,41 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
       .set('Authorization', `Bearer ${token}`)
       .send(cuerpo);
 
-  it('no acepta una solicitud si la bodega no tiene suficientes unidades, y no consume códigos', async () => {
-    // Gabinetes no tiene unidades en bodega en esta prueba.
+  it('acepta la solicitud aunque la bodega no tenga unidades, sin revisar existencias', async () => {
+    // Gabinetes no tiene unidades en bodega en esta prueba; la solicitud igual se registra.
     const res = await crear(tokenA, {
       ...solicitudValida,
       categoria: 'gabinete',
       subcategoria: null,
       cantidad: 1,
-    }).expect(409);
-    expect(res.body.message).toContain('No hay suficientes');
-    expect(res.body.message).toContain('hay 0 disponibles');
+    }).expect(201);
+    expect(res.body[0].codigo).toBe('EEPG0001');
 
-    const exceso = await crear(tokenA, { ...solicitudValida, cantidad: 999 }).expect(409);
-    expect(exceso.body.message).toContain('No hay suficientes');
+    const exceso = await crear(tokenA, {
+      ...solicitudValida,
+      categoria: 'gabinete',
+      subcategoria: null,
+      cantidad: 999,
+    }).expect(201);
+    expect(exceso.body).toHaveLength(999);
   });
 
-  it('genera un código por unidad, crea los elementos como usados y envía los códigos al solicitante', async () => {
+  it('todas las unidades comparten un mismo número de solicitud, con un código propio cada una', async () => {
     const res = await crear(tokenA, { ...solicitudValida, cantidad: 10 }).expect(201);
 
-    const codigos = res.body.codigo.split(', ');
+    expect(res.body).toHaveLength(10);
+    expect(res.body.every((s: { numero: string; cantidad: number }) => /^SOL-\d{4}$/.test(s.numero) && s.cantidad === 1)).toBe(true);
+    const numeros = new Set(res.body.map((s: { numero: string }) => s.numero));
+    expect(numeros.size).toBe(1);
+    const codigos = res.body.map((s: { codigo: string }) => s.codigo);
     expect(codigos).toHaveLength(10);
     expect(codigos[0]).toBe('143533');
     expect(codigos[9]).toBe('143542');
 
-    const correo = correos.find((c) => c.destinatario === 'tecnico.a@elecgalapagos.com.ec' && c.asunto.includes('aprobada'));
-    expect(correo?.mensaje).toContain('registrada y aprobada');
+    const correo = correos.find((c) => c.destinatario === 'tecnico.a@elecgalapagos.com.ec' && c.asunto.includes('registrada') && c.mensaje.includes('143533'));
+    expect(correo?.mensaje).toContain('Tu solicitud ha sido registrada.');
     expect(correo?.mensaje).toContain('143533');
     expect(correo?.mensaje).toContain('7,5 metros');
-
-    const usados = await app
-      .get(DataSource)
-      .getRepository(ElementoEntity)
-      .count({ where: { estado: 'usado', solicitudId: res.body.id } });
-    expect(usados).toBe(10);
   });
 
   it('continúa la secuencia de cada categoría y rechaza las categorías sin código', async () => {
@@ -156,16 +148,18 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
       subcategoria: 'trifasico',
       cantidad: 2,
     }).expect(201);
-    expect(trafo.body.codigo).toBe('EEPG2062, EEPG2063');
+    expect(trafo.body.map((s: { codigo: string }) => s.codigo)).toEqual(['EEPG2062', 'EEPG2063']);
 
     await crear(tokenA, { ...solicitudValida, categoria: 'otro', subcategoria: null }).expect(400);
   });
 
   it('crea una solicitud y avisa al administrador', async () => {
-    const res = await crear(tokenA).expect(201);
+    const res = await crear(tokenA, { ...solicitudValida, cantidad: 1 }).expect(201);
 
-    expect(res.body).toMatchObject({
+    expect(res.body).toHaveLength(1);
+    expect(res.body[0]).toMatchObject({
       ...solicitudValida,
+      cantidad: 1,
       solicitante: 'tecnico.a@elecgalapagos.com.ec',
     });
     expect(correos).toContainEqual(
@@ -205,12 +199,16 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     expect(listaB.body).toEqual([]);
   });
 
-  it('el historial del sistema muestra las solicitudes de todos, a cualquier usuario con sesión', async () => {
-    const res = await request(app.getHttpServer())
+  it('el historial del sistema es solo para administradores', async () => {
+    await request(app.getHttpServer())
       .get('/solicitudes/todas')
       .set('Authorization', `Bearer ${tokenB}`)
-      .expect(200);
+      .expect(403);
 
+    const res = await request(app.getHttpServer())
+      .get('/solicitudes/todas')
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .expect(200);
     expect(res.body.length).toBeGreaterThanOrEqual(1);
     expect(res.body.some((s: { solicitante: string }) => s.solicitante === 'tecnico.a@elecgalapagos.com.ec')).toBe(true);
     await request(app.getHttpServer()).get('/solicitudes/todas').expect(401);
@@ -223,26 +221,43 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     await crear(tokenA, { ...solicitudValida, subcategoria: 'monofasico' }).expect(400);
   });
 
+  it('exige altura y material para postes, y fases para transformadores y tapa para pozos', async () => {
+    const sinAltura = await crear(tokenA, { ...solicitudValida, subcategoria: 'hormigon' }).expect(400);
+    expect(sinAltura.body.message).toContain('Altura');
+    await crear(tokenA, { ...solicitudValida, subcategoria: '12m' }).expect(400);
+    await crear(tokenA, { ...solicitudValida, subcategoria: undefined }).expect(400);
+    await crear(tokenA, { ...solicitudValida, subcategoria: '12m,9m,hormigon' }).expect(400);
+    await crear(tokenA, { ...solicitudValida, subcategoria: '12m,madera,hormigon' }).expect(400);
+    await crear(tokenA, { ...solicitudValida, categoria: 'transformador', subcategoria: undefined }).expect(400);
+    await crear(tokenA, { ...solicitudValida, categoria: 'pozo', subcategoria: undefined }).expect(400);
+    await crear(tokenA, { ...solicitudValida, categoria: 'pozo', subcategoria: 'tapa_metal', cantidad: 1 }).expect(201);
+  });
+
+  it('acepta el poste con altura y material en el orden que llegue', async () => {
+    const res = await crear(tokenA, { ...solicitudValida, subcategoria: 'madera,12m', cantidad: 1 }).expect(201);
+    expect(res.body[0].subcategoria).toBe('12m,madera');
+  });
+
   it('filtra el historial por categoría y subcategoría, con la misma regla que el inventario', async () => {
     await crear(tokenA, { ...solicitudValida, categoria: 'transformador', subcategoria: 'trifasico', cantidad: 1 }).expect(201);
 
     const solo = await request(app.getHttpServer())
       .get('/solicitudes/todas?categoria=transformador')
-      .set('Authorization', `Bearer ${tokenB}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
       .expect(200);
     expect(solo.body.every((s: { categoria: string }) => s.categoria === 'transformador')).toBe(true);
     expect(solo.body.length).toBeGreaterThanOrEqual(1);
 
     const union = await request(app.getHttpServer())
       .get('/solicitudes/todas?categoria=transformador&subcategoria=hormigon')
-      .set('Authorization', `Bearer ${tokenB}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
       .expect(200);
     expect(union.body.every((s: { categoria: string; subcategoria: string | null }) =>
       s.categoria === 'transformador' || s.subcategoria === 'hormigon')).toBe(true);
 
     await request(app.getHttpServer())
       .get('/solicitudes/todas?categoria=inventada')
-      .set('Authorization', `Bearer ${tokenB}`)
+      .set('Authorization', `Bearer ${tokenAdmin}`)
       .expect(400);
 
     const propias = await request(app.getHttpServer())
@@ -267,11 +282,10 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
       .set('Authorization', `Bearer ${tokenA}`)
       .send({ motivo: 'no aplica' })
       .expect(404);
-    const historial = await request(app.getHttpServer())
+    await request(app.getHttpServer())
       .get('/solicitudes/todas')
       .set('Authorization', `Bearer ${tokenA}`)
-      .expect(200);
-    expect(historial.body.every((s: { puedeEliminar: boolean }) => s.puedeEliminar === false)).toBe(true);
+      .expect(403);
   });
 
   it('descarga el manual de etiquetado en PDF solo con sesión', async () => {

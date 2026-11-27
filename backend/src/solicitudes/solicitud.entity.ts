@@ -10,6 +10,10 @@ export class SolicitudEntity {
   @PrimaryGeneratedColumn()
   id!: number;
 
+  // Número visible de la solicitud, por ejemplo "SOL-0001". Se asigna al registrarla.
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  numero!: string | null;
+
   @Column({ type: 'varchar', length: 255 })
   solicitante!: string;
 
@@ -31,7 +35,7 @@ export class SolicitudEntity {
   @Column({ type: 'varchar', length: 40, nullable: true })
   codigo!: string | null;
 
-  // Detalles del elemento que se solicita (descripción libre).
+  // Motivo por el que se solicitan los materiales (texto libre). Se guarda en esta columna por compatibilidad con los datos existentes.
   @Column({ type: 'text', default: '' })
   detalles!: string;
 

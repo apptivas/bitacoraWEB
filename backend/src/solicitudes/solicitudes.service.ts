@@ -3,14 +3,21 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { CodigosService } from '../codigos/codigos.service';
 import { correoCodigosAsignados } from '../mail/plantillas-codigos';
+import { correoAnulacion } from '../mail/plantillas-anulacion';
 import { IslaSolicitud, SolicitudEntity } from './solicitud.entity';
 import { MailService } from '../mail/mail.service';
-import { aplicarFiltroCategorias } from '../comun/filtro-categorias';
+import { aplicarFiltroCategorias, filtrarPorSubcategoria } from '../comun/filtro-categorias';
+import { ETIQUETA_CATEGORIA, etiquetaSubcategoria } from '../catalogo/catalogo';
 
 // Destinatario de las notificaciones de nuevas solicitudes.
 export const CORREO_ADMINISTRADOR = 'bitacorasistema572@gmail.com';
 
 export type SolicitudConPermiso = SolicitudEntity & { puedeEliminar: boolean };
+
+// Número visible de una solicitud, por ejemplo "SOL-0001".
+export function formatearNumeroSolicitud(id: number): string {
+  return `SOL-${String(id).padStart(4, '0')}`;
+}
 
 export interface DatosSolicitud {
   detalles: string;
@@ -32,46 +39,64 @@ export class SolicitudesService {
     private readonly codigos: CodigosService,
   ) {}
 
-  async crear(solicitante: string, datos: DatosSolicitud): Promise<SolicitudEntity> {
-    // Registrar la solicitud, generar sus códigos y crear los elementos usados va en una sola transacción.
-    const { solicitud, codigos } = await this.dataSource.transaction(async (manager) => {
-      const guardada = await manager
-        .getRepository(SolicitudEntity)
-        .save(manager.getRepository(SolicitudEntity).create({ ...datos, solicitante }));
-      const generados = await this.codigos.asignarParaSolicitud(manager, guardada);
-      return { solicitud: guardada, codigos: generados };
+  // Cada unidad pedida es una fila propia (cantidad 1) con su código, pero todas comparten
+  // el mismo número de solicitud, el de la primera unidad. Se crean en una sola transacción.
+  async crear(solicitante: string, datos: DatosSolicitud): Promise<SolicitudEntity[]> {
+    const solicitudes = await this.dataSource.transaction(async (manager) => {
+      const repositorioTx = manager.getRepository(SolicitudEntity);
+      const creadas: SolicitudEntity[] = [];
+      let numero: string | null = null;
+      for (let i = 0; i < datos.cantidad; i++) {
+        const guardada = await repositorioTx.save(
+          repositorioTx.create({ ...datos, cantidad: 1, solicitante, numero }),
+        );
+        if (numero === null) {
+          numero = formatearNumeroSolicitud(guardada.id);
+          guardada.numero = numero;
+          await repositorioTx.save(guardada);
+        }
+        await this.codigos.asignarParaSolicitud(manager, guardada);
+        creadas.push(guardada);
+      }
+      return creadas;
     });
 
-    // Correo al solicitante con sus códigos y las especificaciones de su elemento.
-    if (codigos.length > 0) {
+    const primera = solicitudes[0];
+    const unidades = solicitudes
+      .filter((s) => s.codigo)
+      .map((s) => ({ numero: s.numero ?? formatearNumeroSolicitud(s.id), codigo: s.codigo as string }));
+
+    // Un solo correo al solicitante con todos sus números y códigos, y las especificaciones de su elemento.
+    if (unidades.length > 0) {
       const plantilla = correoCodigosAsignados({
-        categoria: solicitud.categoria,
-        subcategoria: solicitud.subcategoria,
-        detalles: solicitud.detalles,
-        codigos,
+        categoria: primera.categoria,
+        subcategoria: primera.subcategoria,
+        detalles: primera.detalles,
+        unidades,
       });
       try {
-        await this.mailService.enviarCorreo(solicitud.solicitante, plantilla.asunto, plantilla.mensaje);
+        await this.mailService.enviarCorreo(primera.solicitante, plantilla.asunto, plantilla.mensaje);
       } catch (error) {
         console.error('No se pudo enviar el correo con los códigos:', error);
       }
     }
 
-    // Si el correo falla, la solicitud ya quedó guardada: solo se registra el error.
+    // Si el correo falla, las solicitudes ya quedaron guardadas: solo se registra el error.
+    const numero = primera.numero ?? formatearNumeroSolicitud(primera.id);
     try {
       await this.mailService.enviarCorreo(
         CORREO_ADMINISTRADOR,
         'Nueva solicitud de materiales - Bitácora',
         `Se ha registrado una nueva solicitud de materiales.
 
-Solicitante: ${solicitud.solicitante}
-Categoría: ${solicitud.categoria}${solicitud.subcategoria ? ` · ${solicitud.subcategoria}` : ''}
-Detalles: ${solicitud.detalles}
-Cantidad: ${solicitud.cantidad}
-Destino: ${solicitud.destino}
-Ubicación: ${solicitud.ubicacion ?? 'por marcar en el mapa'}
+Solicitante: ${primera.solicitante}
+Categoría: ${ETIQUETA_CATEGORIA[primera.categoria] ?? primera.categoria}${primera.subcategoria ? ` · ${etiquetaSubcategoria(primera.subcategoria)}` : ''}
+Motivo: ${primera.detalles}
+Cantidad: ${solicitudes.length}
+Destino: ${primera.destino}
+Ubicación: ${primera.ubicacion ?? 'por marcar en el mapa'}
 
-ID de solicitud: ${solicitud.id}
+Número de solicitud: ${numero}
 
 Ingresa a Bitácora para revisar esta solicitud.`,
       );
@@ -79,7 +104,7 @@ Ingresa a Bitácora para revisar esta solicitud.`,
       console.error('No se pudo notificar al administrador:', error);
     }
 
-    return solicitud;
+    return solicitudes;
   }
 
   // Elimina una solicitud solo si es la más reciente de su categoría.
@@ -99,23 +124,46 @@ Ingresa a Bitácora para revisar esta solicitud.`,
       )
     }
 
-    await this.repositorio.delete({ id })
+    // Borrar la solicitud y devolver sus números al contador va en una sola transacción.
+    await this.dataSource.transaction(async (manager) => {
+      await manager.getRepository(SolicitudEntity).delete({ id });
+      await this.codigos.liberar(manager, solicitud.categoria, solicitud.codigo);
+      // Si no quedan solicitudes, el número de la siguiente vuelve a empezar en 1.
+      const quedan = await manager.getRepository(SolicitudEntity).count();
+      if (quedan === 0) {
+        await manager.query("DELETE FROM sqlite_sequence WHERE name = 'solicitudes'");
+      }
+    });
+
+    // Aviso al solicitante: sus códigos quedan anulados. Si el envío falla, la anulación ya se hizo.
+    if (solicitud.codigo) {
+      const codigos = solicitud.codigo.split(',').map((c) => c.trim()).filter((c) => c !== '');
+      const plantilla = correoAnulacion({
+        numero: solicitud.numero ?? formatearNumeroSolicitud(solicitud.id),
+        codigos,
+      });
+      try {
+        await this.mailService.enviarCorreo(solicitud.solicitante, plantilla.asunto, plantilla.mensaje);
+      } catch (error) {
+        console.error('No se pudo enviar el correo de anulación:', error);
+      }
+    }
     return { id }
   }
 
-  // Historial compartido: todas las solicitudes del sistema, para cualquier usuario con sesión.
-  // puedeEliminar solo es true para administradores y solo en la más reciente de cada tipo.
+  // Historial del sistema: todas las solicitudes. El controlador exige administrador.
+  // puedeEliminar es true solo en la más reciente de cada tipo.
   // La regla se calcula sobre toda la tabla, no sobre la lista filtrada.
   async listarTodas(
     categorias: string[] = [],
     subcategorias: string[] = [],
-    esAdmin = false,
   ): Promise<SolicitudConPermiso[]> {
     const consulta = this.repositorio.createQueryBuilder('s');
-    const filtradas = await aplicarFiltroCategorias(consulta, 's', categorias, subcategorias)
+    const todas = await aplicarFiltroCategorias(consulta, 's', categorias)
       .orderBy('s.creadoEn', 'DESC')
       .addOrderBy('s.id', 'DESC')
       .getMany();
+    const filtradas = filtrarPorSubcategoria(todas, subcategorias);
 
     const ultimas = await this.repositorio
       .createQueryBuilder('s')
@@ -127,12 +175,12 @@ Ingresa a Bitácora para revisar esta solicitud.`,
 
     return filtradas.map((s) =>
       Object.assign(s, {
-        puedeEliminar: esAdmin && ultimaPorTipo.get(s.categoria) === s.id,
+        puedeEliminar: ultimaPorTipo.get(s.categoria) === s.id,
       }),
     ) as SolicitudConPermiso[];
   }
 
-  listarDe(
+  async listarDe(
     solicitante: string,
     categorias: string[] = [],
     subcategorias: string[] = [],
@@ -140,9 +188,10 @@ Ingresa a Bitácora para revisar esta solicitud.`,
     const consulta = this.repositorio
       .createQueryBuilder('s')
       .where('s.solicitante = :solicitante', { solicitante });
-    return aplicarFiltroCategorias(consulta, 's', categorias, subcategorias)
+    const propias = await aplicarFiltroCategorias(consulta, 's', categorias)
       .orderBy('s.creadoEn', 'DESC')
       .addOrderBy('s.id', 'DESC')
       .getMany();
+    return filtrarPorSubcategoria(propias, subcategorias);
   }
 }

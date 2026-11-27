@@ -46,6 +46,11 @@ export class MailService {
         text: mensaje,
       });
 
+      // Registro de la respuesta del servidor SMTP: direcciones aceptadas y rechazadas.
+      console.log(
+        `Correo "${asunto}" para ${destinatario}: aceptado=${JSON.stringify(resultado.accepted)}, rechazado=${JSON.stringify(resultado.rejected)}, respuesta=${resultado.response}`,
+      );
+
       return {
         messageId: resultado.messageId,
       };

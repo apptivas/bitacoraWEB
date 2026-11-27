@@ -1,3 +1,4 @@
+import { etiquetaSubcategoria } from '../catalogo/catalogo';
 import { CorreoPlantilla } from './plantillas-correo';
 
 // Especificaciones de marcado según el Manual de etiquetado de nuevos elementos (GD.GG.851.MG.02).
@@ -34,24 +35,30 @@ export interface DatosCorreoCodigos {
   categoria: string;
   subcategoria: string | null;
   detalles: string;
-  codigos: string[];
+  // Cada unidad tiene su propio número de solicitud y su código.
+  unidades: { numero: string; codigo: string }[];
 }
 
-// Correo al solicitante con los códigos asignados y las especificaciones de su tipo de elemento.
+// Correo al solicitante con los números y códigos de cada unidad, y las especificaciones de su tipo de elemento.
 export function correoCodigosAsignados(datos: DatosCorreoCodigos): CorreoPlantilla {
-  const lista = datos.codigos.map((c, i) => `  ${String(i + 1).padStart(2, ' ')}. ${c}`).join('\n');
+  const numero = datos.unidades[0]?.numero ?? '';
+  const lista = datos.unidades
+    .map((u, i) => `  ${String(i + 1).padStart(2, ' ')}. ${u.codigo}`)
+    .join('\n');
   const nombre = NOMBRES[datos.categoria] ?? datos.categoria;
   const especificaciones = ESPECIFICACIONES[datos.categoria] ?? '';
 
   return {
-    asunto: 'Solicitud registrada y aprobada: códigos de identificación asignados',
-    mensaje: `Tu solicitud ha sido registrada y aprobada.
+    asunto: 'Solicitud registrada: códigos de identificación asignados',
+    mensaje: `Tu solicitud ha sido registrada.
+
+Número de solicitud: ${numero}
 
 A continuación se te asignan los códigos de identificación de los materiales solicitados:
 
-Elemento: ${nombre}${datos.subcategoria ? ` (${datos.subcategoria})` : ''}
+Elemento: ${nombre}${datos.subcategoria ? ` (${etiquetaSubcategoria(datos.subcategoria)})` : ''}
 Detalles: ${datos.detalles}
-Cantidad: ${datos.codigos.length}
+Cantidad: ${datos.unidades.length}
 
 Códigos asignados:
 ${lista}

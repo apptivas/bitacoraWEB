@@ -1,5 +1,5 @@
 import { obtenerToken } from './auth'
-import type { Categoria } from './elementos'
+import type { Categoria } from './catalogo'
 
 export interface FiltroCategoriasSolicitudes {
   categorias: Categoria[]
@@ -22,7 +22,7 @@ export interface NuevaSolicitud {
   // Categoría y subcategoría del elemento (mismo catálogo que el inventario).
   categoria: Categoria
   subcategoria: string | null
-  // Detalles del elemento que se solicita.
+  // Motivo por el que se solicitan los materiales.
   detalles: string
   isla: Isla
   cantidad: number
@@ -32,6 +32,8 @@ export interface NuevaSolicitud {
 
 export interface Solicitud extends NuevaSolicitud {
   id: number
+  // Número visible de la solicitud, por ejemplo "SOL-0001". Puede faltar en solicitudes anteriores.
+  numero: string | null
   // Coordenadas marcadas en el mapa; null mientras no se marquen.
   ubicacion: string | null
   // Código asignado por el departamento de Geomática; null mientras no se asigne.
@@ -53,14 +55,15 @@ async function leerError(respuesta: Response, mensajePorDefecto: string): Promis
   throw new Error(mensaje ?? mensajePorDefecto)
 }
 
-export async function crearSolicitud(datos: NuevaSolicitud): Promise<Solicitud> {
+// Una solicitud por unidad: la respuesta es la lista de solicitudes creadas.
+export async function crearSolicitud(datos: NuevaSolicitud): Promise<Solicitud[]> {
   const respuesta = await fetch('/solicitudes', {
     method: 'POST',
     headers: cabeceras({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(datos),
   })
   if (!respuesta.ok) return leerError(respuesta, 'No se pudo enviar la solicitud.')
-  return (await respuesta.json()) as Solicitud
+  return (await respuesta.json()) as Solicitud[]
 }
 
 export async function listarSolicitudes(filtros?: FiltroCategoriasSolicitudes): Promise<Solicitud[]> {

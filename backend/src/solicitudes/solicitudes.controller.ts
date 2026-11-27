@@ -15,7 +15,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { PeticionAutenticada } from '../auth/tipos';
 import { CATEGORIAS_CON_CODIGO, CategoriaConCodigo } from '../codigos/codigos.service';
 import { listaDeQuery, validarFiltroCategorias } from '../comun/filtro-categorias';
-import { CATEGORIAS_ELEMENTO, SUBCATEGORIAS_ELEMENTO } from '../elementos/elemento.entity';
+import { validarSubcategoria } from '../catalogo/catalogo';
 import { ISLAS_SOLICITUD, IslaSolicitud } from './solicitud.entity';
 import { DatosSolicitud, SolicitudesService } from './solicitudes.service';
 
@@ -45,22 +45,12 @@ function validarSolicitud(body: unknown): DatosSolicitud {
       `Solo se generan códigos para: ${CATEGORIAS_CON_CODIGO.join(', ')}.`,
     );
   }
-  const subcategoria = datos.subcategoria === undefined || datos.subcategoria === '' ? null : datos.subcategoria;
-  if (subcategoria !== null) {
-    const permitidas = SUBCATEGORIAS_ELEMENTO[categoria as string] ?? [];
-    if (!permitidas.includes(subcategoria as string)) {
-      throw new BadRequestException(
-        permitidas.length > 0
-          ? `La subcategoría de ${categoria} debe ser una de: ${permitidas.join(', ')}.`
-          : `${categoria} no tiene subcategorías.`,
-      );
-    }
-  }
+  const subcategoria = validarSubcategoria(categoria, datos.subcategoria);
 
   return {
     categoria: categoria as string,
     subcategoria: subcategoria as string | null,
-    detalles: textoRequerido(datos.detalles, 'Los detalles del elemento'),
+    detalles: textoRequerido(datos.detalles, 'El motivo de la solicitud'),
     isla: datos.isla as IslaSolicitud,
     cantidad: cantidad as number,
     destino: textoRequerido(datos.destino, 'El destino (dirección)'),
@@ -92,18 +82,19 @@ export class SolicitudesController {
     return this.solicitudes.listarDe(req.usuario!.sub, categorias, subcategorias);
   }
 
-  // Historial del sistema: todas las solicitudes, para cualquier usuario con sesión.
-  // Cada una indica si puede eliminarse (solo administradores, solo la más reciente de su tipo).
+  // Historial del sistema: todas las solicitudes. Solo para administradores.
+  // Cada una indica si puede eliminarse (solo la más reciente de su tipo).
   @Get('todas')
   listarDelSistema(
     @Req() req: PeticionAutenticada,
     @Query('categoria') categoria?: string | string[],
     @Query('subcategoria') subcategoria?: string | string[],
   ) {
+    exigirAdministrador(req);
     const categorias = listaDeQuery(categoria);
     const subcategorias = listaDeQuery(subcategoria);
     validarFiltroCategorias(categorias, subcategorias);
-    return this.solicitudes.listarTodas(categorias, subcategorias, req.usuario?.rol === 'admin');
+    return this.solicitudes.listarTodas(categorias, subcategorias);
   }
 
   // Solo la solicitud más reciente de cada tipo de material puede eliminarse.

@@ -1,7 +1,7 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
-import { ElementoEntity } from '../elementos/elemento.entity';
 import { SolicitudEntity } from '../solicitudes/solicitud.entity';
+import { CodigoLiberadoEntity } from './codigo-liberado.entity';
 import { ContadorCodigoEntity } from './contador-codigo.entity';
 
 // Categorías que reciben código de identificación, según el manual de etiquetado.
@@ -32,67 +32,70 @@ const LIMITE: Readonly<Record<CategoriaConCodigo, number>> = {
 
 @Injectable()
 export class CodigosService {
-  // Reserva `cantidad` números consecutivos de la categoría y devuelve sus códigos.
-  // Se ejecuta dentro de la transacción del llamador, así el contador no queda a medias.
+  // Reserva `cantidad` números de la categoría. Primero usa los números liberados por solicitudes
+  // eliminadas (de menor a mayor); si no alcanzan, continúa con el contador.
+  // Se ejecuta dentro de la transacción del llamador.
   async generar(
     manager: EntityManager,
     categoria: CategoriaConCodigo,
     cantidad: number,
   ): Promise<string[]> {
-    const contadores = manager.getRepository(ContadorCodigoEntity);
-    let contador = await contadores.findOneBy({ categoria });
-    if (!contador) {
-      contador = contadores.create({ categoria, siguiente: INICIO_SECUENCIA[categoria] });
+    const liberados = manager.getRepository(CodigoLiberadoEntity);
+    const reutilizables = await liberados.find({
+      where: { categoria },
+      order: { numero: 'ASC' },
+      take: cantidad,
+    });
+    const numeros: number[] = reutilizables.map((r) => r.numero);
+    if (reutilizables.length > 0) {
+      await liberados.remove(reutilizables);
     }
 
-    const inicio = contador.siguiente;
-    const fin = inicio + cantidad;
-    if (fin - 1 > LIMITE[categoria]) {
-      throw new ConflictException(`No quedan códigos disponibles para ${categoria}.`);
+    const faltan = cantidad - numeros.length;
+    if (faltan > 0) {
+      const contadores = manager.getRepository(ContadorCodigoEntity);
+      let contador = await contadores.findOneBy({ categoria });
+      if (!contador) {
+        contador = contadores.create({ categoria, siguiente: INICIO_SECUENCIA[categoria] });
+      }
+
+      const inicio = contador.siguiente;
+      const fin = inicio + faltan;
+      if (fin - 1 > LIMITE[categoria]) {
+        throw new ConflictException(`No quedan códigos disponibles para ${categoria}.`);
+      }
+
+      contador.siguiente = fin;
+      await contadores.save(contador);
+      for (let n = inicio; n < fin; n++) numeros.push(n);
     }
 
-    contador.siguiente = fin;
-    await contadores.save(contador);
-
-    const codigos: string[] = [];
-    for (let n = inicio; n < fin; n++) codigos.push(formatearCodigo(categoria, n));
-    return codigos;
+    return numeros.map((n) => formatearCodigo(categoria, n));
   }
 
-  // Genera los códigos de una solicitud, crea un elemento usado por cada unidad y deja los
-  // códigos guardados en la solicitud. Devuelve [] si la categoría no lleva código.
+  // Libera los códigos de una solicitud eliminada: sus números vuelven a estar disponibles
+  // y quedan registrados para la próxima asignación de esa categoría.
+  async liberar(manager: EntityManager, categoria: string, codigos: string | null): Promise<void> {
+    if (!CATEGORIAS_CON_CODIGO.includes(categoria as CategoriaConCodigo) || !codigos) return;
+    const numeros = codigos
+      .split(',')
+      .map((c) => parseInt(c.replace(/\D/g, ''), 10))
+      .filter((n) => !Number.isNaN(n));
+    if (numeros.length === 0) return;
+
+    const liberados = manager.getRepository(CodigoLiberadoEntity);
+    await liberados.save(numeros.map((numero) => liberados.create({ categoria, numero })));
+  }
+
+  // Genera los códigos de una solicitud y los guarda en ella. No revisa existencias ni descuenta
+  // de la bodega. Devuelve [] si la categoría no lleva código.
   async asignarParaSolicitud(manager: EntityManager, solicitud: SolicitudEntity): Promise<string[]> {
     if (!CATEGORIAS_CON_CODIGO.includes(solicitud.categoria as CategoriaConCodigo)) {
       return [];
     }
     const categoria = solicitud.categoria as CategoriaConCodigo;
 
-    // 1. Comprobar que la bodega tenga las unidades solicitadas, antes de consumir ningún número.
-    const elementos = manager.getRepository(ElementoEntity);
-    const candidatos = await elementos.find({
-      where: { estado: 'disponible', categoria: solicitud.categoria as ElementoEntity['categoria'] },
-      order: { id: 'ASC' },
-    });
-    // Los elementos se comparan solo por categoría.
-    const disponibles = candidatos;
-    if (disponibles.length < solicitud.cantidad) {
-      throw new ConflictException(
-        `No hay suficientes elementos de ${solicitud.categoria} en bodega: hay ${disponibles.length} disponibles y solicitas ${solicitud.cantidad}.`,
-      );
-    }
-
-    // 2. Asignar un código a cada unidad tomada de la bodega y marcarla como usada.
-    const tomados = disponibles.slice(0, solicitud.cantidad);
     const codigos = await this.generar(manager, categoria, solicitud.cantidad);
-    for (let i = 0; i < tomados.length; i++) {
-      const elemento = tomados[i];
-      elemento.codigo = codigos[i];
-      elemento.estado = 'usado';
-      elemento.solicitudId = solicitud.id;
-      elemento.ubicacion = solicitud.ubicacion ?? '';
-      await elementos.save(elemento);
-    }
-
     solicitud.codigo = codigos.join(', ');
     await manager.getRepository(SolicitudEntity).save(solicitud);
     return codigos;
