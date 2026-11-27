@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import {
   CATEGORIAS,
   ETIQUETAS_CATEGORIA,
-  SUBCATEGORIAS,
+  GRUPOS_POR_CATEGORIA,
+  categoriaDeSubcategoria,
   etiquetaSubcategoria,
   type Categoria,
-} from '../api/elementos'
+} from '../api/catalogo'
 import './filtro-categorias.css'
 
 interface Props {
@@ -46,11 +47,6 @@ export default function FiltroCategorias({ categorias, subcategorias, onCambiar 
     onCambiar(categorias, nuevas)
   }
 
-  // Nombre de la categoría a la que pertenece una subcategoría, para mostrarla en la etiqueta.
-  function categoriaDeSubcategoria(valor: string): Categoria | undefined {
-    return CATEGORIAS.find((c) => SUBCATEGORIAS[c]?.some((s) => s.valor === valor))
-  }
-
   return (
     <div className="filtro-categorias" ref={contenedor}>
       <span className="filtro-etiqueta">Categorías</span>
@@ -68,7 +64,7 @@ export default function FiltroCategorias({ categorias, subcategorias, onCambiar 
       {abierto && (
         <div className="filtro-panel" role="group" aria-label="Categorías">
           {CATEGORIAS.map((c) => {
-            const subs = SUBCATEGORIAS[c] ?? []
+            const grupos = (GRUPOS_POR_CATEGORIA[c] ?? []).filter((g) => g.opciones.length > 0)
             return (
               <div key={c} className="filtro-grupo">
                 <label className="filtro-opcion">
@@ -79,15 +75,20 @@ export default function FiltroCategorias({ categorias, subcategorias, onCambiar 
                   />
                   {ETIQUETAS_CATEGORIA[c]}
                 </label>
-                {subs.map((s) => (
-                  <label key={s.valor} className="filtro-opcion subopcion">
-                    <input
-                      type="checkbox"
-                      checked={subcategorias.includes(s.valor)}
-                      onChange={() => alternarSubcategoria(s.valor)}
-                    />
-                    {s.etiqueta}
-                  </label>
+                {grupos.map((g) => (
+                  <div key={g.id} className="filtro-subgrupo">
+                    <span className="filtro-subgrupo-titulo">{g.etiqueta}</span>
+                    {g.opciones.map((s) => (
+                      <label key={s.valor} className="filtro-opcion subopcion">
+                        <input
+                          type="checkbox"
+                          checked={subcategorias.includes(s.valor)}
+                          onChange={() => alternarSubcategoria(s.valor)}
+                        />
+                        {s.etiqueta}
+                      </label>
+                    ))}
+                  </div>
                 ))}
               </div>
             )

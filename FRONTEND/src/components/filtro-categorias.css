@@ -131,3 +131,18 @@
 .chip button:hover {
   background: rgba(0, 0, 0, 0.16);
 }
+
+.filtro-subgrupo {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+}
+
+.filtro-subgrupo-titulo {
+  padding: 6px 8px 2px 28px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+}

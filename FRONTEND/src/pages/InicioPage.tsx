@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import type { Usuario } from '../api/auth'
 import MenuPrincipal, { type GrupoMenu } from '../components/MenuPrincipal'
-import ConsultasPage from './ConsultasPage'
-import IngresarElementosPage from './IngresarElementosPage'
+import CatalogoPage, { type TipoMaterial } from './CatalogoPage'
 import SolicitudesPage from './SolicitudesPage'
 import UsuariosAdminPage from './UsuariosAdminPage'
 
@@ -11,17 +10,19 @@ interface Props {
   onCerrarSesion: () => void
 }
 
-type Vista = 'inventario' | 'historial' | 'solicitar' | 'ingresar' | 'cuentas'
+type Vista = 'catalogo' | 'historial' | 'solicitar' | 'cuentas'
 
 export default function InicioPage({ usuario, onCerrarSesion }: Props) {
-  const [vista, setVista] = useState<Vista>('inventario')
+  const [vista, setVista] = useState<Vista>('catalogo')
+  // Tipo elegido en el catálogo, para abrir Solicitar ya rellenado.
+  const [tipoElegido, setTipoElegido] = useState<TipoMaterial | null>(null)
   const esAdmin = usuario.rol === 'admin'
 
   const grupos: GrupoMenu[] = [
     {
       titulo: 'CONSULTAS',
       opciones: [
-        { id: 'inventario', etiqueta: 'Inventario de bodega' },
+        { id: 'catalogo', etiqueta: 'Catálogo' },
         { id: 'historial', etiqueta: 'Historial de solicitudes' },
       ],
     },
@@ -29,7 +30,6 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
       titulo: 'SOLICITUDES',
       opciones: [
         { id: 'solicitar', etiqueta: 'Solicitar elementos' },
-        { id: 'ingresar', etiqueta: 'Ingresar elementos' },
       ],
     },
   ]
@@ -54,12 +54,25 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
         </div>
       </header>
 
-      <MenuPrincipal grupos={grupos} vistaActiva={vista} onElegir={(id) => setVista(id as Vista)} />
+      <MenuPrincipal
+        grupos={grupos}
+        vistaActiva={vista}
+        onElegir={(id) => {
+          setTipoElegido(null)
+          setVista(id as Vista)
+        }}
+      />
 
-      {vista === 'inventario' && <ConsultasPage esAdmin={esAdmin} />}
+      {vista === 'catalogo' && (
+        <CatalogoPage
+          onSolicitar={(tipo) => {
+            setTipoElegido(tipo)
+            setVista('solicitar')
+          }}
+        />
+      )}
       {vista === 'historial' && <SolicitudesPage vista="historial" esAdmin={esAdmin} />}
-      {vista === 'solicitar' && <SolicitudesPage vista="solicitar" />}
-      {vista === 'ingresar' && <IngresarElementosPage />}
+      {vista === 'solicitar' && <SolicitudesPage vista="solicitar" inicial={tipoElegido ?? undefined} />}
       {vista === 'cuentas' && esAdmin && <UsuariosAdminPage />}
     </main>
   )
