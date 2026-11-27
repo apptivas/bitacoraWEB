@@ -19,16 +19,22 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - `POST /arreglos`: guarda un arreglo de números. Responde `400` si el cuerpo no es un arreglo de números finitos.
   - `GET /arreglos`: lista los arreglos guardados, ordenados por id.
 
-- **Consulta de elementos:**
-  - `GET /elementos`: lista los elementos. Acepta los filtros `texto` (busca en código, nombre, descripción y ubicación, sin distinguir mayúsculas), `categoria` y `estado`.
-  - `GET /elementos/:id`: detalle de un elemento. Responde `404` si no existe.
-  - `POST /elementos`: registra un elemento con código único, nombre, categoría y, opcionalmente, cantidad, estado, descripción, motivo de uso y ubicación.
-  - Categorías: poste, pozo, transformador, gabinete, otro. Estados: disponible y usado. Un elemento usado ya fue instalado y no regresa a la bodega.
-  - Subcategorías: postes (hormigón, plástico) y transformadores (monofásicos, trifásicos). Pozos y gabinetes no tienen subcategorías. Una subcategoría solo se acepta si corresponde a su categoría.
-  - El filtro de categorías permite elegir varias a la vez, con casillas, y muestra lo elegido como etiquetas que se pueden quitar. `categoria` y `subcategoria` aceptan varios valores separados por coma (`?categoria=poste,pozo`). Un elemento aparece si cumple cualquiera de los filtros elegidos.
-  - En el frontend, la pantalla "Consultar" muestra la búsqueda, los filtros, la tabla de resultados y el detalle del elemento seleccionado.
+- **Catálogo de materiales** (la bodega y el inventario ya no existen; el sistema solo registra solicitudes):
+  - Categorías: poste, pozo, transformador, gabinete. "Otros" no se ofrece.
+  - Clasificación (`backend/src/catalogo/catalogo.ts` y `FRONTEND/src/api/catalogo.ts`, que deben coincidir):
+    - Transformadores: Fases (monofásico, trifásico) y Capacidad (sin valores todavía).
+    - Postes: Altura (12 m, 9 m) y Material (hormigón, fibra de vidrio, madera, metálico).
+    - Pozos: Tapa (de metal, de hormigón).
+    - Gabinetes: sin opciones todavía.
+  - Un tipo de material combina una opción de cada grupo (por ejemplo, poste de 12 m de madera). Al solicitar, la subcategoría se guarda con las opciones separadas por coma (`12m,madera`).
+  - Son obligatorios: cada grupo con opciones debe tener una (Altura y Material en postes, Fases en transformadores, Tapa en pozos). Solo se acepta una opción por grupo. El backend responde `400` si falta alguna, indicando cuál.
+  - Los correos muestran la subcategoría con su etiqueta ("Poste (12 m · Madera)"), no con el valor interno.
+  - Regla del filtro: las categorías se combinan con O; dentro de un grupo (Material), las opciones se combinan con O; entre grupos distintos (Altura y Material), con Y. Los filtros son opcionales.
+  - En el frontend, la pantalla "Catálogo" muestra los tipos de material en una tabla, con búsqueda por texto y filtro de categorías y subcategorías (casillas que se pueden combinar). El panel de detalle tiene el botón "Solicitar", que abre el formulario con la categoría y la subcategoría ya elegidas.
+  - El catálogo se arma con las categorías definidas en el frontend (`FRONTEND/src/api/catalogo.ts`) y el backend las valida en `backend/src/catalogo/catalogo.ts`.
 
 - **Solicitud de códigos:**
+  - Cada unidad pedida es una fila con su propio código. Todas las unidades de una misma solicitud comparten el número (`SOL-0005`). Eliminar se hace por unidad, buscando el código serial en el historial del sistema (solo administradores).
   - `POST /solicitudes`: registra una solicitud de códigos para postes, transformadores, gabinetes o pozos. Indica categoría y subcategoría (opcional), detalles del elemento, isla, cantidad (1 a 1000), destino (dirección, por ejemplo "Barrio Albatros") y ubicación (coordenadas del mapa, opcional por ahora).
   - `GET /solicitudes`: lista solo las solicitudes del usuario que consulta.
   - En el frontend, la pantalla "Solicitar códigos" tiene el formulario y la lista "Mis solicitudes".
@@ -36,7 +42,7 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - Los correos salen por SMTP. Las credenciales van en `backend/.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`) y ese archivo no se versiona.
   - Las solicitudes no tienen aprobación ni rechazo: el usuario solo la crea y queda registrada.
 - **Eliminar solicitudes (solo rol `admin`, desde el historial):**
-  - `GET /solicitudes/todas` (cualquier usuario con sesión) incluye en cada solicitud `puedeEliminar`, que es `true` solo para administradores y solo en la más reciente de cada tipo.
+  - `GET /solicitudes/todas` es solo para administradores (un usuario común recibe `403`). Cada solicitud incluye `puedeEliminar`, que es `true` solo en la más reciente de cada tipo. En el frontend, el historial del sistema aparece solo para administradores; los usuarios comunes ven solo sus propias solicitudes.
   - `DELETE /solicitudes/admin/:id`: elimina una solicitud, pero solo si es la más reciente de su tipo de material (poste, transformador, gabinete o pozo). Si no lo es, responde `409`. Un usuario común recibe `403`.
   - En el frontend, la pestaña "Administración" aparece solo para administradores. Permite filtrar por tipo de material y eliminar con confirmación.
 - **Manual de etiquetado:**
@@ -44,31 +50,28 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - El PDF se guarda en `backend/archivos/manuales/`.
 
 - **Navegación (menús desplegables):**
-  - CONSULTAS: Inventario de bodega (consulta de elementos) e Historial de solicitudes (solicitudes propias).
-  - SOLICITUDES: Solicitar elementos (formulario y manual) e Ingresar elementos (página vacía por ahora).
+  - CONSULTAS: Catálogo (tipos de material) e Historial de solicitudes (solicitudes propias).
+  - SOLICITUDES: Solicitar elementos (formulario y manual).
   - ADMINISTRACIÓN (solo administradores): Administradores y cuentas. Los administradores eliminan solicitudes desde el historial.
 - **Administrador principal y gestión de administradores:**
   - La cuenta configurada en `ADMINISTRADOR_PRINCIPAL` (en `backend/.env`) se crea como administradora, puede entrar aunque su dominio no sea institucional y no puede perder ese rol.
-  - Los administradores pueden dar o quitar el rol de administrador a otras cuentas: `GET /admin/usuarios` y `PATCH /admin/usuarios/:correo/rol`.
+  - Los administradores ven la lista de cuentas (`GET /admin/usuarios`), y cada cuenta indica `puedeCambiarRol`.
+  - Solo la cuenta principal puede dar o quitar el rol de administrador (`PATCH /admin/usuarios/:correo/rol`). Otros administradores reciben `403`.
   - Las cuentas con rol de administrador entran al sistema aunque no tengan dominio institucional.
 
-- **Formato de las solicitudes (historial):** cada solicitud tiene código (lo asigna Geomática, vacío hasta entonces), cantidad, fecha de la solicitud, detalles del elemento, categoría y subcategoría, isla (Santa Cruz, San Cristóbal, Isabela o Floreana), destino (dirección) y ubicación (coordenadas que se marcarán en el mapa). El tipo de elemento, la categoría y la subcategoría también se guardan. El historial (propio y del sistema) se filtra por categoría y subcategoría con la misma regla que el inventario: `GET /solicitudes?categoria=poste,pozo&subcategoria=hormigon` (y `/solicitudes/todas`).
+- **Formato de las solicitudes (historial):** cada unidad tiene su código (el sistema lo genera al solicitar; todas las unidades de una solicitud comparten su número), cantidad, fecha de la solicitud, detalles del elemento, categoría y subcategoría, isla (Santa Cruz, San Cristóbal, Isabela o Floreana), destino (dirección) y ubicación (coordenadas X e Y que se marcan en el mapa). La dirección es el barrio o sector donde se usarán los materiales; la ubicación es el punto exacto del mapa. El tipo de elemento, la categoría y la subcategoría también se guardan. El historial (propio y del sistema) se filtra por categoría y subcategoría con la misma regla que el catálogo: `GET /solicitudes?categoria=poste,pozo&subcategoria=hormigon` (y `/solicitudes/todas`).
 
-- **Ingresar elementos:**
-  - `POST /elementos/ingresar`: registra un elemento en la bodega con categoría, subcategoría (opcional), detalle (hasta 120 caracteres) y ubicación donde se guardará. El elemento queda con estado `disponible` y sin código hasta que Geomática lo asigne.
-  - En el frontend, la pantalla "Ingresar elementos" tiene el formulario.
-  - `PATCH /elementos/:id/estado` (solo administradores): cambia el estado entre `disponible` y `usado`. Un elemento `usado` ya fue instalado y no regresa a la bodega. En el inventario, el administrador lo cambia desde el detalle del elemento.
 
 - **Códigos de identificación (al solicitar):** al registrar una solicitud de postes, transformadores, gabinetes o pozos, el sistema:
   1. Genera un código por unidad, en secuencia por categoría. Postes: 6 dígitos (desde 143533). Transformadores: `EEPG` + 4 dígitos (desde 2062). Gabinetes: `EEPG` + 4 dígitos (desde 0001, no hay registro en el Excel). Pozos: `EEPG` + 4 dígitos (desde 0551). Los contadores están en la tabla `contadores_codigo`.
-  2. Antes de generar nada, revisa la bodega: toma las unidades `disponible` de la misma categoría (el detalle no interviene). Si no hay suficientes, rechaza la solicitud con `409` y el número de disponibles. Si hay, asigna a cada unidad su código, la marca `usado` y la vincula a la solicitud, que queda descontada de la bodega.
-  3. Envía al solicitante un correo con sus códigos y las especificaciones de marcado del manual de su tipo.
-  Todo ocurre en una sola transacción. "Otros" no genera códigos y no se puede solicitar.
+  2. Guarda los códigos junto con la solicitud, que recibe además un número visible (`SOL-0001`, `SOL-0002`, etc.).
+  3. Envía al solicitante un correo con el número de solicitud, sus códigos y las especificaciones de marcado del manual de su tipo.
+  No revisa existencias ni descuenta de ninguna bodega. Todo ocurre en una sola transacción. "Otros" no genera códigos y no se puede solicitar.
 - **Pendiente para diseños privados:** el prefijo `P` del manual no está implementado, porque no hay un campo que marque el destino como privado.
 
 ### Pendiente
 
-Asignación del rango de códigos por parte de Geomática, recuperación de contraseña, mapa 2D con Leaflet, áreas de trabajo, administración de usuarios y reportes en PDF.
+Recuperación de contraseña, mapa 2D con Leaflet, áreas de trabajo, administración de usuarios y reportes en PDF.
 
 ---
 
