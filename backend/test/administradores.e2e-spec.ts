@@ -18,6 +18,7 @@ const PRINCIPAL = 'principal.prueba@gmail.com';
 describe('Administrador principal y gestión de administradores (e2e)', () => {
   let app: INestApplication<App>;
   let tokenAdmin: string;
+  let tokenOtroAdmin: string;
   let tokenUsuario: string;
   const valorPrincipalOriginal = process.env.ADMINISTRADOR_PRINCIPAL;
   const valorPermitirOriginal = process.env.PERMITIR_CUALQUIER_CORREO;
@@ -110,11 +111,42 @@ describe('Administrador principal y gestión de administradores (e2e)', () => {
       .send({ correo: 'empleado@elecgalapagos.com.ec', clave: 'clave-segura-1' })
       .expect(200);
     expect(login.body.usuario.rol).toBe('admin');
+    tokenOtroAdmin = login.body.token;
 
     await request(app.getHttpServer())
       .get('/admin/usuarios')
       .set('Authorization', `Bearer ${login.body.token}`)
       .expect(200);
+  });
+
+  it('solo la cuenta principal da o quita el rol de administrador', async () => {
+    await request(app.getHttpServer())
+      .patch('/admin/usuarios/tercero%40elecgalapagos.com.ec/rol')
+      .set('Authorization', `Bearer ${tokenOtroAdmin}`)
+      .send({ rol: 'admin' })
+      .expect(403);
+    await request(app.getHttpServer())
+      .patch('/admin/usuarios/empleado%40elecgalapagos.com.ec/rol')
+      .set('Authorization', `Bearer ${tokenOtroAdmin}`)
+      .send({ rol: 'usuario' })
+      .expect(403);
+  });
+
+  it('la lista indica a la principal qué cuentas puede cambiar', async () => {
+    const porPrincipal = await request(app.getHttpServer())
+      .get('/admin/usuarios')
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .expect(200);
+    const empleadoP = porPrincipal.body.find((u: { correo: string }) => u.correo === 'empleado@elecgalapagos.com.ec');
+    const principalP = porPrincipal.body.find((u: { correo: string }) => u.correo === PRINCIPAL);
+    expect(empleadoP.puedeCambiarRol).toBe(true);
+    expect(principalP.puedeCambiarRol).toBe(false);
+
+    const porOtro = await request(app.getHttpServer())
+      .get('/admin/usuarios')
+      .set('Authorization', `Bearer ${tokenOtroAdmin}`)
+      .expect(200);
+    expect(porOtro.body.every((u: { puedeCambiarRol: boolean }) => u.puedeCambiarRol === false)).toBe(true);
   });
 
   it('el rol del administrador principal no se puede cambiar', async () => {

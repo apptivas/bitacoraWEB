@@ -127,6 +127,23 @@
   cursor: wait;
 }
 
+.boton-aprobar {
+  padding: 7px 12px;
+  border: 1px solid #b7e4c7;
+  border-radius: 7px;
+  background: #e8f7ee;
+  color: #1b6b3a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.boton-aprobar:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
 .administracion .boton-texto {
   border: 0;
   background: none;

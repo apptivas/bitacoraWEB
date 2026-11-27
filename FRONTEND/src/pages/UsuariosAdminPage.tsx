@@ -53,7 +53,8 @@ export default function UsuariosAdminPage() {
         <div>
           <h2>Administradores y cuentas</h2>
           <p>
-            Los administradores pueden ver el panel de solicitudes y gestionar cuentas.
+            Los administradores pueden ver el panel de solicitudes y las cuentas.
+            Solo el administrador principal puede dar o quitar el rol de administrador.
             La cuenta principal siempre es administradora y no se puede cambiar.
           </p>
         </div>
@@ -90,6 +91,8 @@ export default function UsuariosAdminPage() {
                   <td className="acciones">
                     {c.esPrincipal ? (
                       <span className="sub">No se puede cambiar</span>
+                    ) : !c.puedeCambiarRol ? (
+                      <span className="sub">Solo el administrador principal</span>
                     ) : (
                       <button
                         type="button"

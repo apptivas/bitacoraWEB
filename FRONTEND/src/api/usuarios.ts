@@ -5,6 +5,8 @@ export interface CuentaUsuario {
   rol: 'admin' | 'usuario'
   creadoEn: string
   esPrincipal: boolean
+  // Calculado por el servidor: solo la cuenta principal puede cambiar roles, y no la suya.
+  puedeCambiarRol: boolean
 }
 
 function cabeceras(extra: Record<string, string> = {}): Record<string, string> {
