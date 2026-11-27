@@ -8,7 +8,6 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ArreglosModule } from './arreglos/arreglos.module';
 import { AuthModule } from './auth/auth.module';
-import { ElementosModule } from './elementos/elementos.module';
 import { ManualesModule } from './manuales/manuales.module';
 import { SolicitudesModule } from './solicitudes/solicitudes.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
@@ -39,7 +38,6 @@ import { MailAdminModule } from './mail/mail-admin.module';
     UsuariosModule,
     UsuariosAdminModule,
     AuthModule,
-    ElementosModule,
     SolicitudesModule,
     ManualesModule,
     MailAdminModule,

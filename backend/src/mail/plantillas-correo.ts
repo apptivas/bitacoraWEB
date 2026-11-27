@@ -15,7 +15,7 @@ Te damos la bienvenida a la Bitácora de elementos de la red eléctrica de ELECG
 
 Tu cuenta fue creada con este correo y ya puedes ingresar al sistema. Desde ahora puedes:
 
-  • Consultar los elementos registrados (postes, transformadores, pozos y gabinetes) por código, nombre, categoría, estado o ubicación.
+  • Consultar el catálogo de materiales (postes, transformadores, pozos y gabinetes) por categoría y subcategoría.
   • Solicitar códigos para nuevos elementos de materiales eléctricos.
   • Descargar el manual de etiquetado de nuevos elementos desde la sección "Solicitar códigos".
 
