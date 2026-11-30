@@ -6,6 +6,9 @@ import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
 import { ArregloEntity } from '../src/arreglos/arreglo.entity';
 import { AuthModule } from '../src/auth/auth.module';
+import { CategoriaCatalogoEntity } from '../src/catalogo/categoria-catalogo.entity';
+import { GrupoCatalogoEntity } from '../src/catalogo/grupo-catalogo.entity';
+import { OpcionCatalogoEntity } from '../src/catalogo/opcion-catalogo.entity';
 import { ContadorCodigoEntity } from '../src/codigos/contador-codigo.entity';
 import { CodigoLiberadoEntity } from '../src/codigos/codigo-liberado.entity';
 import { ManualesModule } from '../src/manuales/manuales.module';
@@ -54,7 +57,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
         TypeOrmModule.forRoot({
           type: 'better-sqlite3',
           database: ':memory:',
-          entities: [ArregloEntity, UsuarioEntity, SolicitudEntity, ContadorCodigoEntity, CodigoLiberadoEntity],
+          entities: [ArregloEntity, UsuarioEntity, SolicitudEntity, ContadorCodigoEntity, CodigoLiberadoEntity, CategoriaCatalogoEntity, GrupoCatalogoEntity, OpcionCatalogoEntity],
           synchronize: true,
         }),
         UsuariosModule,

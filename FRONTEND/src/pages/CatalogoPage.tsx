@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react'
 import {
-  CATEGORIAS,
-  ETIQUETAS_CATEGORIA,
-  GRUPOS_POR_CATEGORIA,
-  GRUPO_DE_VALOR,
+  etiquetaCategoria,
   etiquetaSubcategoria,
+  mapaGrupos,
+  tiposMaterial,
+  useCatalogo,
   type Categoria,
-  type GrupoSubcategoria,
 } from '../api/catalogo'
 import FiltroCategorias from '../components/FiltroCategorias'
 import '../consultas.css'
@@ -17,28 +16,10 @@ export interface TipoMaterial {
   subcategoria: string | null
 }
 
-// Todas las combinaciones de opciones, una por grupo (por ejemplo, 12 m + madera).
-function combinaciones(grupos: GrupoSubcategoria[]): string[][] {
-  return grupos.reduce<string[][]>(
-    (acc, g) => acc.flatMap((combo) => g.opciones.map((o) => [...combo, o.valor])),
-    [[]],
-  )
-}
-
-// Cada tipo del catálogo es una combinación de opciones dentro de su categoría.
-// Las categorías sin grupos aparecen como un solo tipo. "Otros" no se ofrece.
-const TIPOS_MATERIAL: TipoMaterial[] = CATEGORIAS.filter((c) => c !== 'otro').flatMap(
-  (categoria): TipoMaterial[] => {
-    const grupos = (GRUPOS_POR_CATEGORIA[categoria] ?? []).filter((g) => g.opciones.length > 0)
-    if (grupos.length === 0) return [{ categoria, subcategoria: null }]
-    return combinaciones(grupos).map((combo) => ({ categoria, subcategoria: combo.join(',') }))
-  },
-)
-
 function nombreTipo(t: TipoMaterial): string {
   return t.subcategoria
-    ? `${ETIQUETAS_CATEGORIA[t.categoria]} · ${etiquetaSubcategoria(t.subcategoria)}`
-    : ETIQUETAS_CATEGORIA[t.categoria]
+    ? `${etiquetaCategoria(t.categoria)} · ${etiquetaSubcategoria(t.subcategoria)}`
+    : etiquetaCategoria(t.categoria)
 }
 
 function claveTipo(t: TipoMaterial): string {
@@ -50,6 +31,7 @@ interface Props {
 }
 
 export default function CatalogoPage({ onSolicitar }: Props) {
+  const { listo } = useCatalogo()
   const [texto, setTexto] = useState('')
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [subcategorias, setSubcategorias] = useState<string[]>([])
@@ -60,13 +42,15 @@ export default function CatalogoPage({ onSolicitar }: Props) {
   // Reglas del filtro: las categorías se combinan con O; dentro de un grupo (Material) las opciones
   // se combinan con O; entre grupos distintos (Altura y Material) se combinan con Y.
   const resultados = useMemo(() => {
+    if (!listo) return []
     const busqueda = texto.trim().toLowerCase()
+    const grupoDe = mapaGrupos()
     const porGrupo = new Map<string, string[]>()
     for (const s of subcategorias) {
-      const grupo = GRUPO_DE_VALOR[s]
+      const grupo = grupoDe[s]
       if (grupo) porGrupo.set(grupo, [...(porGrupo.get(grupo) ?? []), s])
     }
-    return TIPOS_MATERIAL.filter((t) => {
+    return tiposMaterial().filter((t) => {
       if (busqueda && !nombreTipo(t).toLowerCase().includes(busqueda)) return false
       if (categorias.length > 0 && !categorias.includes(t.categoria)) return false
       const valores = (t.subcategoria ?? '').split(',').filter((v) => v !== '')
@@ -75,12 +59,20 @@ export default function CatalogoPage({ onSolicitar }: Props) {
       }
       return true
     })
-  }, [texto, categorias, subcategorias])
+  }, [listo, texto, categorias, subcategorias])
 
   function limpiarFiltros() {
     setTexto('')
     setCategorias([])
     setSubcategorias([])
+  }
+
+  if (!listo) {
+    return (
+      <section className="consultas">
+        <p className="vacio-texto">Cargando catálogo…</p>
+      </section>
+    )
   }
 
   return (
@@ -159,7 +151,7 @@ export default function CatalogoPage({ onSolicitar }: Props) {
                     if (evento.key === 'Enter') setSeleccionado(t)
                   }}
                 >
-                  <td>{ETIQUETAS_CATEGORIA[t.categoria]}</td>
+                  <td>{etiquetaCategoria(t.categoria)}</td>
                   <td>{t.subcategoria ? etiquetaSubcategoria(t.subcategoria) : '—'}</td>
                 </tr>
               ))}
@@ -173,7 +165,7 @@ export default function CatalogoPage({ onSolicitar }: Props) {
               <h3>{nombreTipo(seleccionado)}</h3>
               <dl>
                 <dt>Categoría</dt>
-                <dd>{ETIQUETAS_CATEGORIA[seleccionado.categoria]}</dd>
+                <dd>{etiquetaCategoria(seleccionado.categoria)}</dd>
                 <dt>Subcategoría</dt>
                 <dd>{seleccionado.subcategoria ? etiquetaSubcategoria(seleccionado.subcategoria) : 'Sin subcategoría'}</dd>
               </dl>

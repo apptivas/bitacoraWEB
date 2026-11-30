@@ -13,9 +13,8 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { PeticionAutenticada } from '../auth/tipos';
-import { CATEGORIAS_CON_CODIGO, CategoriaConCodigo } from '../codigos/codigos.service';
-import { listaDeQuery, validarFiltroCategorias } from '../comun/filtro-categorias';
-import { validarSubcategoria } from '../catalogo/catalogo';
+import { CatalogoService } from '../catalogo/catalogo.service';
+import { listaDeQuery } from '../comun/filtro-categorias';
 import { ISLAS_SOLICITUD, IslaSolicitud } from './solicitud.entity';
 import { DatosSolicitud, SolicitudesService } from './solicitudes.service';
 
@@ -28,7 +27,7 @@ function textoRequerido(valor: unknown, nombre: string): string {
   return valor.trim();
 }
 
-function validarSolicitud(body: unknown): DatosSolicitud {
+async function validarSolicitud(body: unknown, catalogo: CatalogoService): Promise<DatosSolicitud> {
   const datos = (body ?? {}) as Record<string, unknown>;
 
   const cantidad = datos.cantidad;
@@ -39,17 +38,12 @@ function validarSolicitud(body: unknown): DatosSolicitud {
     throw new BadRequestException(`La isla debe ser una de: ${ISLAS_SOLICITUD.join(', ')}.`);
   }
 
-  const categoria = datos.categoria as string;
-  if (!CATEGORIAS_CON_CODIGO.includes(categoria as CategoriaConCodigo)) {
-    throw new BadRequestException(
-      `Solo se generan códigos para: ${CATEGORIAS_CON_CODIGO.join(', ')}.`,
-    );
-  }
-  const subcategoria = validarSubcategoria(categoria, datos.subcategoria);
+  const categoria = typeof datos.categoria === 'string' ? datos.categoria : '';
+  const subcategoria = await catalogo.validarSubcategoria(categoria, datos.subcategoria);
 
   return {
-    categoria: categoria as string,
-    subcategoria: subcategoria as string | null,
+    categoria,
+    subcategoria,
     detalles: textoRequerido(datos.detalles, 'El motivo de la solicitud'),
     isla: datos.isla as IslaSolicitud,
     cantidad: cantidad as number,
@@ -62,30 +56,33 @@ function validarSolicitud(body: unknown): DatosSolicitud {
 @Controller('solicitudes')
 @UseGuards(JwtAuthGuard)
 export class SolicitudesController {
-  constructor(private readonly solicitudes: SolicitudesService) {}
+  constructor(
+    private readonly solicitudes: SolicitudesService,
+    private readonly catalogo: CatalogoService,
+  ) {}
 
   @Post()
-  crear(@Req() req: PeticionAutenticada, @Body() body: unknown) {
-    return this.solicitudes.crear(req.usuario!.sub, validarSolicitud(body));
+  async crear(@Req() req: PeticionAutenticada, @Body() body: unknown) {
+    return this.solicitudes.crear(req.usuario!.sub, await validarSolicitud(body, this.catalogo));
   }
 
   // Solo devuelve las solicitudes del usuario que consulta.
   @Get()
-  listar(
+  async listar(
     @Req() req: PeticionAutenticada,
     @Query('categoria') categoria?: string | string[],
     @Query('subcategoria') subcategoria?: string | string[],
   ) {
     const categorias = listaDeQuery(categoria);
     const subcategorias = listaDeQuery(subcategoria);
-    validarFiltroCategorias(categorias, subcategorias);
+    await this.catalogo.validarFiltro(categorias, subcategorias);
     return this.solicitudes.listarDe(req.usuario!.sub, categorias, subcategorias);
   }
 
   // Historial del sistema: todas las solicitudes. Solo para administradores.
   // Cada una indica si puede eliminarse (solo la más reciente de su tipo).
   @Get('todas')
-  listarDelSistema(
+  async listarDelSistema(
     @Req() req: PeticionAutenticada,
     @Query('categoria') categoria?: string | string[],
     @Query('subcategoria') subcategoria?: string | string[],
@@ -93,7 +90,7 @@ export class SolicitudesController {
     exigirAdministrador(req);
     const categorias = listaDeQuery(categoria);
     const subcategorias = listaDeQuery(subcategoria);
-    validarFiltroCategorias(categorias, subcategorias);
+    await this.catalogo.validarFiltro(categorias, subcategorias);
     return this.solicitudes.listarTodas(categorias, subcategorias);
   }
 

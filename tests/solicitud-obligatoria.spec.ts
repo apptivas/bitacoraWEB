@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { simularCatalogo } from './catalogo-simulado';
 
 // Altura y Material son obligatorios al solicitar un poste. Se simula la API para no tocar la base real.
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('bitacora.token', 'token-simulado'));
+  await simularCatalogo(page);
   await page.route(/\/auth\/perfil$/, (ruta) =>
     ruta.fulfill({ json: { correo: 'tecnico@elecgalapagos.com.ec', rol: 'usuario' } }));
   await page.route(/\/solicitudes(\?.*)?$/, (ruta) => {

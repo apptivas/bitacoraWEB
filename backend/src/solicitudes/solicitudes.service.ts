@@ -7,7 +7,7 @@ import { correoAnulacion } from '../mail/plantillas-anulacion';
 import { IslaSolicitud, SolicitudEntity } from './solicitud.entity';
 import { MailService } from '../mail/mail.service';
 import { aplicarFiltroCategorias, filtrarPorSubcategoria } from '../comun/filtro-categorias';
-import { ETIQUETA_CATEGORIA, etiquetaSubcategoria } from '../catalogo/catalogo';
+import { CatalogoService } from '../catalogo/catalogo.service';
 
 // Destinatario de las notificaciones de nuevas solicitudes.
 export const CORREO_ADMINISTRADOR = 'bitacorasistema572@gmail.com';
@@ -37,6 +37,7 @@ export class SolicitudesService {
     private readonly mailService: MailService,
     private readonly dataSource: DataSource,
     private readonly codigos: CodigosService,
+    private readonly catalogo: CatalogoService,
   ) {}
 
   // Cada unidad pedida es una fila propia (cantidad 1) con su código, pero todas comparten
@@ -69,8 +70,11 @@ export class SolicitudesService {
     // Un solo correo al solicitante con todos sus números y códigos, y las especificaciones de su elemento.
     if (unidades.length > 0) {
       const plantilla = correoCodigosAsignados({
+        nombreCategoria: await this.catalogo.etiquetaCategoria(primera.categoria),
+        subcategoriaEtiqueta: primera.subcategoria
+          ? await this.catalogo.etiquetaSubcategoria(primera.subcategoria)
+          : null,
         categoria: primera.categoria,
-        subcategoria: primera.subcategoria,
         detalles: primera.detalles,
         unidades,
       });
@@ -90,7 +94,7 @@ export class SolicitudesService {
         `Se ha registrado una nueva solicitud de materiales.
 
 Solicitante: ${primera.solicitante}
-Categoría: ${ETIQUETA_CATEGORIA[primera.categoria] ?? primera.categoria}${primera.subcategoria ? ` · ${etiquetaSubcategoria(primera.subcategoria)}` : ''}
+Categoría: ${await this.catalogo.etiquetaCategoria(primera.categoria)}${primera.subcategoria ? ` · ${await this.catalogo.etiquetaSubcategoria(primera.subcategoria)}` : ''}
 Motivo: ${primera.detalles}
 Cantidad: ${solicitudes.length}
 Destino: ${primera.destino}
@@ -163,7 +167,7 @@ Ingresa a Bitácora para revisar esta solicitud.`,
       .orderBy('s.creadoEn', 'DESC')
       .addOrderBy('s.id', 'DESC')
       .getMany();
-    const filtradas = filtrarPorSubcategoria(todas, subcategorias);
+    const filtradas = filtrarPorSubcategoria(todas, subcategorias, await this.catalogo.mapaGrupos());
 
     const ultimas = await this.repositorio
       .createQueryBuilder('s')
@@ -192,6 +196,6 @@ Ingresa a Bitácora para revisar esta solicitud.`,
       .orderBy('s.creadoEn', 'DESC')
       .addOrderBy('s.id', 'DESC')
       .getMany();
-    return filtrarPorSubcategoria(propias, subcategorias);
+    return filtrarPorSubcategoria(propias, subcategorias, await this.catalogo.mapaGrupos());
   }
 }

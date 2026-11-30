@@ -20,16 +20,14 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - `GET /arreglos`: lista los arreglos guardados, ordenados por id.
 
 - **Catálogo de materiales** (la bodega y el inventario ya no existen; el sistema solo registra solicitudes):
-  - Categorías: poste, pozo, transformador, gabinete. "Otros" no se ofrece.
-  - Clasificación (`backend/src/catalogo/catalogo.ts` y `FRONTEND/src/api/catalogo.ts`, que deben coincidir):
-    - Transformadores: Fases (monofásico, trifásico) y Capacidad (sin valores todavía).
-    - Postes: Altura (12 m, 9 m) y Material (hormigón, fibra de vidrio, madera, metálico).
-    - Pozos: Tapa (de metal, de hormigón).
-    - Gabinetes: sin opciones todavía.
+  - El catálogo está en la base de datos (tablas `catalogo_categorias`, `catalogo_grupos` y `catalogo_opciones`). La primera vez que arranca el sistema carga la clasificación inicial de `backend/src/catalogo/catalogo-inicial.ts`; después, la base manda.
+  - Estructura: categoría → grupos → opciones. Clasificación inicial: postes (Altura: 12 m, 9 m; Material: hormigón, fibra de vidrio, madera, metálico), transformadores (Fases: monofásico, trifásico; Capacidad sin opciones todavía), pozos (Tapa: de metal, de hormigón) y gabinetes (sin grupos todavía).
   - Un tipo de material combina una opción de cada grupo (por ejemplo, poste de 12 m de madera). Al solicitar, la subcategoría se guarda con las opciones separadas por coma (`12m,madera`).
-  - Son obligatorios: cada grupo con opciones debe tener una (Altura y Material en postes, Fases en transformadores, Tapa en pozos). Solo se acepta una opción por grupo. El backend responde `400` si falta alguna, indicando cuál.
-  - Los correos muestran la subcategoría con su etiqueta ("Poste (12 m · Madera)"), no con el valor interno.
+  - Son obligatorios: cada grupo con opciones activas debe tener una. El backend responde `400` indicando cuál falta. Solo se acepta una opción por grupo.
+  - Los correos muestran la categoría y la subcategoría con sus etiquetas ("Postes (12 m · Madera)"), no con el valor interno.
   - Regla del filtro: las categorías se combinan con O; dentro de un grupo (Material), las opciones se combinan con O; entre grupos distintos (Altura y Material), con Y. Los filtros son opcionales.
+  - **Administración del catálogo (solo administradores, menú ADMINISTRACIÓN → Catálogo de materiales):** agregar categorías (clave, nombre, prefijo, dígitos y número inicial de sus códigos), agregar grupos y agregar opciones. Quitar no borra: lo quitado deja de ofrecerse, pero las solicitudes existentes lo siguen mostrando. El prefijo de cada categoría es único, para que los códigos no se mezclen. Endpoints: `GET /catalogo` (usuarios), `GET /catalogo/administracion`, `POST /catalogo/categorias`, `POST /catalogo/categorias/:clave/grupos`, `POST /catalogo/grupos/:id/opciones` y `DELETE /catalogo/categorias/:clave`, `DELETE /catalogo/grupos/:id`, `DELETE /catalogo/opciones/:id`.
+  - Las categorías nuevas reciben códigos con su propia numeración (prefijo, dígitos y número inicial definidos por el administrador). Postes, pozos, transformadores y gabinetes conservan la del Excel.
   - En el frontend, la pantalla "Catálogo" muestra los tipos de material en una tabla, con búsqueda por texto y filtro de categorías y subcategorías (casillas que se pueden combinar). El panel de detalle tiene el botón "Solicitar", que abre el formulario con la categoría y la subcategoría ya elegidas.
   - El catálogo se arma con las categorías definidas en el frontend (`FRONTEND/src/api/catalogo.ts`) y el backend las valida en `backend/src/catalogo/catalogo.ts`.
 

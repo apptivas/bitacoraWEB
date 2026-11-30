@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { simularCatalogo } from './catalogo-simulado';
 
 // El administrador busca un código serial en el historial del sistema. Se simula la API.
 const filas = [
@@ -8,6 +9,7 @@ const filas = [
 
 test('el administrador busca un código serial en el historial del sistema', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('bitacora.token', 'token-simulado'));
+  await simularCatalogo(page);
   await page.route(/\/auth\/perfil$/, (ruta) =>
     ruta.fulfill({ json: { correo: 'bitacorasistema572@gmail.com', rol: 'admin' } }));
   await page.route(/\/solicitudes\/todas(\?.*)?$/, (ruta) => ruta.fulfill({ json: filas }));

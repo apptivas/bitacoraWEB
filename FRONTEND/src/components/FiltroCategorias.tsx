@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  CATEGORIAS,
-  ETIQUETAS_CATEGORIA,
-  GRUPOS_POR_CATEGORIA,
   categoriaDeSubcategoria,
+  categoriasCatalogo,
+  etiquetaCategoria,
   etiquetaSubcategoria,
+  gruposDeCategoria,
   type Categoria,
 } from '../api/catalogo'
 import './filtro-categorias.css'
@@ -63,8 +63,9 @@ export default function FiltroCategorias({ categorias, subcategorias, onCambiar 
 
       {abierto && (
         <div className="filtro-panel" role="group" aria-label="Categorías">
-          {CATEGORIAS.map((c) => {
-            const grupos = (GRUPOS_POR_CATEGORIA[c] ?? []).filter((g) => g.opciones.length > 0)
+          {categoriasCatalogo().map((categoria) => {
+            const c = categoria.clave
+            const grupos = gruposDeCategoria(c)
             return (
               <div key={c} className="filtro-grupo">
                 <label className="filtro-opcion">
@@ -73,7 +74,7 @@ export default function FiltroCategorias({ categorias, subcategorias, onCambiar 
                     checked={categorias.includes(c)}
                     onChange={() => alternarCategoria(c)}
                   />
-                  {ETIQUETAS_CATEGORIA[c]}
+                  {etiquetaCategoria(c)}
                 </label>
                 {grupos.map((g) => (
                   <div key={g.id} className="filtro-subgrupo">
@@ -113,10 +114,10 @@ export default function FiltroCategorias({ categorias, subcategorias, onCambiar 
         <ul className="chips" aria-label="Categorías seleccionadas">
           {categorias.map((c) => (
             <li key={`c-${c}`} className="chip">
-              {ETIQUETAS_CATEGORIA[c]}
+              {etiquetaCategoria(c)}
               <button
                 type="button"
-                aria-label={`Quitar ${ETIQUETAS_CATEGORIA[c]}`}
+                aria-label={`Quitar ${etiquetaCategoria(c)}`}
                 onClick={() => alternarCategoria(c)}
               >
                 ×
@@ -125,7 +126,7 @@ export default function FiltroCategorias({ categorias, subcategorias, onCambiar 
           ))}
           {subcategorias.map((s) => {
             const padre = categoriaDeSubcategoria(s)
-            const texto = padre ? `${ETIQUETAS_CATEGORIA[padre]} · ${etiquetaSubcategoria(s)}` : etiquetaSubcategoria(s)
+            const texto = padre ? `${etiquetaCategoria(padre)} · ${etiquetaSubcategoria(s)}` : etiquetaSubcategoria(s)
             return (
               <li key={`s-${s}`} className="chip chip-sub">
                 {texto}

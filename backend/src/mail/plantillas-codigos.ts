@@ -1,4 +1,3 @@
-import { etiquetaSubcategoria } from '../catalogo/catalogo';
 import { CorreoPlantilla } from './plantillas-correo';
 
 // Especificaciones de marcado según el Manual de etiquetado de nuevos elementos (GD.GG.851.MG.02).
@@ -24,16 +23,11 @@ Código con las siglas EEPG en la parte superior y los 4 dígitos en horizontal.
 Dígitos de 6 x 4 cm, en tipo de letra Arial.`,
 };
 
-const NOMBRES: Readonly<Record<string, string>> = {
-  poste: 'Poste',
-  transformador: 'Transformador',
-  gabinete: 'Gabinete',
-  pozo: 'Pozo',
-};
-
 export interface DatosCorreoCodigos {
   categoria: string;
-  subcategoria: string | null;
+  // Nombres visibles, resueltos por el catálogo.
+  nombreCategoria: string;
+  subcategoriaEtiqueta: string | null;
   detalles: string;
   // Cada unidad tiene su propio número de solicitud y su código.
   unidades: { numero: string; codigo: string }[];
@@ -45,7 +39,6 @@ export function correoCodigosAsignados(datos: DatosCorreoCodigos): CorreoPlantil
   const lista = datos.unidades
     .map((u, i) => `  ${String(i + 1).padStart(2, ' ')}. ${u.codigo}`)
     .join('\n');
-  const nombre = NOMBRES[datos.categoria] ?? datos.categoria;
   const especificaciones = ESPECIFICACIONES[datos.categoria] ?? '';
 
   return {
@@ -56,15 +49,16 @@ Número de solicitud: ${numero}
 
 A continuación se te asignan los códigos de identificación de los materiales solicitados:
 
-Elemento: ${nombre}${datos.subcategoria ? ` (${etiquetaSubcategoria(datos.subcategoria)})` : ''}
+Elemento: ${datos.nombreCategoria}${datos.subcategoriaEtiqueta ? ` (${datos.subcategoriaEtiqueta})` : ''}
 Detalles: ${datos.detalles}
 Cantidad: ${datos.unidades.length}
 
 Códigos asignados:
 ${lista}
 
-Recuerda que:
+${especificaciones ? `Recuerda que:
 ${especificaciones}
+` : ''}
 
 Este es un mensaje automático de la Bitácora de elementos de ELECGALAPAGOS S.A.`,
   };

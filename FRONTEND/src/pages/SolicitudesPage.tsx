@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import {
-  CATEGORIAS,
-  ETIQUETAS_CATEGORIA,
-  GRUPOS_POR_CATEGORIA,
-  GRUPO_DE_VALOR,
+  categoriasCatalogo,
+  etiquetaCategoria,
   etiquetaSubcategoria,
+  gruposDeCategoria,
+  mapaGrupos,
+  useCatalogo,
   type Categoria,
 } from '../api/catalogo'
 import {
@@ -97,7 +98,7 @@ function TablaSolicitudes({
             <td>{s.detalles || '—'}</td>
             <td>
               {s.categoria
-                ? `${ETIQUETAS_CATEGORIA[s.categoria as Categoria] ?? s.categoria}${
+                ? `${etiquetaCategoria(s.categoria)}${
                     s.subcategoria ? ` · ${etiquetaSubcategoria(s.subcategoria)}` : ''
                   }`
                 : '—'}
@@ -115,12 +116,12 @@ function TablaSolicitudes({
 
 // Opción elegida dentro de un grupo, dentro del texto de subcategoría (opciones separadas por coma).
 function valorDeGrupo(subcategoria: string | null, grupo: string): string {
-  return (subcategoria ?? '').split(',').find((v) => v !== '' && GRUPO_DE_VALOR[v] === grupo) ?? ''
+  return (subcategoria ?? '').split(',').find((v) => v !== '' && mapaGrupos()[v] === grupo) ?? ''
 }
 
 // Cambia la opción de un grupo y devuelve el nuevo texto de subcategoría (o null si no queda ninguna).
 function cambiarGrupo(subcategoria: string | null, grupo: string, valor: string): string | null {
-  const otros = (subcategoria ?? '').split(',').filter((v) => v !== '' && GRUPO_DE_VALOR[v] !== grupo)
+  const otros = (subcategoria ?? '').split(',').filter((v) => v !== '' && mapaGrupos()[v] !== grupo)
   const todos = valor ? [...otros, valor] : otros
   return todos.length > 0 ? todos.join(',') : null
 }
@@ -134,6 +135,7 @@ interface Props {
 }
 
 export default function SolicitudesPage({ vista, esAdmin = false, inicial }: Props) {
+  const { listo: catalogoListo } = useCatalogo()
   const [formulario, setFormulario] = useState<NuevaSolicitud>(() => ({
     ...FORMULARIO_VACIO,
     ...(inicial ? { categoria: inicial.categoria, subcategoria: inicial.subcategoria } : {}),
@@ -301,6 +303,14 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial }: Pro
     }
   }
 
+  if (!catalogoListo) {
+    return (
+      <section className="solicitudes">
+        <p className="vacio-texto">Cargando catálogo…</p>
+      </section>
+    )
+  }
+
   return (
     <section className="solicitudes">
       <header className="solicitudes-encabezado">
@@ -350,22 +360,21 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial }: Pro
                       setFormulario((actual) => ({ ...actual, categoria: nueva, subcategoria: null }))
                     }}
                   >
-                    {CATEGORIAS.filter((c) => c !== 'otro').map((c) => (
-                      <option key={c} value={c}>{ETIQUETAS_CATEGORIA[c]}</option>
+                    {categoriasCatalogo().filter((c) => c.activa).map((c) => (
+                      <option key={c.clave} value={c.clave}>{c.etiqueta}</option>
                     ))}
                   </select>
                 </label>
 
-                {(GRUPOS_POR_CATEGORIA[formulario.categoria] ?? [])
-                  .filter((g) => g.opciones.length > 0)
+                {gruposDeCategoria(formulario.categoria)
                   .map((g) => (
                     <label key={g.id}>
                       {g.etiqueta}
                       <select
                         required
-                        value={valorDeGrupo(formulario.subcategoria, g.id)}
+                        value={valorDeGrupo(formulario.subcategoria, String(g.id))}
                         onChange={(e) =>
-                          actualizar('subcategoria', cambiarGrupo(formulario.subcategoria, g.id, e.target.value))
+                          actualizar('subcategoria', cambiarGrupo(formulario.subcategoria, String(g.id), e.target.value))
                         }
                       >
                         <option value="" disabled>Elige una opción</option>

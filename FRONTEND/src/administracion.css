@@ -159,3 +159,60 @@
   margin-top: 16px;
   color: var(--texto-suave);
 }
+
+/* Catálogo de materiales (administración). */
+.catalogo-bloque {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+}
+
+.catalogo-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.catalogo-grupo {
+  margin-top: 12px;
+  padding-left: 12px;
+  border-left: 3px solid var(--borde);
+}
+
+.catalogo-opciones {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+
+.catalogo-opciones li {
+  margin: 4px 0;
+}
+
+.catalogo-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.catalogo-campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.catalogo-campos label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  min-width: 160px;
+}
+
+.catalogo-campos input {
+  padding: 7px 9px;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  font: inherit;
+}

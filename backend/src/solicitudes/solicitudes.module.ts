@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../auth/auth.module';
+import { CatalogoModule } from '../catalogo/catalogo.module';
 import { CodigosModule } from '../codigos/codigos.module';
 import { MailModule } from '../mail/mail.module';
 import { SolicitudEntity } from './solicitud.entity';
@@ -13,6 +14,7 @@ imports: [
   AuthModule,
   MailModule,
   CodigosModule,
+  CatalogoModule,
 ],
   controllers: [SolicitudesController],
   providers: [SolicitudesService],

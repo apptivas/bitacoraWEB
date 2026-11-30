@@ -3,6 +3,7 @@ import type { Usuario } from '../api/auth'
 import MenuPrincipal, { type GrupoMenu } from '../components/MenuPrincipal'
 import CatalogoPage, { type TipoMaterial } from './CatalogoPage'
 import SolicitudesPage from './SolicitudesPage'
+import CatalogoAdminPage from './CatalogoAdminPage'
 import UsuariosAdminPage from './UsuariosAdminPage'
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
   onCerrarSesion: () => void
 }
 
-type Vista = 'catalogo' | 'historial' | 'solicitar' | 'cuentas'
+type Vista = 'catalogo' | 'historial' | 'solicitar' | 'cuentas' | 'catalogo-admin'
 
 export default function InicioPage({ usuario, onCerrarSesion }: Props) {
   const [vista, setVista] = useState<Vista>('catalogo')
@@ -38,6 +39,7 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
       titulo: 'ADMINISTRACIÓN',
       opciones: [
         { id: 'cuentas', etiqueta: 'Administradores y cuentas' },
+        { id: 'catalogo-admin', etiqueta: 'Catálogo de materiales' },
       ],
     })
   }
@@ -74,6 +76,7 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
       {vista === 'historial' && <SolicitudesPage vista="historial" esAdmin={esAdmin} />}
       {vista === 'solicitar' && <SolicitudesPage vista="solicitar" inicial={tipoElegido ?? undefined} />}
       {vista === 'cuentas' && esAdmin && <UsuariosAdminPage />}
+      {vista === 'catalogo-admin' && esAdmin && <CatalogoAdminPage />}
     </main>
   )
 }
