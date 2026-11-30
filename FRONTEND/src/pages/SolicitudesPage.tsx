@@ -11,6 +11,7 @@ import {
 import {
   ISLAS,
   crearSolicitud,
+  descargarComprobante,
   eliminarSolicitud,
   listarSolicitudes,
   listarSolicitudesDelSistema,
@@ -45,7 +46,26 @@ function TablaSolicitudes({
   // Columna extra de acciones (solo para administradores en el historial del sistema).
   accion?: (s: Solicitud) => ReactNode
 }) {
-  const columnas = accion ? 10 : 9
+  const [errorComprobante, setErrorComprobante] = useState<string | null>(null)
+  // Un botón de comprobante por número: se muestra en la primera fila de cada solicitud.
+  const primerasIds = new Set<number>()
+  const numerosVistos = new Set<string>()
+  for (const s of solicitudes ?? []) {
+    const clave = s.numero ?? `#${s.id}`
+    if (!numerosVistos.has(clave)) {
+      numerosVistos.add(clave)
+      primerasIds.add(s.id)
+    }
+  }
+  async function descargarDesde(numero: string) {
+    setErrorComprobante(null)
+    try {
+      await descargarComprobante(numero)
+    } catch (err) {
+      setErrorComprobante(err instanceof Error ? err.message : 'No se pudo descargar el comprobante.')
+    }
+  }
+  const columnas = accion ? 11 : 10
 
   // Las unidades de una misma solicitud (mismo número) se pintan del mismo color.
   // Solo se colorean los números que aparecen más de una vez. Los colores se alternan entre
@@ -67,6 +87,8 @@ function TablaSolicitudes({
   }
 
   return (
+    <>
+    {errorComprobante && <p className="mensaje error" role="alert">{errorComprobante}</p>}
     <table>
       <thead>
         <tr>
@@ -79,6 +101,7 @@ function TablaSolicitudes({
           <th>Isla</th>
           <th>Destino (dirección)</th>
           <th>Ubicación (coordenadas)</th>
+          <th>Comprobante</th>
           {accion && <th>Acciones</th>}
         </tr>
       </thead>
@@ -106,11 +129,19 @@ function TablaSolicitudes({
             <td>{s.isla || '—'}</td>
             <td>{s.destino}</td>
             <td>{s.ubicacion ?? <span className="sub">Por marcar en el mapa</span>}</td>
+            <td>
+              {s.numero && primerasIds.has(s.id) ? (
+                <button type="button" className="boton-texto" onClick={() => void descargarDesde(s.numero as string)}>
+                  Descargar PDF
+                </button>
+              ) : null}
+            </td>
             {accion && <td className="acciones">{accion(s)}</td>}
           </tr>
         ))}
       </tbody>
     </table>
+    </>
   )
 }
 
@@ -142,6 +173,8 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial }: Pro
   }))
   const [enviando, setEnviando] = useState(false)
   const [mensaje, setMensaje] = useState<{ tipo: 'error' | 'exito'; texto: string } | null>(null)
+  // Número de la última solicitud registrada, para descargar su comprobante.
+  const [ultimoNumero, setUltimoNumero] = useState<string | null>(null)
   const [solicitudes, setSolicitudes] = useState<Solicitud[] | null>(null)
   const [errorLista, setErrorLista] = useState<string | null>(null)
   const [descargando, setDescargando] = useState(false)
@@ -283,6 +316,7 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial }: Pro
             ? `Tu solicitud ${numero} ha sido registrada. Código asignado: ${codigos}. Te enviamos el detalle por correo.`
             : `Tu solicitud ${numero} ha sido registrada con ${registradas.length} unidades. Códigos asignados: ${codigos}. Te enviamos el detalle por correo.`,
       })
+      setUltimoNumero(numero || null)
       setRecargar((n) => n + 1)
     } catch (err) {
       setMensaje({ tipo: 'error', texto: err instanceof Error ? err.message : 'Error inesperado.' })
@@ -441,6 +475,20 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial }: Pro
                 <p className={`mensaje ${mensaje.tipo === 'error' ? 'error' : 'exito'}`} role={mensaje.tipo === 'error' ? 'alert' : 'status'}>
                   {mensaje.texto}
                 </p>
+              )}
+
+              {ultimoNumero && mensaje?.tipo === 'exito' && (
+                <button
+                  type="button"
+                  className="boton-secundario"
+                  onClick={() =>
+                    void descargarComprobante(ultimoNumero).catch((err: Error) =>
+                      setMensaje({ tipo: 'error', texto: err.message }),
+                    )
+                  }
+                >
+                  Descargar comprobante PDF
+                </button>
               )}
 
               <button type="submit" className="boton-principal" disabled={enviando}>

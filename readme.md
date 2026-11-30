@@ -57,6 +57,10 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - Solo la cuenta principal puede dar o quitar el rol de administrador (`PATCH /admin/usuarios/:correo/rol`). Otros administradores reciben `403`.
   - Las cuentas con rol de administrador entran al sistema aunque no tengan dominio institucional.
 
+- **Comprobante PDF de una solicitud:** un PDF por número de solicitud, con todas sus unidades. Incluye número, fecha, solicitante, categoría y subcategoría, cantidad, motivo, isla, destino, coordenadas (por marcar en el mapa hasta que exista), la lista de códigos y las especificaciones de marcado de la categoría.
+  - `GET /solicitudes/numero/:numero/comprobante` (por ejemplo, `SOL-0005`) devuelve el PDF como archivo. Lo puede descargar quien registró la solicitud y el administrador; otro usuario recibe `403`, y un número inexistente `404`.
+  - En el historial, el botón "Descargar PDF" aparece una vez por número, en la primera fila de cada solicitud. Al solicitar, aparece "Descargar comprobante PDF" debajo del mensaje de confirmación.
+  - El comprobante se genera con los datos actuales: si el administrador quita una unidad, esa unidad deja de aparecer en el PDF.
 - **Formato de las solicitudes (historial):** cada unidad tiene su código (el sistema lo genera al solicitar; todas las unidades de una solicitud comparten su número), cantidad, fecha de la solicitud, detalles del elemento, categoría y subcategoría, isla (Santa Cruz, San Cristóbal, Isabela o Floreana), destino (dirección) y ubicación (coordenadas X e Y que se marcan en el mapa). La dirección es el barrio o sector donde se usarán los materiales; la ubicación es el punto exacto del mapa. El tipo de elemento, la categoría y la subcategoría también se guardan. El historial (propio y del sistema) se filtra por categoría y subcategoría con la misma regla que el catálogo: `GET /solicitudes?categoria=poste,pozo&subcategoria=hormigon` (y `/solicitudes/todas`).
 
 

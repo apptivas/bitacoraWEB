@@ -23,6 +23,11 @@ Código con las siglas EEPG en la parte superior y los 4 dígitos en horizontal.
 Dígitos de 6 x 4 cm, en tipo de letra Arial.`,
 };
 
+// Texto de marcado de una categoría (vacío si no tiene uno definido). Lo usan el correo y el comprobante.
+export function especificacionesDe(categoria: string): string {
+  return ESPECIFICACIONES[categoria] ?? '';
+}
+
 export interface DatosCorreoCodigos {
   categoria: string;
   // Nombres visibles, resueltos por el catálogo.

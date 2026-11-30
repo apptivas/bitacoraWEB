@@ -1,0 +1,140 @@
+import { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { getDataSourceToken, TypeOrmModule } from '@nestjs/typeorm';
+import request from 'supertest';
+import { App } from 'supertest/types';
+import { DataSource } from 'typeorm';
+import { ArregloEntity } from '../src/arreglos/arreglo.entity';
+import { AuthModule } from '../src/auth/auth.module';
+import { TurnstileService } from '../src/auth/turnstile.service';
+import { CatalogoModule } from '../src/catalogo/catalogo.module';
+import { CategoriaCatalogoEntity } from '../src/catalogo/categoria-catalogo.entity';
+import { GrupoCatalogoEntity } from '../src/catalogo/grupo-catalogo.entity';
+import { OpcionCatalogoEntity } from '../src/catalogo/opcion-catalogo.entity';
+import { CodigoLiberadoEntity } from '../src/codigos/codigo-liberado.entity';
+import { ContadorCodigoEntity } from '../src/codigos/contador-codigo.entity';
+import { MailService } from '../src/mail/mail.service';
+import { SolicitudEntity } from '../src/solicitudes/solicitud.entity';
+import { SolicitudesModule } from '../src/solicitudes/solicitudes.module';
+import { UsuarioEntity } from '../src/usuarios/usuario.entity';
+import { UsuariosModule } from '../src/usuarios/usuarios.module';
+import { mockMailService } from './mock-correo';
+import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
+
+describe('Comprobante PDF de solicitudes (e2e)', () => {
+  let app: INestApplication<App>;
+  let tokenA: string;
+  let tokenB: string;
+  let tokenAdmin: string;
+  let numero: string;
+
+  const registrar = async (correo: string) => {
+    const res = await request(app.getHttpServer())
+      .post('/auth/registro')
+      .send({ correo, clave: 'clave-segura-1', turnstileToken: TOKEN_TURNSTILE_PRUEBA })
+      .expect(201);
+    return res.body.token as string;
+  };
+
+  // Descarga el cuerpo binario de la respuesta.
+  const descargar = (url: string, token: string) =>
+    request(app.getHttpServer())
+      .get(url)
+      .set('Authorization', `Bearer ${token}`)
+      .buffer(true)
+      .parse((respuesta, cb) => {
+        const fragmentos: Buffer[] = [];
+        respuesta.on('data', (f: Buffer) => fragmentos.push(f));
+        respuesta.on('end', () => cb(null, Buffer.concat(fragmentos)));
+      });
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        TypeOrmModule.forRoot({
+          type: 'better-sqlite3',
+          database: ':memory:',
+          entities: [
+            ArregloEntity,
+            UsuarioEntity,
+            SolicitudEntity,
+            ContadorCodigoEntity,
+            CodigoLiberadoEntity,
+            CategoriaCatalogoEntity,
+            GrupoCatalogoEntity,
+            OpcionCatalogoEntity,
+          ],
+          synchronize: true,
+        }),
+        UsuariosModule,
+        AuthModule,
+        SolicitudesModule,
+        CatalogoModule,
+      ],
+    })
+      .overrideProvider(MailService)
+      .useValue(mockMailService)
+      .overrideProvider(TurnstileService)
+      .useValue(mockTurnstileService)
+      .compile();
+
+    app = moduleRef.createNestApplication();
+    await app.init();
+
+    tokenA = await registrar('tecnico.a@elecgalapagos.com.ec');
+    tokenB = await registrar('tecnico.b@elecgalapagos.com.ec');
+    await registrar('admin@elecgalapagos.com.ec');
+    await moduleRef
+      .get<DataSource>(getDataSourceToken())
+      .getRepository(UsuarioEntity)
+      .update({ correo: 'admin@elecgalapagos.com.ec' }, { rol: 'admin' });
+    const login = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ correo: 'admin@elecgalapagos.com.ec', clave: 'clave-segura-1' })
+      .expect(200);
+    tokenAdmin = login.body.token as string;
+
+    // Una solicitud con tres unidades: todas comparten el número.
+    const res = await request(app.getHttpServer())
+      .post('/solicitudes')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        categoria: 'transformador',
+        subcategoria: 'trifasico',
+        cantidad: 3,
+        detalles: 'Reemplazo en tramo de media tensión',
+        isla: 'Isabela',
+        destino: 'Puerto Villamil',
+      })
+      .expect(201);
+    numero = res.body[0].numero as string;
+  }, 30000);
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('el solicitante descarga su comprobante en PDF', async () => {
+    const res = await descargar(`/solicitudes/numero/${numero}/comprobante`, tokenA).expect(200);
+    expect(res.headers['content-type']).toContain('application/pdf');
+    expect(res.headers['content-disposition']).toContain(`comprobante-${numero}.pdf`);
+    expect((res.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
+  });
+
+  it('el administrador también puede descargarlo', async () => {
+    await descargar(`/solicitudes/numero/${numero}/comprobante`, tokenAdmin).expect(200);
+  });
+
+  it('otro usuario no puede descargar una solicitud que no es suya', async () => {
+    await descargar(`/solicitudes/numero/${numero}/comprobante`, tokenB).expect(403);
+  });
+
+  it('responde 404 si el número no existe y 400 si el formato no es válido', async () => {
+    await descargar('/solicitudes/numero/SOL-9999/comprobante', tokenA).expect(404);
+    await descargar('/solicitudes/numero/abc/comprobante', tokenA).expect(400);
+  });
+
+  it('exige sesión', async () => {
+    await request(app.getHttpServer()).get(`/solicitudes/numero/${numero}/comprobante`).expect(401);
+  });
+});

@@ -9,8 +9,11 @@ import {
   Post,
   Query,
   Req,
+  Res,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { PeticionAutenticada } from '../auth/tipos';
 import { CatalogoService } from '../catalogo/catalogo.service';
@@ -92,6 +95,28 @@ export class SolicitudesController {
     const subcategorias = listaDeQuery(subcategoria);
     await this.catalogo.validarFiltro(categorias, subcategorias);
     return this.solicitudes.listarTodas(categorias, subcategorias);
+  }
+
+  // Comprobante PDF de una solicitud (todas sus unidades). Solo el solicitante o un administrador.
+  @Get('numero/:numero/comprobante')
+  async comprobante(
+    @Req() req: PeticionAutenticada,
+    @Param('numero') numero: string,
+    @Res({ passthrough: true }) respuesta: Response,
+  ) {
+    if (!/^SOL-\d{4,}$/.test(numero)) {
+      throw new BadRequestException('El número de solicitud no es válido.');
+    }
+    const { nombre, pdf } = await this.solicitudes.comprobantePorNumero(
+      numero,
+      req.usuario!.sub,
+      req.usuario?.rol === 'admin',
+    );
+    respuesta.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${nombre}"`,
+    });
+    return new StreamableFile(pdf);
   }
 
   // Solo la solicitud más reciente de cada tipo de material puede eliminarse.

@@ -1,8 +1,9 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { generarComprobante } from '../comprobante/comprobante-pdf';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { CodigosService } from '../codigos/codigos.service';
-import { correoCodigosAsignados } from '../mail/plantillas-codigos';
+import { correoCodigosAsignados, especificacionesDe } from '../mail/plantillas-codigos';
 import { correoAnulacion } from '../mail/plantillas-anulacion';
 import { IslaSolicitud, SolicitudEntity } from './solicitud.entity';
 import { MailService } from '../mail/mail.service';
@@ -197,5 +198,38 @@ Ingresa a Bitácora para revisar esta solicitud.`,
       .addOrderBy('s.id', 'DESC')
       .getMany();
     return filtrarPorSubcategoria(propias, subcategorias, await this.catalogo.mapaGrupos());
+  }
+
+  // Comprobante PDF de un número de solicitud: incluye todas sus unidades y sus códigos.
+  // Lo puede descargar quien la registró, y también el administrador.
+  async comprobantePorNumero(
+    numero: string,
+    usuario: string,
+    esAdmin: boolean,
+  ): Promise<{ nombre: string; pdf: Buffer }> {
+    const filas = await this.repositorio.find({ where: { numero }, order: { id: 'ASC' } });
+    if (filas.length === 0) {
+      throw new NotFoundException('No existe una solicitud con ese número.');
+    }
+    const base = filas[0];
+    if (!esAdmin && base.solicitante !== usuario) {
+      throw new ForbiddenException('Solo puedes descargar tus propias solicitudes.');
+    }
+
+    const pdf = await generarComprobante({
+      numero,
+      fecha: base.creadoEn,
+      solicitante: base.solicitante,
+      categoria: await this.catalogo.etiquetaCategoria(base.categoria),
+      subcategoria: base.subcategoria ? await this.catalogo.etiquetaSubcategoria(base.subcategoria) : null,
+      cantidad: filas.length,
+      detalles: base.detalles,
+      isla: base.isla,
+      destino: base.destino,
+      ubicacion: base.ubicacion,
+      codigos: filas.map((f) => f.codigo).filter((c): c is string => !!c),
+      especificaciones: especificacionesDe(base.categoria),
+    });
+    return { nombre: `comprobante-${numero}.pdf`, pdf };
   }
 }
