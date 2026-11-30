@@ -52,6 +52,20 @@ function iconoDe(simbolo: Simbolo | undefined, latlng: L.LatLng): L.Layer {
   return L.circleMarker(latlng, { radius: radio, color, fillColor: color, fillOpacity: 1, weight: 1 })
 }
 
+// Muestra un símbolo de la leyenda: el icono del visor, o una muestra de color.
+function SimboloVisual({ simbolo }: { simbolo: Simbolo }) {
+  if (simbolo.tipo === 'imagen') {
+    return <img src={simbolo.src} alt="" width={simbolo.ancho * ESCALA_ICONO} height={simbolo.alto * ESCALA_ICONO} />
+  }
+  if (simbolo.tipo === 'linea') {
+    return <span className="leyenda-linea" style={{ background: simbolo.color, height: Math.max(3, simbolo.grosor) }} />
+  }
+  if (simbolo.tipo === 'area') {
+    return <span className="leyenda-area" style={{ background: simbolo.relleno, borderColor: simbolo.borde }} />
+  }
+  return <span className="leyenda-punto" style={{ background: simbolo.color }} />
+}
+
 // Estilo de líneas y polígonos según el símbolo del visor.
 function estiloDe(simbolo: Simbolo | undefined): L.PathOptions {
   if (simbolo?.tipo === 'linea') return { color: simbolo.color, weight: simbolo.grosor }
@@ -88,6 +102,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   const [simbologia, setSimbologia] = useState<Record<number, SimbologiaCapa>>({})
   const areasGrupo = useRef<L.LayerGroup | null>(null)
   const [areaElegida, setAreaElegida] = useState<AreaDeTrabajo | null>(null)
+  const [leyendaAbierta, setLeyendaAbierta] = useState(false)
 
   // Mantiene las referencias al día después de cada dibujo, sin escribirlas durante el render.
   useEffect(() => {
@@ -303,6 +318,39 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       <div className="mapa-pantalla">
         <div ref={contenedor} className="mapa-contenedor" role="application" aria-label="Mapa de Galápagos" />
         {aviso && <p className="mensaje aviso" role="status">{aviso}</p>}
+        <div className="leyenda-mapa">
+          <button type="button" className="boton-leyenda" aria-expanded={leyendaAbierta} onClick={() => setLeyendaAbierta((v) => !v)}>
+            Leyenda
+          </button>
+          {leyendaAbierta && (
+            <div className="leyenda-panel" role="region" aria-label="Leyenda del mapa">
+              {capas.filter((c) => activas.includes(c.id)).length === 0 && <p className="sub">No hay capas encendidas.</p>}
+              {capas
+                .filter((c) => activas.includes(c.id))
+                .map((c) => {
+                  const sim = simbologia[c.id]
+                  return (
+                    <section key={c.id} className="leyenda-capa">
+                      <h4>{c.nombre}</h4>
+                      {!sim && <p className="sub">Cargando…</p>}
+                      {sim && sim.leyenda.length === 0 && (
+                        <div className="leyenda-item">
+                          <SimboloVisual simbolo={sim.porDefecto} />
+                          <span>{c.nombre}</span>
+                        </div>
+                      )}
+                      {sim?.leyenda.map((item) => (
+                        <div key={item.valor} className="leyenda-item">
+                          <SimboloVisual simbolo={item.simbolo} />
+                          <span>{item.etiqueta}</span>
+                        </div>
+                      ))}
+                    </section>
+                  )
+                })}
+            </div>
+          )}
+        </div>
         {areaElegida && (
           <aside className="panel-area" aria-label="Detalles del área de trabajo">
             <div className="panel-area-cabecera">

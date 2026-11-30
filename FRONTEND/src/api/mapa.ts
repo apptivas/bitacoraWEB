@@ -55,7 +55,16 @@ export type Simbolo =
   | { tipo: 'linea'; color: string; grosor: number }
   | { tipo: 'area'; relleno: string; borde: string; grosor: number }
 
+// Un tipo de elemento de la leyenda.
+export interface ItemLeyenda {
+  valor: string
+  etiqueta: string
+  simbolo: Simbolo
+}
+
 export interface SimbologiaCapa {
+  // Tipos de la capa con su nombre, para la leyenda.
+  leyenda: ItemLeyenda[]
   // Escala mínima de visualización (denominador). 0 = sin límite.
   escalaMinima: number
   campo: string | null

@@ -21,6 +21,7 @@ test.beforeEach(async ({ page }) => {
       json: {
         11: {
           campo: 'SUBTIPO',
+          leyenda: [{ valor: '6', etiqueta: 'Poste Madera', simbolo: { tipo: 'imagen', src: 'data:image/png;base64,iVBORw0KGgo=', ancho: 6, alto: 6 } }],
           porDefecto: { tipo: 'punto', color: 'rgba(0,0,0,1)', radio: 4 },
           porValor: {
             '6': { tipo: 'imagen', src: 'data:image/png;base64,iVBORw0KGgo=', ancho: 6, alto: 6 },
@@ -137,4 +138,16 @@ test('un vértice marcado se arrastra para ajustarlo', async ({ page }) => {
   if (!despues) throw new Error('El vértice desapareció');
   expect(Math.abs(despues.x - antes.x)).toBeGreaterThan(20);
   await expect(page.getByText('3 puntos marcados.')).toBeVisible();
+});
+
+// La leyenda muestra las capas encendidas con sus tipos y símbolos.
+test('la leyenda muestra las capas encendidas con su significado', async ({ page }) => {
+  // La leyenda está en el mapa principal, que es la pantalla de entrada.
+  await page.goto('http://localhost:5173/');
+
+  await page.getByRole('button', { name: 'Leyenda' }).click();
+  const leyenda = page.getByRole('region', { name: 'Leyenda del mapa' });
+  await expect(leyenda).toBeVisible();
+  await expect(leyenda.getByRole('heading', { name: 'Poste' })).toBeVisible();
+  await expect(leyenda).toContainText('Poste Madera');
 });

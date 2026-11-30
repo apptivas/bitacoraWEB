@@ -6,7 +6,16 @@ export type Simbolo =
   | { tipo: 'linea'; color: string; grosor: number }
   | { tipo: 'area'; relleno: string; borde: string; grosor: number };
 
+// Un tipo de elemento de la leyenda: su valor, su nombre y su símbolo.
+export interface ItemLeyenda {
+  valor: string;
+  etiqueta: string;
+  simbolo: Simbolo;
+}
+
 export interface SimbologiaCapa {
+  // Tipos de la capa con su nombre, para la leyenda del mapa.
+  leyenda: ItemLeyenda[];
   // Escala mínima de visualización de la capa (denominador, por ejemplo 2500 = 1:2500). 0 = sin límite.
   escalaMinima: number;
   // Campo que decide el símbolo (SUBTIPO, ALIMENTADORID...). Null si todos los elementos se dibujan igual.
@@ -78,6 +87,7 @@ export function convertirSimbolo(simbolo: SimboloEsri | null | undefined, geomet
 
 // Respuesta de GET .../FeatureServer/:id?f=json, reducida a lo que usa la simbología.
 export interface MetadatosCapaGis {
+  name?: string;
   geometryType?: string;
   minScale?: number;
   drawingInfo?: {
@@ -86,7 +96,7 @@ export interface MetadatosCapaGis {
       symbol?: SimboloEsri;
       field1?: string;
       defaultSymbol?: SimboloEsri;
-      uniqueValueInfos?: { value: string | number; symbol?: SimboloEsri }[];
+      uniqueValueInfos?: { value: string | number; label?: string; symbol?: SimboloEsri }[];
     };
   };
 }
@@ -98,18 +108,22 @@ export function simbologiaDeCapa(metadatos: MetadatosCapaGis): SimbologiaCapa {
 function simbologiaDeRenderer(metadatos: MetadatosCapaGis): Omit<SimbologiaCapa, 'escalaMinima'> {
   const geometria = metadatos.geometryType;
   const renderer = metadatos.drawingInfo?.renderer;
-  if (!renderer) return { campo: null, porDefecto: defectoPara(geometria), porValor: {} };
+  if (!renderer) return { leyenda: [], campo: null, porDefecto: defectoPara(geometria), porValor: {} };
 
   if (renderer.type === 'uniqueValue') {
     const porValor: Record<string, Simbolo> = {};
+    const leyenda: ItemLeyenda[] = [];
     for (const info of renderer.uniqueValueInfos ?? []) {
-      porValor[String(info.value)] = convertirSimbolo(info.symbol, geometria);
+      const simbolo = convertirSimbolo(info.symbol, geometria);
+      porValor[String(info.value)] = simbolo;
+      leyenda.push({ valor: String(info.value), etiqueta: info.label ?? String(info.value), simbolo });
     }
     return {
+      leyenda,
       campo: renderer.field1 ?? null,
       porDefecto: convertirSimbolo(renderer.defaultSymbol, geometria),
       porValor,
     };
   }
-  return { campo: null, porDefecto: convertirSimbolo(renderer.symbol, geometria), porValor: {} };
+  return { leyenda: [], campo: null, porDefecto: convertirSimbolo(renderer.symbol, geometria), porValor: {} };
 }
