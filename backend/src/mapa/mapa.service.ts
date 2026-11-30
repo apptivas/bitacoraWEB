@@ -17,6 +17,9 @@ import {
   validarArea,
 } from './mapa-gis';
 import { MetadatosCapaGis, SimbologiaCapa, simbologiaDeCapa } from './simbologia-gis';
+import { SimbologiaPersonalEntity } from './simbologia-personal.entity';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 
 // Capa de Calles y su campo con el nombre.
 const ID_CAPA_CALLES = 17;
@@ -26,6 +29,40 @@ const CAMPO_NOMBRE_CALLE = 'NOMBREDECALLE';
 export class MapaService {
   // Simbología ya leída de cada capa. Solo se guardan las capas que respondieron.
   private simbologiaCache = new Map<number, SimbologiaCapa>();
+
+  constructor(
+    @InjectRepository(SimbologiaPersonalEntity)
+    private readonly personal: Repository<SimbologiaPersonalEntity>,
+  ) {}
+
+  // Iconos propios de los administradores.
+  listarPersonal(): Promise<SimbologiaPersonalEntity[]> {
+    return this.personal.find({ order: { capa: 'ASC', valor: 'ASC' } });
+  }
+
+  async guardarPersonal(datos: Record<string, unknown>): Promise<SimbologiaPersonalEntity> {
+    const capa = Number(datos.capa);
+    if (!CAPAS_GIS.some((c) => c.id === capa)) throw new BadRequestException('La capa no existe.');
+    const valor = typeof datos.valor === 'string' ? datos.valor.trim() : '';
+    if (!/^[\w.*-]{1,60}$/.test(valor)) {
+      throw new BadRequestException('El tipo de elemento no es válido.');
+    }
+    const imagen = typeof datos.imagen === 'string' ? datos.imagen : '';
+    if (!/^data:image\/(png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(imagen) || imagen.length > 200000) {
+      throw new BadRequestException('La imagen debe ser PNG, JPEG o GIF y pesar menos de 150 KB.');
+    }
+    const tamano = (medida: unknown) => (Number.isInteger(medida) ? (medida as number) : 16);
+    const ancho = tamano(datos.ancho);
+    const alto = tamano(datos.alto);
+    if (ancho < 4 || ancho > 96 || alto < 4 || alto > 96) {
+      throw new BadRequestException('El tamaño del icono debe estar entre 4 y 96 píxeles.');
+    }
+    return this.personal.save(this.personal.create({ capa, valor, imagen, ancho, alto }));
+  }
+
+  async quitarPersonal(capa: number, valor: string): Promise<void> {
+    await this.personal.delete({ capa, valor });
+  }
 
   listarCapas(): readonly CapaGis[] {
     return CAPAS_GIS;

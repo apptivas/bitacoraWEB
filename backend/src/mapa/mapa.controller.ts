@@ -1,6 +1,11 @@
 import {
   BadRequestException,
+  Body,
   Controller,
+  Delete,
+  ForbiddenException,
+  Req,
+  Put,
   Get,
   Param,
   ParseIntPipe,
@@ -13,6 +18,13 @@ import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Area } from './mapa-gis';
 import { MapaService } from './mapa.service';
+import type { PeticionAutenticada } from '../auth/tipos';
+
+function exigirAdministrador(req: PeticionAutenticada): void {
+  if (req.usuario?.rol !== 'admin') {
+    throw new ForbiddenException('Solo un administrador puede cambiar los iconos del mapa.');
+  }
+}
 
 // Capas del mapa de Geomática. Pasan por el backend para no depender de los permisos del navegador.
 @Controller('mapa')
@@ -23,6 +35,29 @@ export class MapaController {
   @Get('capas')
   listarCapas() {
     return this.mapa.listarCapas();
+  }
+
+  // Iconos propios que los administradores asignan a los tipos de elemento.
+  @Get('simbologia-personal')
+  listarPersonal() {
+    return this.mapa.listarPersonal();
+  }
+
+  @Put('simbologia-personal')
+  guardarPersonal(@Req() req: PeticionAutenticada, @Body() body: Record<string, unknown>) {
+    exigirAdministrador(req);
+    return this.mapa.guardarPersonal(body ?? {});
+  }
+
+  @Delete('simbologia-personal/:capa/:valor')
+  async quitarPersonal(
+    @Req() req: PeticionAutenticada,
+    @Param('capa', ParseIntPipe) capa: number,
+    @Param('valor') valor: string,
+  ) {
+    exigirAdministrador(req);
+    await this.mapa.quitarPersonal(capa, valor);
+    return { capa, valor };
   }
 
   // Símbolos de las capas (iconos y colores del visor de Geomática).
