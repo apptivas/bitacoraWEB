@@ -14,6 +14,12 @@ export class MapaController {
     return this.mapa.listarCapas();
   }
 
+  // Símbolos de las capas (iconos y colores del visor de Geomática).
+  @Get('simbologia')
+  simbologia() {
+    return this.mapa.simbologia();
+  }
+
   @Get('capas/:id')
   elementos(
     @Param('id', ParseIntPipe) id: number,

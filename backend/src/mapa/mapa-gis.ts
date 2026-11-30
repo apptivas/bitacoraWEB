@@ -75,15 +75,18 @@ export interface GeoJsonRespuesta {
   type: 'FeatureCollection';
   features: {
     type: 'Feature';
-    properties: { id: number | null };
+    properties: { id: number | null; valor: string | null };
     geometry: { type: 'Point' | 'MultiLineString' | 'Polygon'; coordinates: unknown } | null;
   }[];
   limitado: boolean;
 }
 
-export function esriAGeoJson(respuesta: RespuestaGis): GeoJsonRespuesta {
+export function esriAGeoJson(respuesta: RespuestaGis, campo: string | null = null): GeoJsonRespuesta {
   const features = (respuesta.features ?? []).map((f) => {
     const id = typeof f.attributes.OBJECTID === 'number' ? f.attributes.OBJECTID : null;
+    // Valor que decide el símbolo del elemento (subtipo, alimentador...).
+    const bruto = campo ? f.attributes[campo] : null;
+    const valor = typeof bruto === 'string' || typeof bruto === 'number' ? String(bruto) : null;
     const g = f.geometry;
     let geometry: GeoJsonRespuesta['features'][number]['geometry'] = null;
     if (g && typeof g.x === 'number' && typeof g.y === 'number') {
@@ -93,7 +96,7 @@ export function esriAGeoJson(respuesta: RespuestaGis): GeoJsonRespuesta {
     } else if (g?.rings?.length) {
       geometry = { type: 'Polygon', coordinates: g.rings };
     }
-    return { type: 'Feature' as const, properties: { id }, geometry };
+    return { type: 'Feature' as const, properties: { id, valor }, geometry };
   });
   return { type: 'FeatureCollection', features, limitado: respuesta.exceededTransferLimit === true };
 }

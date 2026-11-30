@@ -15,8 +15,30 @@ test.beforeEach(async ({ page }) => {
         { id: 5, nombre: 'Puesto Transformación Distribución', geometria: 'punto' },
       ],
     }));
+  // Simbología del visor: el subtipo 6 de postes tiene su propio icono.
+  await page.route(/\/mapa\/simbologia$/, (ruta) =>
+    ruta.fulfill({
+      json: {
+        11: {
+          campo: 'SUBTIPO',
+          porDefecto: { tipo: 'punto', color: 'rgba(0,0,0,1)', radio: 4 },
+          porValor: {
+            '6': { tipo: 'imagen', src: 'data:image/png;base64,iVBORw0KGgo=', ancho: 6, alto: 6 },
+          },
+        },
+      },
+    }));
   await page.route(/\/mapa\/capas\/\d+\?/, (ruta) =>
-    ruta.fulfill({ json: { type: 'FeatureCollection', capa: 'Poste', limitado: false, features: [] } }));
+    ruta.fulfill({
+      json: {
+        type: 'FeatureCollection',
+        capa: 'Poste',
+        limitado: false,
+        features: [
+          { type: 'Feature', properties: { id: 1, valor: '6' }, geometry: { type: 'Point', coordinates: [-90.31, -0.74] } },
+        ],
+      },
+    }));
 });
 
 test('el formulario marca un área con clics en el mapa', async ({ page }) => {
@@ -51,4 +73,22 @@ test('las capas de Geomática se pueden encender y apagar', async ({ page }) => 
   await expect(poste).toBeChecked();
   await poste.uncheck();
   await expect(poste).not.toBeChecked();
+});
+
+// Cada elemento se dibuja con el icono del visor según su subtipo.
+test('un poste de subtipo 6 se dibuja con su icono del visor de Geomática', async ({ page }) => {
+  await page.goto('http://localhost:5173/');
+  await page.getByRole('button', { name: 'SOLICITUDES' }).click();
+  await page.getByText('Solicitar elementos', { exact: true }).click();
+
+  // Los elementos se cargan desde el zoom 13: se acerca el mapa con su botón de zoom.
+  await expect(page.locator('.leaflet-control-zoom-in')).toBeVisible();
+  // Un clic a la vez: el mapa termina su animación de zoom entre clics.
+  await page.locator('.leaflet-control-zoom-in').click();
+  await page.waitForTimeout(800);
+  await page.locator('.leaflet-control-zoom-in').click();
+  await page.waitForTimeout(800);
+
+  const icono = page.locator('img.leaflet-marker-icon[src^="data:image/png"]');
+  await expect(icono).toHaveCount(1);
 });

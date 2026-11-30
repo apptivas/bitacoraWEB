@@ -47,3 +47,31 @@ export async function cargarCapa(id: number, area: AreaMapa): Promise<RespuestaC
   }
   return (await respuesta.json()) as RespuestaCapa
 }
+
+// Simbología de las capas, igual que en el visor de Geomática. Se pide una sola vez.
+export type Simbolo =
+  | { tipo: 'imagen'; src: string; ancho: number; alto: number }
+  | { tipo: 'punto'; color: string; radio: number }
+  | { tipo: 'linea'; color: string; grosor: number }
+  | { tipo: 'area'; relleno: string; borde: string; grosor: number }
+
+export interface SimbologiaCapa {
+  campo: string | null
+  porDefecto: Simbolo
+  porValor: Record<string, Simbolo>
+}
+
+let simbologiaCache: Promise<Record<number, SimbologiaCapa>> | null = null
+
+export function cargarSimbologia(): Promise<Record<number, SimbologiaCapa>> {
+  if (!simbologiaCache) {
+    simbologiaCache = fetch('/mapa/simbologia', { headers: cabeceras() }).then(async (respuesta) => {
+      if (!respuesta.ok) {
+        simbologiaCache = null
+        throw new Error('No se pudo cargar la simbología del mapa.')
+      }
+      return (await respuesta.json()) as Record<number, SimbologiaCapa>
+    })
+  }
+  return simbologiaCache
+}

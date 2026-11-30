@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { cargarCapa, listarCapasMapa, type AreaMapa, type CapaMapa } from '../api/mapa'
+import {
+  cargarCapa,
+  cargarSimbologia,
+  listarCapasMapa,
+  type AreaMapa,
+  type CapaMapa,
+  type Simbolo,
+  type SimbologiaCapa,
+} from '../api/mapa'
 import '../mapa.css'
 
 // Vértice del polígono: [latitud, longitud].
@@ -14,6 +22,32 @@ const ZOOM_MINIMO_CAPAS = 13
 const VERTICES_MAXIMOS = 200
 // Capas que aparecen encendidas al abrir el mapa: postes, transformadores de distribución y subestaciones.
 const CAPAS_INICIALES = [11, 5, 13]
+
+// Símbolo de un elemento según su valor (subtipo o alimentador), o el símbolo general de la capa.
+function simboloDe(sim: SimbologiaCapa | undefined, valor: unknown): Simbolo | undefined {
+  if (!sim) return undefined
+  const clave = valor === null || valor === undefined ? '' : String(valor)
+  return sim.porValor[clave] ?? sim.porDefecto
+}
+
+// Icono de punto con la imagen del visor, o un círculo de color si no hay imagen.
+function iconoDe(simbolo: Simbolo | undefined, latlng: L.LatLng): L.Layer {
+  if (simbolo?.tipo === 'imagen') {
+    return L.marker(latlng, {
+      icon: L.icon({ iconUrl: simbolo.src, iconSize: [simbolo.ancho, simbolo.alto], iconAnchor: [simbolo.ancho / 2, simbolo.alto / 2] }),
+    })
+  }
+  const color = simbolo?.tipo === 'punto' ? simbolo.color : 'rgba(11,79,108,1)'
+  const radio = simbolo?.tipo === 'punto' ? simbolo.radio : 4
+  return L.circleMarker(latlng, { radius: radio, color, fillColor: color, fillOpacity: 1, weight: 1 })
+}
+
+// Estilo de líneas y polígonos según el símbolo del visor.
+function estiloDe(simbolo: Simbolo | undefined): L.PathOptions {
+  if (simbolo?.tipo === 'linea') return { color: simbolo.color, weight: simbolo.grosor }
+  if (simbolo?.tipo === 'area') return { color: simbolo.borde, weight: simbolo.grosor, fillColor: simbolo.relleno, fillOpacity: 1 }
+  return { color: '#2b7bb9', weight: 2 }
+}
 
 interface Props {
   poligono: Vertice[] | null
@@ -36,6 +70,7 @@ export default function MapaSolicitud({ poligono, onCambiar }: Props) {
   const [capas, setCapas] = useState<CapaMapa[]>([])
   const [activas, setActivas] = useState<number[]>(CAPAS_INICIALES)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [simbologia, setSimbologia] = useState<Record<number, SimbologiaCapa>>({})
 
   // Mantiene las referencias al día después de cada dibujo, sin escribirlas durante el render.
   useEffect(() => {
@@ -65,6 +100,19 @@ export default function MapaSolicitud({ poligono, onCambiar }: Props) {
     return () => {
       m.remove()
       mapa.current = null
+    }
+  }, [])
+
+  // Simbología del visor, una sola vez.
+  useEffect(() => {
+    let vigente = true
+    cargarSimbologia()
+      .then((datos) => {
+        if (vigente) setSimbologia(datos)
+      })
+      .catch(() => undefined)
+    return () => {
+      vigente = false
     }
   }, [])
 
@@ -109,6 +157,8 @@ export default function MapaSolicitud({ poligono, onCambiar }: Props) {
       setAviso(`Acerca el mapa (zoom ${ZOOM_MINIMO_CAPAS} o más) para ver los elementos de Geomática.`)
       return
     }
+    // Con el zoom suficiente, el aviso de zoom se quita antes de cargar.
+    setAviso(null)
     const limites = m.getBounds()
     const area: AreaMapa = {
       minLon: limites.getWest(),
@@ -122,10 +172,10 @@ export default function MapaSolicitud({ poligono, onCambiar }: Props) {
           const anterior = capasGis.current.get(id)
           anterior?.remove()
           if (!mapa.current) return
+          const sim = simbologia[id]
           const capa = L.geoJSON(datos.features as GeoJSON.Feature[], {
-            pointToLayer: (_, latlng) =>
-              L.circleMarker(latlng, { radius: 4, color: '#0b4f6c', weight: 1, fillColor: '#2b7bb9', fillOpacity: 0.85 }),
-            style: () => ({ color: '#2b7bb9', weight: 2 }),
+            pointToLayer: (f, latlng) => iconoDe(simboloDe(sim, f.properties?.valor), latlng),
+            style: (f) => estiloDe(simboloDe(sim, f?.properties?.valor)),
           }).addTo(mapa.current)
           capasGis.current.set(id, capa)
           if (datos.limitado) {
@@ -146,6 +196,11 @@ export default function MapaSolicitud({ poligono, onCambiar }: Props) {
   useEffect(() => {
     refrescar.current = refrescarMapa
   })
+
+  // Cuando llega la simbología, se vuelve a dibujar el área visible con sus iconos.
+  useEffect(() => {
+    if (Object.keys(simbologia).length > 0) refrescar.current()
+  }, [simbologia])
 
   // Al encender o apagar una capa, se vuelve a consultar el área visible.
   useEffect(() => {
