@@ -56,6 +56,8 @@ export type Simbolo =
   | { tipo: 'area'; relleno: string; borde: string; grosor: number }
 
 export interface SimbologiaCapa {
+  // Escala mínima de visualización (denominador). 0 = sin límite.
+  escalaMinima: number
   campo: string | null
   porDefecto: Simbolo
   porValor: Record<string, Simbolo>

@@ -23,6 +23,8 @@ const ZOOM_INICIAL = 11
 // Desde este zoom se consultan los elementos (el servidor no atiende áreas más grandes).
 const ZOOM_MINIMO_CAPAS = 13
 const VERTICES_MAXIMOS = 200
+// Factor de tamaño de los iconos del visor.
+const ESCALA_ICONO = 2
 // Capas que aparecen encendidas al abrir el mapa: postes, transformadores de distribución y subestaciones.
 const CAPAS_INICIALES = [11, 5, 13]
 
@@ -37,7 +39,12 @@ function simboloDe(sim: SimbologiaCapa | undefined, valor: unknown): Simbolo | u
 function iconoDe(simbolo: Simbolo | undefined, latlng: L.LatLng): L.Layer {
   if (simbolo?.tipo === 'imagen') {
     return L.marker(latlng, {
-      icon: L.icon({ iconUrl: simbolo.src, iconSize: [simbolo.ancho, simbolo.alto], iconAnchor: [simbolo.ancho / 2, simbolo.alto / 2] }),
+      icon: L.icon({
+        iconUrl: simbolo.src,
+        // Los iconos se agrandan para distinguirlos en el mapa (el original mide unos 6 a 8 píxeles).
+        iconSize: [simbolo.ancho * ESCALA_ICONO, simbolo.alto * ESCALA_ICONO],
+        iconAnchor: [(simbolo.ancho * ESCALA_ICONO) / 2, (simbolo.alto * ESCALA_ICONO) / 2],
+      }),
     })
   }
   const color = simbolo?.tipo === 'punto' ? simbolo.color : 'rgba(11,79,108,1)'
@@ -232,7 +239,18 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       maxLon: limites.getEast(),
       maxLat: limites.getNorth(),
     }
+    // Escala actual del mapa (denominador), con la misma referencia que usa el visor de Geomática.
+    const escala = (591657527 * Math.cos((m.getCenter().lat * Math.PI) / 180)) / 2 ** m.getZoom()
+    let ocultas = false
     activas.forEach((id) => {
+      // Como en el visor: una capa solo se ve con la escala que indica el servicio.
+      const minima = simbologia[id]?.escalaMinima ?? 0
+      if (minima > 0 && escala > minima) {
+        capasGis.current.get(id)?.remove()
+        capasGis.current.delete(id)
+        ocultas = true
+        return
+      }
       cargarCapa(id, area)
         .then((datos) => {
           const anterior = capasGis.current.get(id)
@@ -250,6 +268,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
         })
         .catch((err: Error) => setAviso(err.message))
     })
+    if (ocultas) setAviso('Acerca más el mapa para ver algunas capas (escala mínima de visualización).')
     // Las capas que se apagaron se quitan.
     capasGis.current.forEach((capa, id) => {
       if (!activas.includes(id)) {

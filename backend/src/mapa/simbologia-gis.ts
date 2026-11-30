@@ -7,6 +7,8 @@ export type Simbolo =
   | { tipo: 'area'; relleno: string; borde: string; grosor: number };
 
 export interface SimbologiaCapa {
+  // Escala mínima de visualización de la capa (denominador, por ejemplo 2500 = 1:2500). 0 = sin límite.
+  escalaMinima: number;
   // Campo que decide el símbolo (SUBTIPO, ALIMENTADORID...). Null si todos los elementos se dibujan igual.
   campo: string | null;
   porDefecto: Simbolo;
@@ -77,6 +79,7 @@ export function convertirSimbolo(simbolo: SimboloEsri | null | undefined, geomet
 // Respuesta de GET .../FeatureServer/:id?f=json, reducida a lo que usa la simbología.
 export interface MetadatosCapaGis {
   geometryType?: string;
+  minScale?: number;
   drawingInfo?: {
     renderer?: {
       type?: string;
@@ -89,6 +92,10 @@ export interface MetadatosCapaGis {
 }
 
 export function simbologiaDeCapa(metadatos: MetadatosCapaGis): SimbologiaCapa {
+  return { ...simbologiaDeRenderer(metadatos), escalaMinima: metadatos.minScale ?? 0 };
+}
+
+function simbologiaDeRenderer(metadatos: MetadatosCapaGis): Omit<SimbologiaCapa, 'escalaMinima'> {
   const geometria = metadatos.geometryType;
   const renderer = metadatos.drawingInfo?.renderer;
   if (!renderer) return { campo: null, porDefecto: defectoPara(geometria), porValor: {} };
