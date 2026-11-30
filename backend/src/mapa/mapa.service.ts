@@ -179,6 +179,9 @@ export class MapaService {
       const campo = sim[id]?.campo;
       if (!campo) continue;
       const valores = (seleccion[id] ?? []).filter((v) => /^[\w.-]{1,60}$/.test(v));
+      // Si están todos los tipos marcados no hace falta filtro (y la dirección sería demasiado larga).
+      const todos = sim[id].leyenda.map((item) => item.valor);
+      if (todos.length > 0 && todos.every((v) => valores.includes(v))) continue;
       const numerico = campo === 'SUBTIPO' && valores.every((v) => /^\d+$/.test(v));
       const lista = valores.map((v) => (numerico ? v : `'${v}'`)).join(',');
       definiciones[String(id)] = `${campo} IN (${lista})`;
