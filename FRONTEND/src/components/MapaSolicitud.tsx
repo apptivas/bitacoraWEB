@@ -93,7 +93,10 @@ export default function MapaSolicitud({ poligono, onCambiar }: Props) {
         setAviso(`Se pueden marcar hasta ${VERTICES_MAXIMOS} puntos.`)
         return
       }
-      alCambiar.current([...actual, [evento.latlng.lat, evento.latlng.lng]])
+      // Se actualiza la referencia de inmediato: dos clics seguidos no deben perder puntos.
+      const nuevo: Vertice[] = [...actual, [evento.latlng.lat, evento.latlng.lng]]
+      poligonoActual.current = nuevo
+      alCambiar.current(nuevo)
     })
     m.on('moveend', () => refrescar.current())
     mapa.current = m

@@ -92,3 +92,21 @@ test('un poste de subtipo 6 se dibuja con su icono del visor de Geomática', asy
   const icono = page.locator('img.leaflet-marker-icon[src^="data:image/png"]');
   await expect(icono).toHaveCount(1);
 });
+
+// Un polígono con muchos puntos: clics seguidos no deben perder ninguno.
+test('se pueden marcar muchos puntos sin perder ninguno', async ({ page }) => {
+  await page.goto('http://localhost:5173/');
+  await page.getByRole('button', { name: 'SOLICITUDES' }).click();
+  await page.getByText('Solicitar elementos', { exact: true }).click();
+
+  const mapa = page.getByRole('application', { name: 'Mapa de Galápagos' });
+  const caja = await mapa.boundingBox();
+  if (!caja) throw new Error('El mapa no tiene tamaño');
+  const posiciones = [
+    [0.2, 0.2], [0.8, 0.2], [0.85, 0.5], [0.8, 0.8], [0.5, 0.9], [0.2, 0.8], [0.15, 0.5], [0.45, 0.45],
+  ];
+  for (const [x, y] of posiciones) {
+    await mapa.click({ position: { x: caja.width * x, y: caja.height * y } });
+  }
+  await expect(page.getByText('8 puntos marcados.')).toBeVisible();
+});
