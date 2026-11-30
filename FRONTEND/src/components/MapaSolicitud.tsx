@@ -4,10 +4,15 @@ import 'leaflet/dist/leaflet.css'
 import {
   cargarCapa,
   cargarSimbologia,
+  guardarIconoPersonal,
   imagenDeMapa,
+  leerIcono,
   listarCapasMapa,
+  listarIconosPersonales,
+  quitarIconoPersonal,
   type AreaMapa,
   type CapaMapa,
+  type IconoPersonal,
   type Simbolo,
   type SimbologiaCapa,
 } from '../api/mapa'
@@ -61,6 +66,90 @@ function SimboloVisual({ simbolo }: { simbolo: Simbolo }) {
   return <span className="leyenda-punto" style={{ background: simbolo.color }} />
 }
 
+// Icono de un elemento: el asignado por el administrador, o el icono de Geomática.
+function iconoDeElemento(
+  sim: SimbologiaCapa | undefined,
+  iconos: IconoPersonal[],
+  capa: number,
+  valor: string | null,
+): L.Icon | null {
+  const propio =
+    iconos.find((i) => i.capa === capa && valor !== null && i.valor === valor) ??
+    iconos.find((i) => i.capa === capa && i.valor === '*')
+  if (propio) {
+    return L.icon({
+      iconUrl: propio.imagen,
+      iconSize: [propio.ancho, propio.alto],
+      iconAnchor: [propio.ancho / 2, propio.alto / 2],
+    })
+  }
+  const simbolo: Simbolo | undefined = (valor !== null ? sim?.porValor[valor] : undefined) ?? sim?.porDefecto
+  if (!simbolo || simbolo.tipo !== 'imagen') return null
+  const ancho = simbolo.ancho * ESCALA_ICONO
+  const alto = simbolo.alto * ESCALA_ICONO
+  return L.icon({ iconUrl: simbolo.src, iconSize: [ancho, alto], iconAnchor: [ancho / 2, alto / 2] })
+}
+
+// Botones de la leyenda para asignar o quitar el icono de un tipo de elemento (solo administrador).
+function AccionesIcono({
+  capa,
+  valor,
+  tienePropio,
+  alCambiar,
+}: {
+  capa: number
+  valor: string
+  tienePropio: boolean
+  alCambiar: () => void
+}) {
+  const [error, setError] = useState<string | null>(null)
+
+  async function subir(archivo: File) {
+    setError(null)
+    try {
+      const icono = await leerIcono(archivo)
+      await guardarIconoPersonal({ capa, valor, ...icono })
+      alCambiar()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo guardar el icono.')
+    }
+  }
+
+  async function quitar() {
+    setError(null)
+    try {
+      await quitarIconoPersonal(capa, valor)
+      alCambiar()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo quitar el icono.')
+    }
+  }
+
+  return (
+    <span className="leyenda-acciones">
+      <label className="boton-icono">
+        Cambiar icono
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/gif"
+          hidden
+          onChange={(e) => {
+            const archivo = e.target.files?.[0]
+            if (archivo) void subir(archivo)
+            e.target.value = ''
+          }}
+        />
+      </label>
+      {tienePropio && (
+        <button type="button" className="boton-texto" onClick={() => void quitar()}>
+          Quitar
+        </button>
+      )}
+      {error && <span className="mensaje error">{error}</span>}
+    </span>
+  )
+}
+
 interface Props {
   poligono: Vertice[] | null
   onCambiar: (poligono: Vertice[] | null) => void
@@ -68,11 +157,13 @@ interface Props {
   soloVer?: boolean
   // Áreas de trabajo a dibujar (solo en la vista de visualizar áreas).
   areas?: AreaDeTrabajo[]
+  // El administrador puede asignar iconos propios desde la leyenda.
+  esAdmin?: boolean
 }
 
 // Mapa para marcar el área donde se usarán los materiales: cada clic agrega un punto del polígono.
 // Encima se muestran las capas de Geomática. El fondo es de Esri (gris, sin lugares) y los elementos vienen del servicio del GIS.
-export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, areas }: Props) {
+export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, areas, esAdmin = false }: Props) {
   const soloVerRef = useRef(soloVer)
   const contenedor = useRef<HTMLDivElement>(null)
   const mapa = useRef<L.Map | null>(null)
@@ -95,6 +186,10 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   const areasGrupo = useRef<L.LayerGroup | null>(null)
   const [areaElegida, setAreaElegida] = useState<AreaDeTrabajo | null>(null)
   const [leyendaAbierta, setLeyendaAbierta] = useState(false)
+  // Iconos propios asignados por el administrador.
+  const [iconos, setIconos] = useState<IconoPersonal[]>([])
+  // Capas dibujadas elemento por elemento (las que tienen iconos propios).
+  const marcadoresCapa = useRef(new Map<number, L.LayerGroup>())
 
   // Mantiene las referencias al día después de cada dibujo, sin escribirlas durante el render.
   useEffect(() => {
@@ -270,10 +365,59 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       .catch(() => undefined)
   }
 
+  // Dibuja cada elemento de las capas que tienen iconos propios, con su icono.
+  function refrescarMarcadores(m: L.Map, capas: number[]) {
+    for (const [id, grupo] of marcadoresCapa.current) {
+      if (!capas.includes(id)) {
+        grupo.remove()
+        marcadoresCapa.current.delete(id)
+      }
+    }
+    if (m.getZoom() < ZOOM_MINIMO_CAPAS) {
+      marcadoresCapa.current.forEach((grupo) => grupo.clearLayers())
+      return
+    }
+    const limites = m.getBounds()
+    const area: AreaMapa = {
+      minLon: limites.getWest(),
+      minLat: limites.getSouth(),
+      maxLon: limites.getEast(),
+      maxLat: limites.getNorth(),
+    }
+    for (const id of capas) {
+      cargarCapa(id, area)
+        .then((datos) => {
+          if (!mapa.current || !capas.includes(id)) return
+          let grupo = marcadoresCapa.current.get(id)
+          if (!grupo) {
+            grupo = L.layerGroup().addTo(mapa.current)
+            marcadoresCapa.current.set(id, grupo)
+          }
+          grupo.clearLayers()
+          for (const elemento of datos.features) {
+            const valor = (elemento.properties?.valor as string | null) ?? null
+            const icono = iconoDeElemento(simbologia[id], iconos, id, valor)
+            L.geoJSON(elemento, {
+              pointToLayer: (_, punto) =>
+                icono
+                  ? L.marker(punto, { icon: icono })
+                  : L.circleMarker(punto, { radius: 4, color: '#0b4f6c', fillColor: '#2b7bb9', fillOpacity: 1, weight: 1 }),
+              style: () => ({ color: '#2b7bb9', weight: 2 }),
+            }).addTo(grupo)
+          }
+        })
+        .catch(() => undefined)
+    }
+  }
+
   function refrescarMapa() {
     const m = mapa.current
     if (!m) return
     refrescarNombres(m)
+    // Las capas con iconos propios se dibujan elemento por elemento; el resto, como imagen de Geomática.
+    const conIconos = activas.filter((id) => iconos.some((i) => i.capa === id))
+    const enImagen = activas.filter((id) => !conIconos.includes(id))
+    refrescarMarcadores(m, conIconos)
     const quitarImagen = () => {
       imagenRef.current?.remove()
       imagenRef.current = null
@@ -283,7 +427,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       setAviso(`Acerca el mapa (zoom ${ZOOM_MINIMO_CAPAS} o más) para ver los elementos de Geomática.`)
       return
     }
-    if (activas.length === 0) {
+    if (enImagen.length === 0) {
       quitarImagen()
       setAviso(null)
       return
@@ -299,7 +443,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       maxLat: String(limites.getNorth()),
       ancho: String(Math.round(tamano.x)),
       alto: String(Math.round(tamano.y)),
-      capas: activas.join(','),
+      capas: enImagen.join(','),
     })
     imagenDeMapa(parametros)
       .then((direccion) => {
@@ -324,6 +468,21 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   useEffect(() => {
     if (Object.keys(simbologia).length > 0) refrescar.current()
   }, [simbologia])
+
+  // Cuando cambian los iconos propios, se vuelve a dibujar.
+  useEffect(() => {
+    refrescar.current()
+  }, [iconos])
+
+  // Iconos propios asignados por el administrador.
+  function cargarIconos() {
+    listarIconosPersonales()
+      .then(setIconos)
+      .catch(() => undefined)
+  }
+  useEffect(() => {
+    cargarIconos()
+  }, [])
 
   // Al encender o apagar una capa, se vuelve a consultar el área visible.
   useEffect(() => {
@@ -362,12 +521,22 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
                           <span>{c.nombre}</span>
                         </div>
                       )}
-                      {sim?.leyenda.map((item) => (
-                        <div key={item.valor} className="leyenda-item">
-                          <SimboloVisual simbolo={item.simbolo} />
-                          <span>{item.etiqueta}</span>
-                        </div>
-                      ))}
+                      {sim?.leyenda.map((item) => {
+                        const propio = iconos.find((i) => i.capa === c.id && i.valor === item.valor)
+                        return (
+                          <div key={item.valor} className="leyenda-item">
+                            {propio ? (
+                              <img src={propio.imagen} alt="" width={propio.ancho} height={propio.alto} />
+                            ) : (
+                              <SimboloVisual simbolo={item.simbolo} />
+                            )}
+                            <span>{item.etiqueta}</span>
+                            {esAdmin && (
+                              <AccionesIcono capa={c.id} valor={item.valor} tienePropio={!!propio} alCambiar={cargarIconos} />
+                            )}
+                          </div>
+                        )
+                      })}
                     </section>
                   )
                 })}

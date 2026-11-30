@@ -77,8 +77,8 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
 
       <div className="lobby-cuerpo">
         <section className="lobby-contenido">
-          {vista === 'mapa' && <MapaSolicitud soloVer poligono={poligonoVer} onCambiar={() => undefined} />}
-          {vista === 'areas' && <MapaSolicitud soloVer poligono={null} areas={areas} onCambiar={() => undefined} />}
+          {vista === 'mapa' && <MapaSolicitud soloVer poligono={poligonoVer} onCambiar={() => undefined} esAdmin={esAdmin} />}
+          {vista === 'areas' && <MapaSolicitud soloVer poligono={null} areas={areas} onCambiar={() => undefined} esAdmin={esAdmin} />}
           {vista === 'catalogo' && (
             <CatalogoPage
               onSolicitar={(tipo) => {
