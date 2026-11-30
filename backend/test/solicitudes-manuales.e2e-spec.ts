@@ -144,6 +144,14 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     expect(correo?.mensaje).toContain('7,5 metros');
   });
 
+  it('los números de solicitud son consecutivos, aunque una tenga varias unidades', async () => {
+    const primera = await crear(tokenA, { ...solicitudValida, cantidad: 3 }).expect(201);
+    const segunda = await crear(tokenA, { ...solicitudValida, cantidad: 1 }).expect(201);
+    const n1 = Number(primera.body[0].numero.slice(4));
+    const n2 = Number(segunda.body[0].numero.slice(4));
+    expect(n2).toBe(n1 + 1);
+  });
+
   it('continúa la secuencia de cada categoría y rechaza las categorías sin código', async () => {
     const trafo = await crear(tokenA, {
       ...solicitudValida,

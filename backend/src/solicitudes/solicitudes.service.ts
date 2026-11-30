@@ -1,7 +1,7 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { generarComprobante } from '../comprobante/comprobante-pdf';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, EntityManager, Repository } from 'typeorm';
 import { CodigosService } from '../codigos/codigos.service';
 import { correoCodigosAsignados, especificacionesDe } from '../mail/plantillas-codigos';
 import { correoAnulacion } from '../mail/plantillas-anulacion';
@@ -41,22 +41,29 @@ export class SolicitudesService {
     private readonly catalogo: CatalogoService,
   ) {}
 
+  // Siguiente número de solicitud: uno más que el mayor usado. No depende de los ids de la base,
+  // que cuentan cada unidad, así los números quedan consecutivos.
+  private async siguienteNumero(manager: EntityManager): Promise<string> {
+    const fila = await manager
+      .getRepository(SolicitudEntity)
+      .createQueryBuilder('s')
+      .select('MAX(CAST(SUBSTR(s.numero, 5) AS INTEGER))', 'maximo')
+      .where('s.numero IS NOT NULL')
+      .getRawOne<{ maximo: number | null }>();
+    return formatearNumeroSolicitud((fila?.maximo ?? 0) + 1);
+  }
+
   // Cada unidad pedida es una fila propia (cantidad 1) con su código, pero todas comparten
-  // el mismo número de solicitud, el de la primera unidad. Se crean en una sola transacción.
+  // el mismo número de solicitud. Se crean en una sola transacción.
   async crear(solicitante: string, datos: DatosSolicitud): Promise<SolicitudEntity[]> {
     const solicitudes = await this.dataSource.transaction(async (manager) => {
       const repositorioTx = manager.getRepository(SolicitudEntity);
       const creadas: SolicitudEntity[] = [];
-      let numero: string | null = null;
+      const numero = await this.siguienteNumero(manager);
       for (let i = 0; i < datos.cantidad; i++) {
         const guardada = await repositorioTx.save(
           repositorioTx.create({ ...datos, cantidad: 1, solicitante, numero }),
         );
-        if (numero === null) {
-          numero = formatearNumeroSolicitud(guardada.id);
-          guardada.numero = numero;
-          await repositorioTx.save(guardada);
-        }
         await this.codigos.asignarParaSolicitud(manager, guardada);
         creadas.push(guardada);
       }
