@@ -71,10 +71,10 @@ test('las capas de Geomática se pueden encender y apagar', async ({ page }) => 
 
   const poste = page.getByLabel('Poste', { exact: true });
   await expect(poste).toBeVisible();
-  // Ninguna capa viene marcada al abrir.
-  await expect(poste).not.toBeChecked();
-  await poste.check();
+  // Todas las capas vienen marcadas al abrir.
   await expect(poste).toBeChecked();
+  await poste.uncheck();
+  await expect(poste).not.toBeChecked();
 });
 
 // Al acercarse, el mapa muestra la imagen de Geomática con la simbología del visor.

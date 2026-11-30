@@ -47,8 +47,8 @@ const ZOOM_NOMBRES_CALLES = 16
 // Factor de tamaño de los iconos del visor.
 const ESCALA_ICONO = 2
 // Capas que aparecen encendidas al abrir el mapa: postes, transformadores de distribución y subestaciones.
-// Ninguna capa viene marcada: el usuario elige qué ver desde la leyenda.
-const CAPAS_INICIALES: number[] = []
+// Todas las capas vienen marcadas: el usuario desmarca lo que no quiere ver desde la leyenda.
+const CAPAS_INICIALES: number[] = Array.from({ length: 19 }, (_, i) => i)
 
 // Muestra un símbolo de la leyenda: el icono del visor, o una muestra de color.
 function SimboloVisual({ simbolo }: { simbolo: Simbolo }) {
@@ -123,7 +123,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   const [areaElegida, setAreaElegida] = useState<AreaDeTrabajo | null>(null)
   const [leyendaAbierta, setLeyendaAbierta] = useState(false)
   // Tipos de elemento marcados en la leyenda (se ven solo los marcados), con la clave 'capa|valor'.
-  // Al abrir el mapa no hay ninguno marcado.
+  // Al abrir el mapa, todos los tipos están marcados (se llena al cargar la simbología).
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())
   // Iconos propios asignados por el administrador.
   const [iconos, setIconos] = useState<IconoPersonal[]>([])
@@ -422,6 +422,18 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   // Cuando llega la simbología, se vuelve a dibujar el área visible con sus iconos.
   useEffect(() => {
     if (Object.keys(simbologia).length > 0) refrescar.current()
+  }, [simbologia])
+
+  // Al cargar la simbología, todos los tipos quedan marcados (solo la primera vez).
+  const seleccionInicial = useRef(false)
+  useEffect(() => {
+    if (seleccionInicial.current || Object.keys(simbologia).length === 0) return
+    seleccionInicial.current = true
+    const todos = new Set<string>()
+    for (const [capa, sim] of Object.entries(simbologia)) {
+      for (const item of sim.leyenda) todos.add(`${capa}|${item.valor}`)
+    }
+    setSeleccionados(todos)
   }, [simbologia])
 
   // Cuando cambian los iconos propios o los tipos marcados, se vuelve a dibujar.

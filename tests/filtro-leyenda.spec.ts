@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { simularCatalogo } from './catalogo-simulado';
 
-// En la leyenda, al abrir el mapa ningún tipo está marcado. Marcar un tipo lo pide a la imagen del mapa.
-test('en la leyenda los tipos empiezan sin marcar y marcarlos los pide a la imagen', async ({ page }) => {
+// En la leyenda, al abrir el mapa todos los tipos están marcados, y la imagen los pide con el filtro de selección.
+test('en la leyenda todos los tipos empiezan marcados y la imagen los pide', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('bitacora.token', 'token-simulado'));
   await simularCatalogo(page);
   await page.route(/\/auth\/perfil$/, (ruta) => ruta.fulfill({ json: { correo: 'tecnico@elecgalapagos.com.ec', rol: 'usuario' } }));
@@ -30,10 +30,8 @@ test('en la leyenda los tipos empiezan sin marcar y marcarlos los pide a la imag
   await page.goto('http://localhost:5173/');
   await page.getByRole('button', { name: 'Leyenda' }).click();
   const leyenda = page.getByRole('region', { name: 'Leyenda del mapa' });
-  await leyenda.getByLabel('Poste', { exact: true }).check();
+  await expect(leyenda.getByLabel('Poste', { exact: true })).toBeChecked();
   const tipo = leyenda.getByLabel('Poste Madera');
-  await expect(tipo).not.toBeChecked();
-  await tipo.check();
   await expect(tipo).toBeChecked();
   // Al acercarse, la imagen se pide con el tipo marcado.
   await page.locator('.leaflet-control-zoom-in').click();
