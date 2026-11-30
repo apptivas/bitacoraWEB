@@ -52,11 +52,14 @@ function estiloDe(simbolo: Simbolo | undefined): L.PathOptions {
 interface Props {
   poligono: Vertice[] | null
   onCambiar: (poligono: Vertice[] | null) => void
+  // Solo mostrar el mapa para moverse por él: sin marcar, sin barra ni panel de capas.
+  soloVer?: boolean
 }
 
 // Mapa para marcar el área donde se usarán los materiales: cada clic agrega un punto del polígono.
 // Encima se muestran las capas de Geomática. Todo se apoya en OpenStreetMap y en el servicio del GIS.
-export default function MapaSolicitud({ poligono, onCambiar }: Props) {
+export default function MapaSolicitud({ poligono, onCambiar, soloVer = false }: Props) {
+  const soloVerRef = useRef(soloVer)
   const contenedor = useRef<HTMLDivElement>(null)
   const mapa = useRef<L.Map | null>(null)
   const dibujo = useRef<L.LayerGroup | null>(null)
@@ -88,6 +91,7 @@ export default function MapaSolicitud({ poligono, onCambiar }: Props) {
     }).addTo(m)
     dibujo.current = L.layerGroup().addTo(m)
     m.on('click', (evento: L.LeafletMouseEvent) => {
+      if (soloVerRef.current) return
       const actual = poligonoActual.current ?? []
       if (actual.length >= VERTICES_MAXIMOS) {
         setAviso(`Se pueden marcar hasta ${VERTICES_MAXIMOS} puntos.`)
@@ -229,6 +233,15 @@ export default function MapaSolicitud({ poligono, onCambiar }: Props) {
   }
 
   const puntos = poligono?.length ?? 0
+
+  if (soloVer) {
+    return (
+      <div className="mapa-pantalla">
+        <div ref={contenedor} className="mapa-contenedor" role="application" aria-label="Mapa de Galápagos" />
+        {aviso && <p className="mensaje aviso" role="status">{aviso}</p>}
+      </div>
+    )
+  }
 
   return (
     <div className="mapa-solicitud">

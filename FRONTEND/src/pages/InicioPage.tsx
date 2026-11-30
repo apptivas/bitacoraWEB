@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Usuario } from '../api/auth'
-import MenuPrincipal, { type GrupoMenu } from '../components/MenuPrincipal'
+import MapaSolicitud from '../components/MapaSolicitud'
+import MenuLateral, { type GrupoLateral } from '../components/MenuLateral'
 import CatalogoPage, { type TipoMaterial } from './CatalogoPage'
 import SolicitudesPage from './SolicitudesPage'
 import CatalogoAdminPage from './CatalogoAdminPage'
@@ -11,15 +12,16 @@ interface Props {
   onCerrarSesion: () => void
 }
 
-type Vista = 'catalogo' | 'historial' | 'solicitar' | 'cuentas' | 'catalogo-admin'
+type Vista = 'mapa' | 'catalogo' | 'historial' | 'solicitar' | 'cuentas' | 'catalogo-admin'
 
+// Pantalla principal: el mapa de Galápagos a pantalla completa y, a la derecha, la barra de secciones.
 export default function InicioPage({ usuario, onCerrarSesion }: Props) {
-  const [vista, setVista] = useState<Vista>('catalogo')
+  const [vista, setVista] = useState<Vista>('mapa')
   // Tipo elegido en el catálogo, para abrir Solicitar ya rellenado.
   const [tipoElegido, setTipoElegido] = useState<TipoMaterial | null>(null)
   const esAdmin = usuario.rol === 'admin'
 
-  const grupos: GrupoMenu[] = [
+  const grupos: GrupoLateral[] = [
     {
       titulo: 'CONSULTAS',
       opciones: [
@@ -29,9 +31,7 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
     },
     {
       titulo: 'SOLICITUDES',
-      opciones: [
-        { id: 'solicitar', etiqueta: 'Solicitar elementos' },
-      ],
+      opciones: [{ id: 'solicitar', etiqueta: 'Solicitar elementos' }],
     },
   ]
   if (esAdmin) {
@@ -56,27 +56,32 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
         </div>
       </header>
 
-      <MenuPrincipal
-        grupos={grupos}
-        vistaActiva={vista}
-        onElegir={(id) => {
-          setTipoElegido(null)
-          setVista(id as Vista)
-        }}
-      />
+      <div className="lobby-cuerpo">
+        <section className="lobby-contenido">
+          {vista === 'mapa' && <MapaSolicitud soloVer poligono={null} onCambiar={() => undefined} />}
+          {vista === 'catalogo' && (
+            <CatalogoPage
+              onSolicitar={(tipo) => {
+                setTipoElegido(tipo)
+                setVista('solicitar')
+              }}
+            />
+          )}
+          {vista === 'historial' && <SolicitudesPage vista="historial" esAdmin={esAdmin} />}
+          {vista === 'solicitar' && <SolicitudesPage vista="solicitar" inicial={tipoElegido ?? undefined} />}
+          {vista === 'cuentas' && esAdmin && <UsuariosAdminPage />}
+          {vista === 'catalogo-admin' && esAdmin && <CatalogoAdminPage />}
+        </section>
 
-      {vista === 'catalogo' && (
-        <CatalogoPage
-          onSolicitar={(tipo) => {
-            setTipoElegido(tipo)
-            setVista('solicitar')
+        <MenuLateral
+          grupos={grupos}
+          vistaActiva={vista}
+          onElegir={(id) => {
+            setTipoElegido(null)
+            setVista(id as Vista)
           }}
         />
-      )}
-      {vista === 'historial' && <SolicitudesPage vista="historial" esAdmin={esAdmin} />}
-      {vista === 'solicitar' && <SolicitudesPage vista="solicitar" inicial={tipoElegido ?? undefined} />}
-      {vista === 'cuentas' && esAdmin && <UsuariosAdminPage />}
-      {vista === 'catalogo-admin' && esAdmin && <CatalogoAdminPage />}
+      </div>
     </main>
   )
 }
