@@ -47,3 +47,13 @@
   gap: 6px;
   cursor: pointer;
 }
+
+/* Vértice del polígono: se puede arrastrar para ajustarlo. */
+.vertice-mapa {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #1b6b3a;
+  border-radius: 50%;
+  background: #2e9d6a;
+  cursor: grab;
+}

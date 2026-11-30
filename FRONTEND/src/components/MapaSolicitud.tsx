@@ -140,8 +140,22 @@ export default function MapaSolicitud({ poligono, onCambiar }: Props) {
     if (!grupo) return
     grupo.clearLayers()
     const puntos = poligono ?? []
-    puntos.forEach(([lat, lon]) => {
-      L.circleMarker([lat, lon], { radius: 5, color: '#1b6b3a', fillColor: '#2e9d6a', fillOpacity: 1 }).addTo(grupo)
+    // Cada vértice se puede arrastrar para ajustarlo. Al soltarlo, se guarda su nueva posición.
+    puntos.forEach(([lat, lon], indice) => {
+      const vertice = L.marker([lat, lon], {
+        draggable: true,
+        bubblingMouseEvents: false,
+        icon: L.divIcon({ className: 'vertice-mapa', iconSize: [14, 14], iconAnchor: [7, 7] }),
+      })
+      vertice.on('dragend', () => {
+        const nueva = vertice.getLatLng()
+        const actual = [...(poligonoActual.current ?? [])]
+        if (!actual[indice]) return
+        actual[indice] = [nueva.lat, nueva.lng]
+        poligonoActual.current = actual
+        alCambiar.current(actual)
+      })
+      vertice.addTo(grupo)
     })
     if (puntos.length >= 3) {
       L.polygon(puntos, { color: '#1b6b3a', weight: 2, fillOpacity: 0.2 }).addTo(grupo)

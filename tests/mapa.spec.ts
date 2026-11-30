@@ -110,3 +110,31 @@ test('se pueden marcar muchos puntos sin perder ninguno', async ({ page }) => {
   }
   await expect(page.getByText('8 puntos marcados.')).toBeVisible();
 });
+
+// Un vértice se arrastra para ajustarlo: se mueve sin crear un punto nuevo.
+test('un vértice marcado se arrastra para ajustarlo', async ({ page }) => {
+  await page.goto('http://localhost:5173/');
+  await page.getByRole('button', { name: 'SOLICITUDES' }).click();
+  await page.getByText('Solicitar elementos', { exact: true }).click();
+
+  const mapa = page.getByRole('application', { name: 'Mapa de Galápagos' });
+  const caja = await mapa.boundingBox();
+  if (!caja) throw new Error('El mapa no tiene tamaño');
+  for (const [x, y] of [[0.3, 0.3], [0.6, 0.3], [0.45, 0.6]]) {
+    await mapa.click({ position: { x: caja.width * x, y: caja.height * y } });
+  }
+  await expect(page.getByText('3 puntos marcados.')).toBeVisible();
+
+  const vertice = page.locator('.vertice-mapa').first();
+  const antes = await vertice.boundingBox();
+  if (!antes) throw new Error('No se ve el vértice');
+  await page.mouse.move(antes.x + antes.width / 2, antes.y + antes.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(antes.x + antes.width / 2 + 40, antes.y + antes.height / 2 + 30, { steps: 8 });
+  await page.mouse.up();
+
+  const despues = await vertice.boundingBox();
+  if (!despues) throw new Error('El vértice desapareció');
+  expect(Math.abs(despues.x - antes.x)).toBeGreaterThan(20);
+  await expect(page.getByText('3 puntos marcados.')).toBeVisible();
+});
