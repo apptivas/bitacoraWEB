@@ -101,10 +101,18 @@ describe('Áreas de trabajo (e2e)', () => {
     await app.close();
   });
 
+  it('cada usuario ve solo sus áreas: otro usuario no ve las del solicitante', async () => {
+    const otro = await request(app.getHttpServer())
+      .get('/solicitudes/areas')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .expect(200);
+    expect(otro.body).toHaveLength(0);
+  });
+
   it('agrupa las unidades de una solicitud en una sola área', async () => {
     const res = await request(app.getHttpServer())
       .get('/solicitudes/areas')
-      .set('Authorization', `Bearer ${tokenB}`)
+      .set('Authorization', `Bearer ${tokenA}`)
       .expect(200);
     expect(res.body).toHaveLength(1);
     expect(res.body[0]).toMatchObject({ numero: 'SOL-0001', unidades: 2, categoria: 'Postes', isla: 'Isabela' });
@@ -114,7 +122,7 @@ describe('Áreas de trabajo (e2e)', () => {
   it('no muestra el solicitante a quien no es administrador, pero sí al administrador', async () => {
     const usuario = await request(app.getHttpServer())
       .get('/solicitudes/areas')
-      .set('Authorization', `Bearer ${tokenB}`)
+      .set('Authorization', `Bearer ${tokenA}`)
       .expect(200);
     expect(usuario.body[0]).not.toHaveProperty('solicitante');
 

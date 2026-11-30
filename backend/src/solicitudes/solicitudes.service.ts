@@ -262,9 +262,12 @@ Ingresa a Bitácora para revisar esta solicitud.`,
   }
 
   // Áreas de trabajo marcadas: una por número de solicitud (todas sus unidades comparten el área).
-  // El solicitante solo se incluye para administradores.
-  async areasDeTrabajo(esAdmin: boolean): Promise<AreaDeTrabajo[]> {
-    const filas = await this.repositorio.find({ where: { poligono: Not(IsNull()) }, order: { id: 'ASC' } });
+  // Cada usuario ve solo las suyas; el administrador ve todas, con el solicitante.
+  async areasDeTrabajo(usuario: string, esAdmin: boolean): Promise<AreaDeTrabajo[]> {
+    const filas = await this.repositorio.find({
+      where: esAdmin ? { poligono: Not(IsNull()) } : { poligono: Not(IsNull()), solicitante: usuario },
+      order: { id: 'ASC' },
+    });
     const porNumero = new Map<string, SolicitudEntity[]>();
     for (const fila of filas) {
       const clave = fila.numero ?? `#${fila.id}`;
