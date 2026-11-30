@@ -47,7 +47,8 @@ const ZOOM_NOMBRES_CALLES = 16
 // Factor de tamaño de los iconos del visor.
 const ESCALA_ICONO = 2
 // Capas que aparecen encendidas al abrir el mapa: postes, transformadores de distribución y subestaciones.
-const CAPAS_INICIALES = [11, 5, 13]
+// Incluye las redes de media tensión (6 y 7 son baja tensión; el servicio no tiene capa de alta tensión).
+const CAPAS_INICIALES = [11, 5, 13, 8, 9, 6, 7]
 
 // Muestra un símbolo de la leyenda: el icono del visor, o una muestra de color.
 function SimboloVisual({ simbolo }: { simbolo: Simbolo }) {
