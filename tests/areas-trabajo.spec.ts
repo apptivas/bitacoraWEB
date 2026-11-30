@@ -29,6 +29,9 @@ test('visualiza las áreas de trabajo y muestra el panel de una área', async ({
   await expect(area).toBeAttached();
   await area.click({ force: true });
 
+  // El número de la solicitud se ve sobre el área, sin necesidad de acercar el mapa.
+  await expect(page.locator('.leaflet-tooltip', { hasText: 'SOL-0001' })).toBeVisible();
+
   const panel = page.getByRole('complementary', { name: 'Detalles del área de trabajo' });
   await expect(panel).toBeVisible();
   await expect(panel).toContainText('SOL-0001');

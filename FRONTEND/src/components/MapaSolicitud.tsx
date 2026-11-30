@@ -185,12 +185,24 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     const grupo = areasGrupo.current
     grupo.clearLayers()
     for (const area of areas) {
-      L.polygon(area.poligono, { color: '#0b4f6c', weight: 2, fillColor: '#2b7bb9', fillOpacity: 0.3 })
+      // El área se dibuja con contorno visible y, además, un marcador con su número en el centro:
+      // así se ve aunque el área sea muy pequeña en la escala del mapa.
+      const contorno = L.polygon(area.poligono, { color: '#c2255c', weight: 3, fillColor: '#f06595', fillOpacity: 0.5 })
         .on('click', () => setAreaElegida(area))
+        .addTo(grupo)
+      L.circleMarker(contorno.getBounds().getCenter(), {
+        radius: 8,
+        color: '#ffffff',
+        weight: 2,
+        fillColor: '#c2255c',
+        fillOpacity: 1,
+      })
+        .on('click', () => setAreaElegida(area))
+        .bindTooltip(area.numero, { permanent: true, direction: 'top', offset: [0, -10] })
         .addTo(grupo)
     }
     if (areas.length > 0) {
-      m.fitBounds(L.latLngBounds(areas.flatMap((a) => a.poligono)), { padding: [60, 60], maxZoom: 15 })
+      m.fitBounds(L.latLngBounds(areas.flatMap((a) => a.poligono)), { padding: [60, 60], maxZoom: 18 })
     }
   }, [areas, soloVer])
 
