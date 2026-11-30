@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { simularCatalogo } from './catalogo-simulado';
 
-// En la leyenda, desmarcar un tipo lo oculta: la petición de la imagen del mapa lo indica.
-test('desmarcar un tipo en la leyenda lo oculta en la imagen del mapa', async ({ page }) => {
+// En la leyenda, al abrir el mapa ningún tipo está marcado. Marcar un tipo lo pide a la imagen del mapa.
+test('en la leyenda los tipos empiezan sin marcar y marcarlos los pide a la imagen', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('bitacora.token', 'token-simulado'));
   await simularCatalogo(page);
   await page.route(/\/auth\/perfil$/, (ruta) => ruta.fulfill({ json: { correo: 'tecnico@elecgalapagos.com.ec', rol: 'usuario' } }));
@@ -29,14 +29,16 @@ test('desmarcar un tipo en la leyenda lo oculta en la imagen del mapa', async ({
 
   await page.goto('http://localhost:5173/');
   await page.getByRole('button', { name: 'Leyenda' }).click();
-  const tipo = page.getByRole('region', { name: 'Leyenda del mapa' }).getByLabel('Poste Madera');
-  await expect(tipo).toBeChecked();
-  await tipo.uncheck();
+  const leyenda = page.getByRole('region', { name: 'Leyenda del mapa' });
+  await leyenda.getByLabel('Poste', { exact: true }).check();
+  const tipo = leyenda.getByLabel('Poste Madera');
   await expect(tipo).not.toBeChecked();
-  // Al acercarse, la imagen se pide sin ese tipo.
+  await tipo.check();
+  await expect(tipo).toBeChecked();
+  // Al acercarse, la imagen se pide con el tipo marcado.
   await page.locator('.leaflet-control-zoom-in').click();
   await page.waitForTimeout(800);
   await page.locator('.leaflet-control-zoom-in').click();
   await page.waitForTimeout(1200);
-  expect(peticiones.some((u) => u.includes('ocultos='))).toBe(true);
+  expect(peticiones.some((u) => u.includes('seleccion='))).toBe(true);
 });

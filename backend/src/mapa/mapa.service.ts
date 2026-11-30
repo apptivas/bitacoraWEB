@@ -122,23 +122,27 @@ export class MapaService {
 
   // Imagen del mapa para el área visible, con los elementos de las capas indicadas, en PNG.
   // Los símbolos llegan con la misma simbología del visor y a buena resolución.
-  // ocultos: tipos que el usuario quitó de la leyenda, por capa (por ejemplo { 11: ['6', '8'] }).
+  // seleccion: tipos marcados en la leyenda, por capa (por ejemplo { 11: ['6', '8'] }).
+  // Una capa con tipos que no tiene ninguno marcado no se dibuja.
   async imagen(
     area: Area,
     ancho: number,
     alto: number,
     capasPedidas: number[],
-    ocultos: Record<number, string[]> = {},
+    seleccion: Record<number, string[]> = {},
   ): Promise<Buffer> {
     const problema = validarArea(area);
     if (problema) throw new BadRequestException(problema);
-    const capas = capasPedidas.filter((id) => CAPAS_GIS.some((c) => c.id === id));
-    if (capas.length === 0) throw new BadRequestException('Indica al menos una capa válida.');
+    const sim = await this.simbologia();
+    const capas = capasPedidas
+      .filter((id) => CAPAS_GIS.some((c) => c.id === id))
+      .filter((id) => !sim[id]?.campo || (seleccion[id] ?? []).length > 0);
+    if (capas.length === 0) throw new BadRequestException('Elige al menos un tipo de elemento para ver.');
     if (!Number.isInteger(ancho) || !Number.isInteger(alto) || ancho < 100 || alto < 100 || ancho > 2000 || alto > 2000) {
       throw new BadRequestException('El tamaño de la imagen no es válido.');
     }
 
-    const filtro = await this.filtrosDeTipos(capas, ocultos);
+    const filtro = this.filtrosDeTipos(capas, seleccion, sim);
     const parametros = new URLSearchParams({
       bbox: `${area.minLon},${area.minLat},${area.maxLon},${area.maxLat}`,
       bboxSR: '4326',
@@ -164,17 +168,20 @@ export class MapaService {
     }
   }
 
-  // Filtro del servicio que oculta los tipos elegidos en la leyenda. Solo acepta valores sencillos.
-  private async filtrosDeTipos(capas: number[], ocultos: Record<number, string[]>): Promise<string | undefined> {
+  // Filtro del servicio: muestra solo los tipos marcados. Solo acepta valores sencillos.
+  private filtrosDeTipos(
+    capas: number[],
+    seleccion: Record<number, string[]>,
+    sim: Record<number, SimbologiaCapa>,
+  ): string | undefined {
     const definiciones: Record<string, string> = {};
-    const sim = await this.simbologia();
     for (const id of capas) {
-      const valores = (ocultos[id] ?? []).filter((v) => /^[\w.-]{1,60}$/.test(v));
       const campo = sim[id]?.campo;
-      if (valores.length === 0 || !campo) continue;
+      if (!campo) continue;
+      const valores = (seleccion[id] ?? []).filter((v) => /^[\w.-]{1,60}$/.test(v));
       const numerico = campo === 'SUBTIPO' && valores.every((v) => /^\d+$/.test(v));
       const lista = valores.map((v) => (numerico ? v : `'${v}'`)).join(',');
-      definiciones[String(id)] = `${campo} NOT IN (${lista})`;
+      definiciones[String(id)] = `${campo} IN (${lista})`;
     }
     return Object.keys(definiciones).length > 0 ? JSON.stringify(definiciones) : undefined;
   }

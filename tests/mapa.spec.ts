@@ -71,9 +71,10 @@ test('las capas de Geomática se pueden encender y apagar', async ({ page }) => 
 
   const poste = page.getByLabel('Poste', { exact: true });
   await expect(poste).toBeVisible();
-  await expect(poste).toBeChecked();
-  await poste.uncheck();
+  // Ninguna capa viene marcada al abrir.
   await expect(poste).not.toBeChecked();
+  await poste.check();
+  await expect(poste).toBeChecked();
 });
 
 // Al acercarse, el mapa muestra la imagen de Geomática con la simbología del visor.
@@ -85,6 +86,11 @@ test('al acercarse se muestra la imagen del mapa de Geomática', async ({ page }
   });
   await page.goto('http://localhost:5173/');
   await expect(page.getByRole('application', { name: 'Mapa de Galápagos' })).toBeVisible();
+  // Se marca la capa y un tipo en la leyenda: sin tipos marcados no se pide la imagen.
+  await page.getByRole('button', { name: 'Leyenda' }).click();
+  const leyenda = page.getByRole('region', { name: 'Leyenda del mapa' });
+  await leyenda.getByLabel('Poste', { exact: true }).check();
+  await leyenda.getByLabel('Poste Madera').check();
   // Un clic a la vez: el mapa termina su animación de zoom entre clics.
   await page.locator('.leaflet-control-zoom-in').click();
   await page.waitForTimeout(800);

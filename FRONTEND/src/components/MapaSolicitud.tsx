@@ -47,8 +47,8 @@ const ZOOM_NOMBRES_CALLES = 16
 // Factor de tamaño de los iconos del visor.
 const ESCALA_ICONO = 2
 // Capas que aparecen encendidas al abrir el mapa: postes, transformadores de distribución y subestaciones.
-// Incluye las redes de media tensión (6 y 7 son baja tensión; el servicio no tiene capa de alta tensión).
-const CAPAS_INICIALES = [11, 5, 13, 8, 9, 6, 7]
+// Ninguna capa viene marcada: el usuario elige qué ver desde la leyenda.
+const CAPAS_INICIALES: number[] = []
 
 // Muestra un símbolo de la leyenda: el icono del visor, o una muestra de color.
 function SimboloVisual({ simbolo }: { simbolo: Simbolo }) {
@@ -122,8 +122,9 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   const areasGrupo = useRef<L.LayerGroup | null>(null)
   const [areaElegida, setAreaElegida] = useState<AreaDeTrabajo | null>(null)
   const [leyendaAbierta, setLeyendaAbierta] = useState(false)
-  // Tipos de elemento que el usuario quitó de la vista, con la clave 'capa|valor'.
-  const [ocultos, setOcultos] = useState<Set<string>>(new Set())
+  // Tipos de elemento marcados en la leyenda (se ven solo los marcados), con la clave 'capa|valor'.
+  // Al abrir el mapa no hay ninguno marcado.
+  const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())
   // Iconos propios asignados por el administrador.
   const [iconos, setIconos] = useState<IconoPersonal[]>([])
   // Capas dibujadas elemento por elemento (las que tienen iconos propios).
@@ -334,7 +335,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
           grupo.clearLayers()
           for (const elemento of datos.features) {
             const valor = (elemento.properties?.valor as string | null) ?? null
-            if (valor !== null && ocultos.has(`${id}|${valor}`)) continue
+            if (valor !== null && !seleccionados.has(`${id}|${valor}`)) continue
             const icono = iconoDeElemento(simbologia[id], iconos, id, valor)
             L.geoJSON(elemento, {
               pointToLayer: (_, punto) =>
@@ -349,10 +350,10 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     }
   }
 
-  // Tipos ocultos agrupados por capa, como los pide el servidor: { capa: [valor, ...] }.
-  function ocultosPorCapa(): Record<number, string[]> {
+  // Tipos marcados agrupados por capa, como los pide el servidor: { capa: [valor, ...] }.
+  function seleccionPorCapa(): Record<number, string[]> {
     const resultado: Record<number, string[]> = {}
-    for (const clave of ocultos) {
+    for (const clave of seleccionados) {
       const [capa, valor] = clave.split('|')
       resultado[Number(capa)] = [...(resultado[Number(capa)] ?? []), valor]
     }
@@ -365,7 +366,11 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     refrescarNombres(m)
     // Las capas con iconos propios se dibujan elemento por elemento; el resto, como imagen de Geomática.
     const conIconos = activas.filter((id) => iconos.some((i) => i.capa === id))
-    const enImagen = activas.filter((id) => !conIconos.includes(id))
+    const enImagen = activas.filter(
+      (id) =>
+        !conIconos.includes(id) &&
+        (!simbologia[id]?.campo || seleccionPorCapa()[id]?.length > 0),
+    )
     refrescarMarcadores(m, conIconos)
     const quitarImagen = () => {
       imagenRef.current?.remove()
@@ -393,7 +398,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       ancho: String(Math.round(tamano.x)),
       alto: String(Math.round(tamano.y)),
       capas: enImagen.join(','),
-      ...(ocultos.size > 0 ? { ocultos: JSON.stringify(ocultosPorCapa()) } : {}),
+      seleccion: JSON.stringify(seleccionPorCapa()),
     })
     imagenDeMapa(parametros)
       .then((direccion) => {
@@ -419,10 +424,10 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     if (Object.keys(simbologia).length > 0) refrescar.current()
   }, [simbologia])
 
-  // Cuando cambian los iconos propios o los tipos ocultos, se vuelve a dibujar.
+  // Cuando cambian los iconos propios o los tipos marcados, se vuelve a dibujar.
   useEffect(() => {
     refrescar.current()
-  }, [iconos, ocultos])
+  }, [iconos, seleccionados])
 
   // Iconos propios asignados por el administrador.
   function cargarIconos() {
@@ -441,7 +446,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
 
   function alternarTipo(capa: number, valor: string) {
     const clave = `${capa}|${valor}`
-    setOcultos((actual) => {
+    setSeleccionados((actual) => {
       const nuevo = new Set(actual)
       if (nuevo.has(clave)) nuevo.delete(clave)
       else nuevo.add(clave)
@@ -486,7 +491,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
                     {encendida &&
                       sim?.leyenda.map((item) => {
                         const propio = iconos.find((i) => i.capa === c.id && i.valor === item.valor)
-                        const visible = !ocultos.has(`${c.id}|${item.valor}`)
+                        const visible = seleccionados.has(`${c.id}|${item.valor}`)
                         return (
                           <label key={item.valor} className="leyenda-item">
                             <input type="checkbox" checked={visible} onChange={() => alternarTipo(c.id, item.valor)} />
