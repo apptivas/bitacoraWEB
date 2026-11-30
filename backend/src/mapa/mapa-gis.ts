@@ -78,13 +78,17 @@ export interface GeoJsonRespuesta {
   type: 'FeatureCollection';
   features: {
     type: 'Feature';
-    properties: { id: number | null; valor: string | null };
+    properties: { id: number | null; valor: string | null; nombre: string | null };
     geometry: { type: 'Point' | 'MultiLineString' | 'Polygon'; coordinates: unknown } | null;
   }[];
   limitado: boolean;
 }
 
-export function esriAGeoJson(respuesta: RespuestaGis, campo: string | null = null): GeoJsonRespuesta {
+export function esriAGeoJson(
+  respuesta: RespuestaGis,
+  campo: string | null = null,
+  campoNombre: string | null = null,
+): GeoJsonRespuesta {
   const features = (respuesta.features ?? []).map((f) => {
     const id = typeof f.attributes.OBJECTID === 'number' ? f.attributes.OBJECTID : null;
     // Valor que decide el símbolo del elemento (subtipo, alimentador...).
@@ -99,7 +103,10 @@ export function esriAGeoJson(respuesta: RespuestaGis, campo: string | null = nul
     } else if (g?.rings?.length) {
       geometry = { type: 'Polygon', coordinates: g.rings };
     }
-    return { type: 'Feature' as const, properties: { id, valor }, geometry };
+    // Nombre de la calle, para etiquetarla (solo en la capa de Calles).
+    const nombreBruto = campoNombre ? f.attributes[campoNombre] : null;
+    const nombre = typeof nombreBruto === 'string' && nombreBruto.trim() !== '' ? nombreBruto.trim() : null;
+    return { type: 'Feature' as const, properties: { id, valor, nombre }, geometry };
   });
   return { type: 'FeatureCollection', features, limitado: respuesta.exceededTransferLimit === true };
 }

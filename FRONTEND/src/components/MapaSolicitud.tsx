@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import {
+  cargarCapa,
   cargarSimbologia,
   imagenDeMapa,
   listarCapasMapa,
+  type AreaMapa,
   type CapaMapa,
   type Simbolo,
   type SimbologiaCapa,
@@ -14,6 +16,21 @@ import type { AreaDeTrabajo } from '../api/solicitudes'
 
 const FECHA = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle: 'short' })
 
+const ID_CAPA_CALLES = 17
+
+// Punto donde se pone el nombre de una calle: el vértice del medio de su tramo más largo.
+function centroDeCalle(geometria: GeoJSON.Geometry | null): L.LatLng | null {
+  if (!geometria || geometria.type !== 'MultiLineString') return null
+  const tramo = [...geometria.coordinates].sort((a, b) => b.length - a.length)[0]
+  if (!tramo || tramo.length === 0) return null
+  const [lon, lat] = tramo[Math.floor(tramo.length / 2)]
+  return L.latLng(lat, lon)
+}
+
+function escaparHtml(texto: string): string {
+  return texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
 // Vértice del polígono: [latitud, longitud].
 export type Vertice = [number, number]
 
@@ -22,6 +39,9 @@ const ZOOM_INICIAL = 11
 // Desde este zoom se consultan los elementos (el servidor no atiende áreas más grandes).
 const ZOOM_MINIMO_CAPAS = 13
 const VERTICES_MAXIMOS = 200
+const ZOOM_MAXIMO = 18
+// Desde este zoom se muestran los nombres de las calles.
+const ZOOM_NOMBRES_CALLES = 16
 // Factor de tamaño de los iconos del visor.
 const ESCALA_ICONO = 2
 // Capas que aparecen encendidas al abrir el mapa: postes, transformadores de distribución y subestaciones.
@@ -59,6 +79,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   const dibujo = useRef<L.LayerGroup | null>(null)
   // Imagen del mapa de Geomática sobre el área visible.
   const imagenRef = useRef<L.ImageOverlay | null>(null)
+  const nombresCalles = useRef<L.LayerGroup | null>(null)
   const direccionImagen = useRef<string | null>(null)
   const peticion = useRef(0)
 
@@ -84,11 +105,10 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   // Crear el mapa una sola vez.
   useEffect(() => {
     if (!contenedor.current || mapa.current) return
-    const m = L.map(contenedor.current, { center: CENTRO, zoom: ZOOM_INICIAL })
+    const m = L.map(contenedor.current, { center: CENTRO, zoom: ZOOM_INICIAL, maxZoom: ZOOM_MAXIMO })
     // Fondo sin iconos de lugares (restaurantes, tiendas...) ni nombres: solo se ven los elementos eléctricos.
     L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 19,
-      maxNativeZoom: 16,
+      maxZoom: 16,
       attribution: 'Tiles &copy; Esri',
     }).addTo(m)
     // Nombres de calles y lugares: en una capa encima de los elementos, sin bloquear los clics.
@@ -99,12 +119,12 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       panel.style.pointerEvents = 'none'
     }
     L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 19,
-      maxNativeZoom: 16,
+      maxZoom: 16,
       pane: 'nombres',
       attribution: 'Esri',
     }).addTo(m)
     dibujo.current = L.layerGroup().addTo(m)
+    nombresCalles.current = L.layerGroup().addTo(m)
     // La capa de áreas se crea sobre el mapa actual (en desarrollo el mapa se crea dos veces).
     areasGrupo.current = null
     m.on('click', (evento: L.LeafletMouseEvent) => {
@@ -222,9 +242,43 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   }, [poligono, soloVer])
 
   // Carga las capas activas dentro del área visible.
+  // Nombres de las calles visibles, tomados de la capa de Calles de Geomática.
+  function refrescarNombres(m: L.Map) {
+    const grupo = nombresCalles.current
+    if (!grupo) return
+    if (m.getZoom() < ZOOM_NOMBRES_CALLES) {
+      grupo.clearLayers()
+      return
+    }
+    const limites = m.getBounds()
+    const area: AreaMapa = {
+      minLon: limites.getWest(),
+      minLat: limites.getSouth(),
+      maxLon: limites.getEast(),
+      maxLat: limites.getNorth(),
+    }
+    cargarCapa(ID_CAPA_CALLES, area)
+      .then((datos) => {
+        if (!mapa.current || !nombresCalles.current) return
+        nombresCalles.current.clearLayers()
+        for (const elemento of datos.features) {
+          const nombre = elemento.properties?.nombre as string | null
+          const centro = centroDeCalle(elemento.geometry)
+          if (!nombre || !centro) continue
+          L.marker(centro, {
+            pane: 'nombres',
+            interactive: false,
+            icon: L.divIcon({ className: 'nombre-calle', html: escaparHtml(nombre), iconSize: undefined }),
+          }).addTo(nombresCalles.current)
+        }
+      })
+      .catch(() => undefined)
+  }
+
   function refrescarMapa() {
     const m = mapa.current
     if (!m) return
+    refrescarNombres(m)
     const quitarImagen = () => {
       imagenRef.current?.remove()
       imagenRef.current = null

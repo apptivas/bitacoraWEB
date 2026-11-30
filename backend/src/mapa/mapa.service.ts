@@ -18,6 +18,10 @@ import {
 } from './mapa-gis';
 import { MetadatosCapaGis, SimbologiaCapa, simbologiaDeCapa } from './simbologia-gis';
 
+// Capa de Calles y su campo con el nombre.
+const ID_CAPA_CALLES = 17;
+const CAMPO_NOMBRE_CALLE = 'NOMBREDECALLE';
+
 @Injectable()
 export class MapaService {
   // Simbología ya leída de cada capa. Solo se guardan las capas que respondieron.
@@ -56,13 +60,15 @@ export class MapaService {
     // El campo de simbología (subtipo, alimentador...) también se pide para elegir el icono.
     // Si la simbología no está disponible, los elementos igual se muestran con el símbolo general.
     const campo = (await this.simbologia())[id]?.campo ?? null;
+    // La capa de Calles trae el nombre de cada calle, para ponerlo sobre el mapa.
+    const campoNombre = id === ID_CAPA_CALLES ? CAMPO_NOMBRE_CALLE : null;
     const parametros = new URLSearchParams({
       where: '1=1',
       geometry: envolventeGis(area),
       geometryType: 'esriGeometryEnvelope',
       inSR: '32717',
       spatialRel: 'esriSpatialRelIntersects',
-      outFields: ['OBJECTID', campo].filter((c): c is string => !!c).join(','),
+      outFields: ['OBJECTID', campo, campoNombre].filter((c): c is string => !!c).join(','),
       returnGeometry: 'true',
       outSR: '4326',
       f: 'json',
@@ -74,7 +80,7 @@ export class MapaService {
     if (respuesta.error) {
       throw new ServiceUnavailableException('El servicio de mapas de Geomática no pudo consultar esta capa.');
     }
-    return { ...esriAGeoJson(respuesta, campo), capa: capa.nombre };
+    return { ...esriAGeoJson(respuesta, campo, campoNombre), capa: capa.nombre };
   }
 
   // Imagen del mapa para el área visible, con los elementos de las capas indicadas, en PNG.
