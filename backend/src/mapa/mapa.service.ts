@@ -19,33 +19,28 @@ import { MetadatosCapaGis, SimbologiaCapa, simbologiaDeCapa } from './simbologia
 
 @Injectable()
 export class MapaService {
-  // La simbología casi no cambia: se pide al servicio una sola vez y se guarda.
-  private simbologiaCache: Promise<Record<number, SimbologiaCapa>> | null = null;
+  // Simbología ya leída de cada capa. Solo se guardan las capas que respondieron.
+  private simbologiaCache = new Map<number, SimbologiaCapa>();
 
   listarCapas(): readonly CapaGis[] {
     return CAPAS_GIS;
   }
 
   // Símbolos de todas las capas, tal como los dibuja el visor de Geomática.
-  simbologia(): Promise<Record<number, SimbologiaCapa>> {
-    if (!this.simbologiaCache) {
-      this.simbologiaCache = this.cargarSimbologia().catch((error: unknown) => {
-        // Si falla, no se guarda el error: la próxima consulta lo vuelve a intentar.
-        this.simbologiaCache = null;
-        throw error;
-      });
-    }
-    return this.simbologiaCache;
-  }
-
-  private async cargarSimbologia(): Promise<Record<number, SimbologiaCapa>> {
-    const resultado: Record<number, SimbologiaCapa> = {};
+  // Si una capa no responde, se usa su símbolo general y las demás siguen funcionando.
+  async simbologia(): Promise<Record<number, SimbologiaCapa>> {
     await Promise.all(
-      CAPAS_GIS.map(async (capa) => {
-        const metadatos = await this.consultarGis<MetadatosCapaGis>(`${URL_SERVICIO_GIS}/${capa.id}?f=json`);
-        resultado[capa.id] = simbologiaDeCapa(metadatos);
+      CAPAS_GIS.filter((capa) => !this.simbologiaCache.has(capa.id)).map(async (capa) => {
+        try {
+          const metadatos = await this.consultarGis<MetadatosCapaGis>(`${URL_SERVICIO_GIS}/${capa.id}?f=json`);
+          this.simbologiaCache.set(capa.id, { ...simbologiaDeCapa(metadatos), escalaMinima: metadatos.minScale ?? 0 });
+        } catch {
+          // Esta capa se mostrará sin su simbología exacta, y se volverá a intentar en la próxima consulta.
+        }
       }),
     );
+    const resultado: Record<number, SimbologiaCapa> = {};
+    for (const [id, sim] of this.simbologiaCache) resultado[id] = sim;
     return resultado;
   }
 
@@ -58,6 +53,7 @@ export class MapaService {
     if (problema) throw new BadRequestException(problema);
 
     // El campo de simbología (subtipo, alimentador...) también se pide para elegir el icono.
+    // Si la simbología no está disponible, los elementos igual se muestran con el símbolo general.
     const campo = (await this.simbologia())[id]?.campo ?? null;
     const parametros = new URLSearchParams({
       where: '1=1',
@@ -80,13 +76,19 @@ export class MapaService {
     return { ...esriAGeoJson(respuesta, campo), capa: capa.nombre };
   }
 
+  // Consulta al servicio, con un reintento si falla por red o por tiempo.
   private async consultarGis<T>(url: string): Promise<T> {
-    try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return (await r.json()) as T;
-    } catch {
-      throw new ServiceUnavailableException('El servicio de mapas de Geomática no respondió.');
+    let ultimoError: unknown = null;
+    for (let intento = 1; intento <= 2; intento++) {
+      try {
+        const r = await fetch(url, { signal: AbortSignal.timeout(30000) });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return (await r.json()) as T;
+      } catch (error) {
+        ultimoError = error;
+      }
     }
+    console.error('Geomática no respondió:', url.split('?')[0], ultimoError);
+    throw new ServiceUnavailableException('El servicio de mapas de Geomática no respondió.');
   }
 }
