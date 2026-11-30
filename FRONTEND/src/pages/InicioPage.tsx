@@ -6,6 +6,7 @@ import CatalogoPage, { type TipoMaterial } from './CatalogoPage'
 import SolicitudesPage from './SolicitudesPage'
 import CatalogoAdminPage from './CatalogoAdminPage'
 import UsuariosAdminPage from './UsuariosAdminPage'
+import SimbologiaAdminPage from './SimbologiaAdminPage'
 import { listarAreasDeTrabajo, type AreaDeTrabajo } from '../api/solicitudes'
 
 interface Props {
@@ -13,7 +14,7 @@ interface Props {
   onCerrarSesion: () => void
 }
 
-type Vista = 'mapa' | 'areas' | 'catalogo' | 'historial' | 'solicitar' | 'cuentas' | 'catalogo-admin'
+type Vista = 'mapa' | 'areas' | 'catalogo' | 'historial' | 'solicitar' | 'cuentas' | 'catalogo-admin' | 'simbologia'
 
 // Pantalla principal: el mapa de Galápagos a pantalla completa y, a la derecha, la barra de secciones.
 export default function InicioPage({ usuario, onCerrarSesion }: Props) {
@@ -59,6 +60,7 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
       opciones: [
         { id: 'cuentas', etiqueta: 'Administradores y cuentas' },
         { id: 'catalogo-admin', etiqueta: 'Catálogo de materiales' },
+        { id: 'simbologia', etiqueta: 'Cambiar simbología' },
       ],
     })
   }
@@ -77,8 +79,8 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
 
       <div className="lobby-cuerpo">
         <section className="lobby-contenido">
-          {vista === 'mapa' && <MapaSolicitud soloVer poligono={poligonoVer} onCambiar={() => undefined} esAdmin={esAdmin} />}
-          {vista === 'areas' && <MapaSolicitud soloVer poligono={null} areas={areas} onCambiar={() => undefined} esAdmin={esAdmin} />}
+          {vista === 'mapa' && <MapaSolicitud soloVer poligono={poligonoVer} onCambiar={() => undefined} />}
+          {vista === 'areas' && <MapaSolicitud soloVer poligono={null} areas={areas} onCambiar={() => undefined} />}
           {vista === 'catalogo' && (
             <CatalogoPage
               onSolicitar={(tipo) => {
@@ -100,6 +102,7 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
           {vista === 'solicitar' && <SolicitudesPage vista="solicitar" inicial={tipoElegido ?? undefined} />}
           {vista === 'cuentas' && esAdmin && <UsuariosAdminPage />}
           {vista === 'catalogo-admin' && esAdmin && <CatalogoAdminPage />}
+          {vista === 'simbologia' && esAdmin && <SimbologiaAdminPage />}
         </section>
 
         <MenuLateral

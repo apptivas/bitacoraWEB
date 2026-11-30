@@ -4,12 +4,9 @@ import 'leaflet/dist/leaflet.css'
 import {
   cargarCapa,
   cargarSimbologia,
-  guardarIconoPersonal,
   imagenDeMapa,
-  leerIcono,
   listarCapasMapa,
   listarIconosPersonales,
-  quitarIconoPersonal,
   type AreaMapa,
   type CapaMapa,
   type IconoPersonal,
@@ -90,66 +87,6 @@ function iconoDeElemento(
   return L.icon({ iconUrl: simbolo.src, iconSize: [ancho, alto], iconAnchor: [ancho / 2, alto / 2] })
 }
 
-// Botones de la leyenda para asignar o quitar el icono de un tipo de elemento (solo administrador).
-function AccionesIcono({
-  capa,
-  valor,
-  tienePropio,
-  alCambiar,
-}: {
-  capa: number
-  valor: string
-  tienePropio: boolean
-  alCambiar: () => void
-}) {
-  const [error, setError] = useState<string | null>(null)
-
-  async function subir(archivo: File) {
-    setError(null)
-    try {
-      const icono = await leerIcono(archivo)
-      await guardarIconoPersonal({ capa, valor, ...icono })
-      alCambiar()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo guardar el icono.')
-    }
-  }
-
-  async function quitar() {
-    setError(null)
-    try {
-      await quitarIconoPersonal(capa, valor)
-      alCambiar()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo quitar el icono.')
-    }
-  }
-
-  return (
-    <span className="leyenda-acciones">
-      <label className="boton-icono">
-        Cambiar icono
-        <input
-          type="file"
-          accept="image/png,image/jpeg,image/gif"
-          hidden
-          onChange={(e) => {
-            const archivo = e.target.files?.[0]
-            if (archivo) void subir(archivo)
-            e.target.value = ''
-          }}
-        />
-      </label>
-      {tienePropio && (
-        <button type="button" className="boton-texto" onClick={() => void quitar()}>
-          Quitar
-        </button>
-      )}
-      {error && <span className="mensaje error">{error}</span>}
-    </span>
-  )
-}
-
 interface Props {
   poligono: Vertice[] | null
   onCambiar: (poligono: Vertice[] | null) => void
@@ -157,13 +94,11 @@ interface Props {
   soloVer?: boolean
   // Áreas de trabajo a dibujar (solo en la vista de visualizar áreas).
   areas?: AreaDeTrabajo[]
-  // El administrador puede asignar iconos propios desde la leyenda.
-  esAdmin?: boolean
 }
 
 // Mapa para marcar el área donde se usarán los materiales: cada clic agrega un punto del polígono.
 // Encima se muestran las capas de Geomática. El fondo es de Esri (gris, sin lugares) y los elementos vienen del servicio del GIS.
-export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, areas, esAdmin = false }: Props) {
+export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, areas }: Props) {
   const soloVerRef = useRef(soloVer)
   const contenedor = useRef<HTMLDivElement>(null)
   const mapa = useRef<L.Map | null>(null)
@@ -531,9 +466,6 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
                               <SimboloVisual simbolo={item.simbolo} />
                             )}
                             <span>{item.etiqueta}</span>
-                            {esAdmin && (
-                              <AccionesIcono capa={c.id} valor={item.valor} tienePropio={!!propio} alCambiar={cargarIconos} />
-                            )}
                           </div>
                         )
                       })}

@@ -205,3 +205,37 @@
   color: var(--azul);
   cursor: pointer;
 }
+
+/* Pantalla de cambiar simbología (administrador). */
+.simbologia-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--borde);
+}
+
+.simbologia-fila img {
+  flex-shrink: 0;
+  object-fit: contain;
+  width: 40px;
+}
+
+.simbologia-muestra {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #0b4f6c;
+  flex-shrink: 0;
+}
+
+.simbologia-nombre {
+  flex: 1;
+  font-size: 14px;
+}
+
+.simbologia-acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
