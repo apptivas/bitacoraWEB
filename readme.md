@@ -58,7 +58,7 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - Las cuentas con rol de administrador entran al sistema aunque no tengan dominio institucional.
 
 - **Mapa (Galápagos):** el formulario de solicitud incluye un mapa. Cada clic agrega un punto del área donde se usarán los materiales (mínimo 3). Se guarda la latitud y longitud de cada punto en el campo `poligono` (`null` si no se marcó).
-  - Fondo: OpenStreetMap (gratuito). Capas: las 19 del servicio de Geomática "RED PROVINCIAL 2026", todas disponibles y encendibles. Postes, transformadores de distribución y subestaciones aparecen encendidos al abrir.
+  - Fondo: CARTO "light_nolabels" (gris, gratuito, datos de OpenStreetMap), sin iconos de lugares: solo se ven los elementos eléctricos. Capas: las 19 del servicio de Geomática "RED PROVINCIAL 2026", todas disponibles y encendibles. Postes, transformadores de distribución y subestaciones aparecen encendidos al abrir.
   - Simbología: cada elemento se dibuja con el mismo icono o color que el visor de Geomática, según su subtipo (postes, luminarias, transformadores...) o su alimentador (tramos de red). Los iconos vienen de `GET /mapa/simbologia`, que se lee del servicio una vez y se guarda en memoria.
   - El servicio de Geomática exige un área de búsqueda: los elementos se muestran desde zoom 13. Si una zona tiene más de 1000 elementos, el mapa avisa que hay que acercarse.
   - `GET /mapa/capas` lista las capas y `GET /mapa/capas/:id?minLon&minLat&maxLon&maxLat` devuelve los elementos del área en GeoJSON. Las consultas pasan por el backend. Ambas requieren sesión.

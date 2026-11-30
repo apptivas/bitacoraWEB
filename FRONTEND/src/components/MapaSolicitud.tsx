@@ -83,7 +83,7 @@ interface Props {
 }
 
 // Mapa para marcar el área donde se usarán los materiales: cada clic agrega un punto del polígono.
-// Encima se muestran las capas de Geomática. Todo se apoya en OpenStreetMap y en el servicio del GIS.
+// Encima se muestran las capas de Geomática. El fondo es de CARTO (datos de OpenStreetMap) y los elementos vienen del servicio del GIS.
 export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, areas }: Props) {
   const soloVerRef = useRef(soloVer)
   const contenedor = useRef<HTMLDivElement>(null)
@@ -114,9 +114,11 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   useEffect(() => {
     if (!contenedor.current || mapa.current) return
     const m = L.map(contenedor.current, { center: CENTRO, zoom: ZOOM_INICIAL })
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    // Fondo sin iconos de lugares (restaurantes, tiendas...) ni nombres: solo se ven los elementos eléctricos.
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
+      subdomains: 'abcd',
       maxZoom: 19,
-      attribution: '&copy; OpenStreetMap',
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
     }).addTo(m)
     dibujo.current = L.layerGroup().addTo(m)
     // La capa de áreas se crea sobre el mapa actual (en desarrollo el mapa se crea dos veces).
