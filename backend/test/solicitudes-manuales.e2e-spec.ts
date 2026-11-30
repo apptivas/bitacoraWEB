@@ -189,8 +189,15 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     await crear(tokenA, { ...solicitudValida, destino: '   ' }).expect(400);
     await crear(tokenA, { ...solicitudValida, isla: 'Marte' }).expect(400);
     await crear(tokenA, { ...solicitudValida, detalles: '  ' }).expect(400);
-    await crear(tokenA, { ...solicitudValida, ubicacion: '   ' }).expect(400);
-    await crear(tokenA, { ...solicitudValida, ubicacion: undefined }).expect(201);
+    await crear(tokenA, { ...solicitudValida, poligono: [[-0.74, -90.31], [-0.75, -90.31]] }).expect(400);
+    await crear(tokenA, { ...solicitudValida, poligono: [[-0.74, -90.31], [-0.75, -90.31], [-5, -90.31]] }).expect(400);
+    await crear(tokenA, { ...solicitudValida, poligono: undefined }).expect(201);
+    const marcada = await crear(tokenA, {
+      ...solicitudValida,
+      cantidad: 1,
+      poligono: [[-0.74, -90.31], [-0.741, -90.31], [-0.741, -90.312]],
+    }).expect(201);
+    expect(marcada.body[0].poligono).toEqual([[-0.74, -90.31], [-0.741, -90.31], [-0.741, -90.312]]);
   });
 
   it('lista solo las solicitudes del usuario que consulta', async () => {

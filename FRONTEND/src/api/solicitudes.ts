@@ -28,14 +28,16 @@ export interface NuevaSolicitud {
   cantidad: number
   // Dirección de destino, por ejemplo "Barrio Albatros".
   destino: string
+  // Área marcada en el mapa: puntos [latitud, longitud]. Opcional.
+  poligono?: [number, number][] | null
 }
 
 export interface Solicitud extends NuevaSolicitud {
   id: number
   // Número visible de la solicitud, por ejemplo "SOL-0001". Puede faltar en solicitudes anteriores.
   numero: string | null
-  // Coordenadas marcadas en el mapa; null mientras no se marquen.
-  ubicacion: string | null
+  // Área marcada en el mapa (puntos [latitud, longitud]); null mientras no se marque.
+  poligono: [number, number][] | null
   // Código asignado por el departamento de Geomática; null mientras no se asigne.
   codigo: string | null
   // Solo viene en el historial del sistema: true si el usuario puede eliminarla (administrador y la más reciente de su tipo).

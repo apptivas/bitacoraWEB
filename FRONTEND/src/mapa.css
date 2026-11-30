@@ -1,0 +1,49 @@
+/* Mapa para marcar el área de una solicitud. */
+.mapa-solicitud {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mapa-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.mapa-barra > span {
+  flex: 1 1 auto;
+  color: var(--texto-suave);
+}
+
+.mapa-contenedor {
+  height: 380px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.mapa-capas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 4px 12px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.mapa-capas legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.mapa-capas label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}

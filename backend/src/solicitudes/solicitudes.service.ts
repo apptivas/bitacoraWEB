@@ -9,6 +9,7 @@ import { IslaSolicitud, SolicitudEntity } from './solicitud.entity';
 import { MailService } from '../mail/mail.service';
 import { aplicarFiltroCategorias, filtrarPorSubcategoria } from '../comun/filtro-categorias';
 import { CatalogoService } from '../catalogo/catalogo.service';
+import { Vertice, resumenPoligono } from '../mapa/poligono';
 
 // Destinatario de las notificaciones de nuevas solicitudes.
 export const CORREO_ADMINISTRADOR = 'bitacorasistema572@gmail.com';
@@ -25,7 +26,7 @@ export interface DatosSolicitud {
   isla: IslaSolicitud;
   cantidad: number;
   destino: string;
-  ubicacion: string | null;
+  poligono: Vertice[] | null;
   categoria: string;
   subcategoria: string | null;
 }
@@ -62,7 +63,13 @@ export class SolicitudesService {
       const numero = await this.siguienteNumero(manager);
       for (let i = 0; i < datos.cantidad; i++) {
         const guardada = await repositorioTx.save(
-          repositorioTx.create({ ...datos, cantidad: 1, solicitante, numero }),
+          repositorioTx.create({
+            ...datos,
+            cantidad: 1,
+            solicitante,
+            numero,
+            poligono: datos.poligono,
+          }),
         );
         await this.codigos.asignarParaSolicitud(manager, guardada);
         creadas.push(guardada);
@@ -106,7 +113,7 @@ Categoría: ${await this.catalogo.etiquetaCategoria(primera.categoria)}${primera
 Motivo: ${primera.detalles}
 Cantidad: ${solicitudes.length}
 Destino: ${primera.destino}
-Ubicación: ${primera.ubicacion ?? 'por marcar en el mapa'}
+Ubicación: ${resumenPoligono(primera.poligono)}
 
 Número de solicitud: ${numero}
 
@@ -233,7 +240,7 @@ Ingresa a Bitácora para revisar esta solicitud.`,
       detalles: base.detalles,
       isla: base.isla,
       destino: base.destino,
-      ubicacion: base.ubicacion,
+      poligono: base.poligono,
       codigos: filas.map((f) => f.codigo).filter((c): c is string => !!c),
       especificaciones: especificacionesDe(base.categoria),
     });

@@ -19,6 +19,7 @@ import {
   type Solicitud,
 } from '../api/solicitudes'
 import { descargarManualEtiquetado } from '../api/manuales'
+import MapaSolicitud from '../components/MapaSolicitud'
 import FiltroCategorias from '../components/FiltroCategorias'
 import '../solicitudes.css'
 
@@ -128,7 +129,7 @@ function TablaSolicitudes({
             </td>
             <td>{s.isla || '—'}</td>
             <td>{s.destino}</td>
-            <td>{s.ubicacion ?? <span className="sub">Por marcar en el mapa</span>}</td>
+            <td>{s.poligono?.length ? `${s.poligono.length} puntos` : <span className="sub">Por marcar en el mapa</span>}</td>
             <td>
               {s.numero && primerasIds.has(s.id) ? (
                 <button type="button" className="boton-texto" onClick={() => void descargarDesde(s.numero as string)}>
@@ -467,9 +468,13 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial }: Pro
                 />
               </label>
 
-              <p className="sub">
-                La ubicación geográfica se marcará en el mapa, que se habilitará más adelante.
-              </p>
+              <div className="tarjeta-lista">
+                <h3>Área en el mapa</h3>
+                <MapaSolicitud
+                  poligono={formulario.poligono ?? null}
+                  onCambiar={(poligono) => actualizar('poligono', poligono)}
+                />
+              </div>
 
               {mensaje && (
                 <p className={`mensaje ${mensaje.tipo === 'error' ? 'error' : 'exito'}`} role={mensaje.tipo === 'error' ? 'alert' : 'status'}>

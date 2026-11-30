@@ -1,4 +1,5 @@
 import PDFDocument from 'pdfkit';
+import { Vertice } from '../mapa/poligono';
 
 // Comprobante de una solicitud: un PDF por número de solicitud, con todas sus unidades y sus códigos.
 export interface DatosComprobante {
@@ -11,7 +12,7 @@ export interface DatosComprobante {
   detalles: string;
   isla: string;
   destino: string;
-  ubicacion: string | null;
+  poligono: Vertice[] | null;
   codigos: string[];
   especificaciones: string;
 }
@@ -57,7 +58,14 @@ export function generarComprobante(datos: DatosComprobante): Promise<Buffer> {
     titulo('UBICACIÓN');
     campo('Isla', datos.isla);
     campo('Destino (dirección)', datos.destino);
-    campo('Coordenadas (X, Y)', datos.ubicacion ?? 'Por marcar en el mapa');
+    if (datos.poligono) {
+      campo('Área marcada', `${datos.poligono.length} puntos (latitud, longitud)`);
+      datos.poligono.forEach(([lat, lon], i) => {
+        documento.font('Helvetica').fontSize(9).text(`${String(i + 1).padStart(3, ' ')}.   ${lat.toFixed(6)}, ${lon.toFixed(6)}`);
+      });
+    } else {
+      campo('Área marcada', 'Por marcar en el mapa');
+    }
 
     titulo('CÓDIGOS ASIGNADOS');
     datos.codigos.forEach((codigo, i) => {

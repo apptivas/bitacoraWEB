@@ -1,3 +1,4 @@
+import type { Vertice } from '../mapa/poligono';
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 // Islas de la provincia de Galápagos donde se usa el elemento.
@@ -42,9 +43,16 @@ export class SolicitudEntity {
   @Column({ type: 'varchar', length: 30, default: '' })
   isla!: string;
 
-  // Coordenadas geográficas marcadas en el mapa (se llenarán con el mapa). Vacío por ahora.
-  @Column({ type: 'varchar', length: 200, nullable: true })
-  ubicacion!: string | null;
+  // Polígono marcado en el mapa: lista de vértices [latitud, longitud]. Se guarda como JSON; null si no se marcó.
+  @Column({
+    type: 'text',
+    nullable: true,
+    transformer: {
+      to: (valor: Vertice[] | null) => (valor ? JSON.stringify(valor) : null),
+      from: (texto: string | null) => (texto ? (JSON.parse(texto) as Vertice[]) : null),
+    },
+  })
+  poligono!: Vertice[] | null;
 
   @CreateDateColumn()
   creadoEn!: Date;

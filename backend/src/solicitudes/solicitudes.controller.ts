@@ -18,6 +18,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { PeticionAutenticada } from '../auth/tipos';
 import { CatalogoService } from '../catalogo/catalogo.service';
 import { listaDeQuery } from '../comun/filtro-categorias';
+import { validarPoligono } from '../mapa/poligono';
 import { ISLAS_SOLICITUD, IslaSolicitud } from './solicitud.entity';
 import { DatosSolicitud, SolicitudesService } from './solicitudes.service';
 
@@ -51,8 +52,8 @@ async function validarSolicitud(body: unknown, catalogo: CatalogoService): Promi
     isla: datos.isla as IslaSolicitud,
     cantidad: cantidad as number,
     destino: textoRequerido(datos.destino, 'El destino (dirección)'),
-    // Las coordenadas vendrán del mapa; por ahora la solicitud no las exige.
-    ubicacion: datos.ubicacion === undefined || datos.ubicacion === '' ? null : textoRequerido(datos.ubicacion, 'La ubicación'),
+    // Polígono marcado en el mapa (latitud y longitud de cada punto). Opcional por ahora.
+    poligono: validarPoligono(datos.poligono),
   };
 }
 

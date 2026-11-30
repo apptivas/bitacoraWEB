@@ -57,6 +57,11 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - Solo la cuenta principal puede dar o quitar el rol de administrador (`PATCH /admin/usuarios/:correo/rol`). Otros administradores reciben `403`.
   - Las cuentas con rol de administrador entran al sistema aunque no tengan dominio institucional.
 
+- **Mapa (Galápagos):** el formulario de solicitud incluye un mapa. Cada clic agrega un punto del área donde se usarán los materiales (mínimo 3). Se guarda la latitud y longitud de cada punto en el campo `poligono` (`null` si no se marcó).
+  - Fondo: OpenStreetMap (gratuito). Capas: las 19 del servicio de Geomática "RED PROVINCIAL 2026", todas disponibles y encendibles. Postes, transformadores de distribución y subestaciones aparecen encendidos al abrir.
+  - El servicio de Geomática exige un área de búsqueda: los elementos se muestran desde zoom 13. Si una zona tiene más de 1000 elementos, el mapa avisa que hay que acercarse.
+  - `GET /mapa/capas` lista las capas y `GET /mapa/capas/:id?minLon&minLat&maxLon&maxLat` devuelve los elementos del área en GeoJSON. Las consultas pasan por el backend. Ambas requieren sesión.
+  - El comprobante PDF y la tabla del historial muestran el área como número de puntos; el comprobante lista cada punto con su latitud y longitud.
 - **Comprobante PDF de una solicitud:** un PDF por número de solicitud, con todas sus unidades. Incluye número, fecha, solicitante, categoría y subcategoría, cantidad, motivo, isla, destino, coordenadas (por marcar en el mapa hasta que exista), la lista de códigos y las especificaciones de marcado de la categoría.
   - `GET /solicitudes/numero/:numero/comprobante` (por ejemplo, `SOL-0005`) devuelve el PDF como archivo. Lo puede descargar quien registró la solicitud y el administrador; otro usuario recibe `403`, y un número inexistente `404`.
   - En el historial, el botón "Descargar PDF" aparece una vez por número, en la primera fila de cada solicitud. Al solicitar, aparece "Descargar comprobante PDF" debajo del mensaje de confirmación.

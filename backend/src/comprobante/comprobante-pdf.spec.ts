@@ -12,7 +12,7 @@ describe('generarComprobante', () => {
       detalles: 'Reemplazo',
       isla: 'Isabela',
       destino: 'Puerto Villamil',
-      ubicacion: null,
+      poligono: null,
       codigos: ['EEPG2062', 'EEPG2063'],
       especificaciones: 'Sticker rojo reflectivo adhesivo.',
     });
@@ -32,7 +32,11 @@ describe('generarComprobante', () => {
       detalles: 'Nuevo',
       isla: 'Santa Cruz',
       destino: 'Barrio Albatros',
-      ubicacion: '-0.74, -90.31',
+      poligono: [
+        [-0.74, -90.31],
+        [-0.741, -90.31],
+        [-0.741, -90.312],
+      ],
       codigos: ['EEPG0001'],
       especificaciones: '',
     });
