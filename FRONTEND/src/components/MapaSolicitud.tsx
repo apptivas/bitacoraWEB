@@ -106,23 +106,18 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   useEffect(() => {
     if (!contenedor.current || mapa.current) return
     const m = L.map(contenedor.current, { center: CENTRO, zoom: ZOOM_INICIAL, maxZoom: ZOOM_MAXIMO })
-    // Fondo sin iconos de lugares (restaurantes, tiendas...) ni nombres: solo se ven los elementos eléctricos.
-    L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 16,
-      attribution: 'Tiles &copy; Esri',
+    // Fondo de OpenStreetMap, visible a cualquier escala.
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: ZOOM_MAXIMO,
+      attribution: '&copy; OpenStreetMap',
     }).addTo(m)
-    // Nombres de calles y lugares: en una capa encima de los elementos, sin bloquear los clics.
+    // Panel encima de los elementos para los nombres de calles, sin bloquear los clics.
     m.createPane('nombres')
     const panel = m.getPane('nombres')
     if (panel) {
       panel.style.zIndex = '450'
       panel.style.pointerEvents = 'none'
     }
-    L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 16,
-      pane: 'nombres',
-      attribution: 'Esri',
-    }).addTo(m)
     dibujo.current = L.layerGroup().addTo(m)
     nombresCalles.current = L.layerGroup().addTo(m)
     // La capa de áreas se crea sobre el mapa actual (en desarrollo el mapa se crea dos veces).
