@@ -19,6 +19,8 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
   const [vista, setVista] = useState<Vista>('mapa')
   // Tipo elegido en el catálogo, para abrir Solicitar ya rellenado.
   const [tipoElegido, setTipoElegido] = useState<TipoMaterial | null>(null)
+  // Área de una solicitud que se abre desde el historial.
+  const [poligonoVer, setPoligonoVer] = useState<[number, number][] | null>(null)
   const esAdmin = usuario.rol === 'admin'
 
   const grupos: GrupoLateral[] = [
@@ -58,7 +60,7 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
 
       <div className="lobby-cuerpo">
         <section className="lobby-contenido">
-          {vista === 'mapa' && <MapaSolicitud soloVer poligono={null} onCambiar={() => undefined} />}
+          {vista === 'mapa' && <MapaSolicitud soloVer poligono={poligonoVer} onCambiar={() => undefined} />}
           {vista === 'catalogo' && (
             <CatalogoPage
               onSolicitar={(tipo) => {
@@ -67,7 +69,16 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
               }}
             />
           )}
-          {vista === 'historial' && <SolicitudesPage vista="historial" esAdmin={esAdmin} />}
+          {vista === 'historial' && (
+            <SolicitudesPage
+              vista="historial"
+              esAdmin={esAdmin}
+              onVerEnMapa={(poligono) => {
+                setPoligonoVer(poligono)
+                setVista('mapa')
+              }}
+            />
+          )}
           {vista === 'solicitar' && <SolicitudesPage vista="solicitar" inicial={tipoElegido ?? undefined} />}
           {vista === 'cuentas' && esAdmin && <UsuariosAdminPage />}
           {vista === 'catalogo-admin' && esAdmin && <CatalogoAdminPage />}
@@ -78,6 +89,7 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
           vistaActiva={vista}
           onElegir={(id) => {
             setTipoElegido(null)
+            if (id === 'mapa') setPoligonoVer(null)
             setVista(id as Vista)
           }}
         />

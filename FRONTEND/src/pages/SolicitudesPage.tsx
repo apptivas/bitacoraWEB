@@ -41,9 +41,14 @@ function TablaSolicitudes({
   solicitudes,
   mensajeVacio,
   accion,
+  seleccionada,
+  onSeleccionar,
 }: {
   solicitudes: Solicitud[] | null
   mensajeVacio: string
+  // Fila elegida (solo en el historial propio).
+  seleccionada?: number | null
+  onSeleccionar?: (s: Solicitud) => void
   // Columna extra de acciones (solo para administradores en el historial del sistema).
   accion?: (s: Solicitud) => ReactNode
 }) {
@@ -114,7 +119,11 @@ function TablaSolicitudes({
           <tr><td colSpan={columnas} className="vacio-texto">{mensajeVacio}</td></tr>
         )}
         {solicitudes?.map((s) => (
-          <tr key={s.id} className={claseGrupo(s.numero)}>
+          <tr
+            key={s.id}
+            className={`${claseGrupo(s.numero)} ${seleccionada === s.id ? 'seleccionada' : ''}`}
+            onClick={onSeleccionar ? () => onSeleccionar(s) : undefined}
+          >
             <td>{s.numero ?? `#${s.id}`}</td>
             <td>{s.codigo ?? <span className="sub">Pendiente</span>}</td>
             <td className="numero">{s.cantidad}</td>
@@ -160,13 +169,15 @@ function cambiarGrupo(subcategoria: string | null, grupo: string, valor: string)
 
 interface Props {
   vista: 'solicitar' | 'historial'
+  // Abre el área de una solicitud en el mapa principal.
+  onVerEnMapa?: (poligono: [number, number][]) => void
   // Solo los administradores ven el botón de eliminar en el historial del sistema.
   esAdmin?: boolean
   // Tipo de material elegido en el catálogo: rellena categoría y subcategoría al abrir el formulario.
   inicial?: { categoria: Categoria; subcategoria: string | null }
 }
 
-export default function SolicitudesPage({ vista, esAdmin = false, inicial }: Props) {
+export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVerEnMapa }: Props) {
   const { listo: catalogoListo } = useCatalogo()
   const [formulario, setFormulario] = useState<NuevaSolicitud>(() => ({
     ...FORMULARIO_VACIO,
@@ -176,6 +187,8 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial }: Pro
   const [mensaje, setMensaje] = useState<{ tipo: 'error' | 'exito'; texto: string } | null>(null)
   // Número de la última solicitud registrada, para descargar su comprobante.
   const [ultimoNumero, setUltimoNumero] = useState<string | null>(null)
+  // Solicitud elegida en el historial, para verla en el mapa.
+  const [seleccionadaId, setSeleccionadaId] = useState<number | null>(null)
   // Al registrar una solicitud, la pantalla baja hasta el mensaje y el botón del comprobante.
   useEffect(() => {
     if (mensaje?.tipo === 'exito' && ultimoNumero) {
@@ -343,6 +356,8 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial }: Pro
       setDescargando(false)
     }
   }
+
+  const solicitudSeleccionada = solicitudes?.find((s) => s.id === seleccionadaId) ?? null
 
   if (!catalogoListo) {
     return (
@@ -526,9 +541,28 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial }: Pro
             <div className="tarjeta-lista">
               <h3>Mis solicitudes</h3>
               {errorLista && <p className="mensaje error" role="alert">{errorLista}</p>}
+              <div className="ver-mapa">
+                {solicitudSeleccionada ? (
+                  solicitudSeleccionada.poligono?.length ? (
+                    <button
+                      type="button"
+                      className="boton-principal"
+                      onClick={() => onVerEnMapa?.(solicitudSeleccionada.poligono as [number, number][])}
+                    >
+                      Ver {solicitudSeleccionada.numero ?? ''} en el mapa
+                    </button>
+                  ) : (
+                    <p className="sub">Esta solicitud no tiene área marcada en el mapa.</p>
+                  )
+                ) : (
+                  <p className="sub">Haz clic en una solicitud para verla en el mapa.</p>
+                )}
+              </div>
               <TablaSolicitudes
                 solicitudes={errorLista ? [] : solicitudes}
                 mensajeVacio="Todavía no has enviado solicitudes."
+                seleccionada={seleccionadaId}
+                onSeleccionar={(s) => setSeleccionadaId(s.id)}
               />
             </div>
           )}

@@ -147,7 +147,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false }: 
     // Cada vértice se puede arrastrar para ajustarlo. Al soltarlo, se guarda su nueva posición.
     puntos.forEach(([lat, lon], indice) => {
       const vertice = L.marker([lat, lon], {
-        draggable: true,
+        draggable: !soloVerRef.current,
         bubblingMouseEvents: false,
         icon: L.divIcon({ className: 'vertice-mapa', iconSize: [14, 14], iconAnchor: [7, 7] }),
       })
@@ -167,6 +167,13 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false }: 
       L.polyline(puntos, { color: '#1b6b3a', weight: 2, dashArray: '4 4' }).addTo(grupo)
     }
   }, [poligono])
+
+  // En la pantalla principal, el área de una solicitud se centra en el mapa.
+  useEffect(() => {
+    const m = mapa.current
+    if (!soloVer || !m || !poligono || poligono.length < 2) return
+    m.fitBounds(L.latLngBounds(poligono), { padding: [60, 60], maxZoom: 16 })
+  }, [poligono, soloVer])
 
   // Carga las capas activas dentro del área visible.
   function refrescarMapa() {

@@ -239,3 +239,12 @@
 
 .grupo-solicitud.grupo-0 { --color-grupo: #2b7bb9; background: #e8f2fb; }
 .grupo-solicitud.grupo-1 { --color-grupo: #2e9d6a; background: #e7f6ee; }
+
+/* Solicitud elegida en el historial, para verla en el mapa. */
+tr.seleccionada td {
+  background: #fff7d6;
+}
+
+.ver-mapa {
+  margin: 4px 0 12px;
+}
