@@ -176,6 +176,12 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial }: Pro
   const [mensaje, setMensaje] = useState<{ tipo: 'error' | 'exito'; texto: string } | null>(null)
   // Número de la última solicitud registrada, para descargar su comprobante.
   const [ultimoNumero, setUltimoNumero] = useState<string | null>(null)
+  // Al registrar una solicitud, la pantalla baja hasta el mensaje y el botón del comprobante.
+  useEffect(() => {
+    if (mensaje?.tipo === 'exito' && ultimoNumero) {
+      document.querySelector('.mensaje.exito')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [mensaje, ultimoNumero])
   const [solicitudes, setSolicitudes] = useState<Solicitud[] | null>(null)
   const [errorLista, setErrorLista] = useState<string | null>(null)
   const [descargando, setDescargando] = useState(false)
