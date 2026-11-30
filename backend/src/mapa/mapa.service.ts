@@ -122,7 +122,14 @@ export class MapaService {
 
   // Imagen del mapa para el área visible, con los elementos de las capas indicadas, en PNG.
   // Los símbolos llegan con la misma simbología del visor y a buena resolución.
-  async imagen(area: Area, ancho: number, alto: number, capasPedidas: number[]): Promise<Buffer> {
+  // ocultos: tipos que el usuario quitó de la leyenda, por capa (por ejemplo { 11: ['6', '8'] }).
+  async imagen(
+    area: Area,
+    ancho: number,
+    alto: number,
+    capasPedidas: number[],
+    ocultos: Record<number, string[]> = {},
+  ): Promise<Buffer> {
     const problema = validarArea(area);
     if (problema) throw new BadRequestException(problema);
     const capas = capasPedidas.filter((id) => CAPAS_GIS.some((c) => c.id === id));
@@ -131,6 +138,7 @@ export class MapaService {
       throw new BadRequestException('El tamaño de la imagen no es válido.');
     }
 
+    const filtro = await this.filtrosDeTipos(capas, ocultos);
     const parametros = new URLSearchParams({
       bbox: `${area.minLon},${area.minLat},${area.maxLon},${area.maxLat}`,
       bboxSR: '4326',
@@ -140,6 +148,7 @@ export class MapaService {
       format: 'png32',
       transparent: 'true',
       layers: `show:${capas.join(',')}`,
+      ...(filtro ? { layerDefs: filtro } : {}),
       f: 'json',
     });
     const exportacion = await this.consultarGis<{ href?: string }>(`${URL_MAPA_GIS}/export?${parametros.toString()}`);
@@ -153,6 +162,21 @@ export class MapaService {
     } catch {
       throw new ServiceUnavailableException('El servicio de mapas de Geomática no entregó la imagen.');
     }
+  }
+
+  // Filtro del servicio que oculta los tipos elegidos en la leyenda. Solo acepta valores sencillos.
+  private async filtrosDeTipos(capas: number[], ocultos: Record<number, string[]>): Promise<string | undefined> {
+    const definiciones: Record<string, string> = {};
+    const sim = await this.simbologia();
+    for (const id of capas) {
+      const valores = (ocultos[id] ?? []).filter((v) => /^[\w.-]{1,60}$/.test(v));
+      const campo = sim[id]?.campo;
+      if (valores.length === 0 || !campo) continue;
+      const numerico = campo === 'SUBTIPO' && valores.every((v) => /^\d+$/.test(v));
+      const lista = valores.map((v) => (numerico ? v : `'${v}'`)).join(',');
+      definiciones[String(id)] = `${campo} NOT IN (${lista})`;
+    }
+    return Object.keys(definiciones).length > 0 ? JSON.stringify(definiciones) : undefined;
   }
 
   // Consulta al servicio, con un reintento si falla por red o por tiempo.

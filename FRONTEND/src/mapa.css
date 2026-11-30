@@ -239,3 +239,24 @@
   align-items: center;
   gap: 8px;
 }
+
+/* Filtro de la leyenda: capas y tipos que se ven. */
+.leyenda-ayuda {
+  margin: 0 0 6px;
+  color: var(--texto-suave);
+}
+
+.leyenda-capa-titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.leyenda-capa-titulo h4 {
+  margin: 8px 0 4px;
+}
+
+.leyenda-panel label.leyenda-item {
+  cursor: pointer;
+}

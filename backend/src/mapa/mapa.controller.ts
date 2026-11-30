@@ -76,6 +76,7 @@ export class MapaController {
     @Query('ancho') ancho: string,
     @Query('alto') alto: string,
     @Query('capas') capas: string,
+    @Query('ocultos') ocultos: string | undefined,
     @Res({ passthrough: true }) respuesta: Response,
   ) {
     const area = { minLon: Number(minLon), minLat: Number(minLat), maxLon: Number(maxLon), maxLat: Number(maxLat) };
@@ -83,7 +84,16 @@ export class MapaController {
       throw new BadRequestException('Indica minLon, minLat, maxLon y maxLat.');
     }
     const ids = (capas ?? '').split(',').map((c) => Number(c)).filter((n) => Number.isInteger(n));
-    const png = await this.mapa.imagen(area, Number(ancho), Number(alto), ids);
+    let ocultosMapa: Record<number, string[]> = {};
+    try {
+      const datos = ocultos ? (JSON.parse(ocultos) as Record<string, unknown>) : {};
+      for (const [capa, valores] of Object.entries(datos)) {
+        if (Array.isArray(valores)) ocultosMapa[Number(capa)] = valores.filter((v): v is string => typeof v === 'string');
+      }
+    } catch {
+      throw new BadRequestException('El filtro de tipos no es válido.');
+    }
+    const png = await this.mapa.imagen(area, Number(ancho), Number(alto), ids, ocultosMapa);
     respuesta.set({ 'Cache-Control': 'no-store' });
     return new StreamableFile(png, { type: 'image/png' });
   }

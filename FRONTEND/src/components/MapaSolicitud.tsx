@@ -122,6 +122,8 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   const areasGrupo = useRef<L.LayerGroup | null>(null)
   const [areaElegida, setAreaElegida] = useState<AreaDeTrabajo | null>(null)
   const [leyendaAbierta, setLeyendaAbierta] = useState(false)
+  // Tipos de elemento que el usuario quitó de la vista, con la clave 'capa|valor'.
+  const [ocultos, setOcultos] = useState<Set<string>>(new Set())
   // Iconos propios asignados por el administrador.
   const [iconos, setIconos] = useState<IconoPersonal[]>([])
   // Capas dibujadas elemento por elemento (las que tienen iconos propios).
@@ -332,6 +334,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
           grupo.clearLayers()
           for (const elemento of datos.features) {
             const valor = (elemento.properties?.valor as string | null) ?? null
+            if (valor !== null && ocultos.has(`${id}|${valor}`)) continue
             const icono = iconoDeElemento(simbologia[id], iconos, id, valor)
             L.geoJSON(elemento, {
               pointToLayer: (_, punto) =>
@@ -344,6 +347,16 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
         })
         .catch(() => undefined)
     }
+  }
+
+  // Tipos ocultos agrupados por capa, como los pide el servidor: { capa: [valor, ...] }.
+  function ocultosPorCapa(): Record<number, string[]> {
+    const resultado: Record<number, string[]> = {}
+    for (const clave of ocultos) {
+      const [capa, valor] = clave.split('|')
+      resultado[Number(capa)] = [...(resultado[Number(capa)] ?? []), valor]
+    }
+    return resultado
   }
 
   function refrescarMapa() {
@@ -380,6 +393,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       ancho: String(Math.round(tamano.x)),
       alto: String(Math.round(tamano.y)),
       capas: enImagen.join(','),
+      ...(ocultos.size > 0 ? { ocultos: JSON.stringify(ocultosPorCapa()) } : {}),
     })
     imagenDeMapa(parametros)
       .then((direccion) => {
@@ -405,10 +419,10 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     if (Object.keys(simbologia).length > 0) refrescar.current()
   }, [simbologia])
 
-  // Cuando cambian los iconos propios, se vuelve a dibujar.
+  // Cuando cambian los iconos propios o los tipos ocultos, se vuelve a dibujar.
   useEffect(() => {
     refrescar.current()
-  }, [iconos])
+  }, [iconos, ocultos])
 
   // Iconos propios asignados por el administrador.
   function cargarIconos() {
@@ -424,6 +438,16 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   useEffect(() => {
     refrescar.current()
   }, [activas])
+
+  function alternarTipo(capa: number, valor: string) {
+    const clave = `${capa}|${valor}`
+    setOcultos((actual) => {
+      const nuevo = new Set(actual)
+      if (nuevo.has(clave)) nuevo.delete(clave)
+      else nuevo.add(clave)
+      return nuevo
+    })
+  }
 
   function alternarCapa(id: number) {
     setActivas((actual) => (actual.includes(id) ? actual.filter((c) => c !== id) : [...actual, id]))
@@ -442,37 +466,42 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
           </button>
           {leyendaAbierta && (
             <div className="leyenda-panel" role="region" aria-label="Leyenda del mapa">
-              {capas.filter((c) => activas.includes(c.id)).length === 0 && <p className="sub">No hay capas encendidas.</p>}
-              {capas
-                .filter((c) => activas.includes(c.id))
-                .map((c) => {
-                  const sim = simbologia[c.id]
-                  return (
-                    <section key={c.id} className="leyenda-capa">
+              <p className="leyenda-ayuda">Elige qué capas y tipos ver.</p>
+              {capas.map((c) => {
+                const encendida = activas.includes(c.id)
+                const sim = simbologia[c.id]
+                return (
+                  <section key={c.id} className="leyenda-capa">
+                    <label className="leyenda-capa-titulo">
+                      <input type="checkbox" checked={encendida} onChange={() => alternarCapa(c.id)} />
                       <h4>{c.nombre}</h4>
-                      {!sim && <p className="sub">Cargando…</p>}
-                      {sim && sim.leyenda.length === 0 && (
-                        <div className="leyenda-item">
-                          <SimboloVisual simbolo={sim.porDefecto} />
-                          <span>{c.nombre}</span>
-                        </div>
-                      )}
-                      {sim?.leyenda.map((item) => {
+                    </label>
+                    {encendida && !sim && <p className="sub">Cargando…</p>}
+                    {encendida && sim && sim.leyenda.length === 0 && (
+                      <div className="leyenda-item">
+                        <SimboloVisual simbolo={sim.porDefecto} />
+                        <span>{c.nombre}</span>
+                      </div>
+                    )}
+                    {encendida &&
+                      sim?.leyenda.map((item) => {
                         const propio = iconos.find((i) => i.capa === c.id && i.valor === item.valor)
+                        const visible = !ocultos.has(`${c.id}|${item.valor}`)
                         return (
-                          <div key={item.valor} className="leyenda-item">
+                          <label key={item.valor} className="leyenda-item">
+                            <input type="checkbox" checked={visible} onChange={() => alternarTipo(c.id, item.valor)} />
                             {propio ? (
                               <img src={propio.imagen} alt="" width={propio.ancho} height={propio.alto} />
                             ) : (
                               <SimboloVisual simbolo={item.simbolo} />
                             )}
                             <span>{item.etiqueta}</span>
-                          </div>
+                          </label>
                         )
                       })}
-                    </section>
-                  )
-                })}
+                  </section>
+                )
+              })}
             </div>
           )}
         </div>
