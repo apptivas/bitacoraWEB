@@ -11,6 +11,9 @@ import {
   type SimbologiaCapa,
 } from '../api/mapa'
 import '../mapa.css'
+import type { AreaDeTrabajo } from '../api/solicitudes'
+
+const FECHA = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle: 'short' })
 
 // Vértice del polígono: [latitud, longitud].
 export type Vertice = [number, number]
@@ -54,11 +57,13 @@ interface Props {
   onCambiar: (poligono: Vertice[] | null) => void
   // Solo mostrar el mapa para moverse por él: sin marcar, sin barra ni panel de capas.
   soloVer?: boolean
+  // Áreas de trabajo a dibujar (solo en la vista de visualizar áreas).
+  areas?: AreaDeTrabajo[]
 }
 
 // Mapa para marcar el área donde se usarán los materiales: cada clic agrega un punto del polígono.
 // Encima se muestran las capas de Geomática. Todo se apoya en OpenStreetMap y en el servicio del GIS.
-export default function MapaSolicitud({ poligono, onCambiar, soloVer = false }: Props) {
+export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, areas }: Props) {
   const soloVerRef = useRef(soloVer)
   const contenedor = useRef<HTMLDivElement>(null)
   const mapa = useRef<L.Map | null>(null)
@@ -74,6 +79,8 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false }: 
   const [activas, setActivas] = useState<number[]>(CAPAS_INICIALES)
   const [aviso, setAviso] = useState<string | null>(null)
   const [simbologia, setSimbologia] = useState<Record<number, SimbologiaCapa>>({})
+  const areasGrupo = useRef<L.LayerGroup | null>(null)
+  const [areaElegida, setAreaElegida] = useState<AreaDeTrabajo | null>(null)
 
   // Mantiene las referencias al día después de cada dibujo, sin escribirlas durante el render.
   useEffect(() => {
@@ -90,6 +97,8 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false }: 
       attribution: '&copy; OpenStreetMap',
     }).addTo(m)
     dibujo.current = L.layerGroup().addTo(m)
+    // La capa de áreas se crea sobre el mapa actual (en desarrollo el mapa se crea dos veces).
+    areasGrupo.current = null
     m.on('click', (evento: L.LeafletMouseEvent) => {
       if (soloVerRef.current) return
       const actual = poligonoActual.current ?? []
@@ -167,6 +176,23 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false }: 
       L.polyline(puntos, { color: '#1b6b3a', weight: 2, dashArray: '4 4' }).addTo(grupo)
     }
   }, [poligono])
+
+  // Visualizar áreas de trabajo: cada una se dibuja y, al hacer clic, abre su panel.
+  useEffect(() => {
+    const m = mapa.current
+    if (!soloVer || !m || !areas) return
+    if (!areasGrupo.current) areasGrupo.current = L.layerGroup().addTo(m)
+    const grupo = areasGrupo.current
+    grupo.clearLayers()
+    for (const area of areas) {
+      L.polygon(area.poligono, { color: '#0b4f6c', weight: 2, fillColor: '#2b7bb9', fillOpacity: 0.3 })
+        .on('click', () => setAreaElegida(area))
+        .addTo(grupo)
+    }
+    if (areas.length > 0) {
+      m.fitBounds(L.latLngBounds(areas.flatMap((a) => a.poligono)), { padding: [60, 60], maxZoom: 15 })
+    }
+  }, [areas, soloVer])
 
   // En la pantalla principal, el área de una solicitud se centra en el mapa.
   useEffect(() => {
@@ -246,6 +272,36 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false }: 
       <div className="mapa-pantalla">
         <div ref={contenedor} className="mapa-contenedor" role="application" aria-label="Mapa de Galápagos" />
         {aviso && <p className="mensaje aviso" role="status">{aviso}</p>}
+        {areaElegida && (
+          <aside className="panel-area" aria-label="Detalles del área de trabajo">
+            <div className="panel-area-cabecera">
+              <strong>{areaElegida.numero}</strong>
+              <button type="button" className="boton-texto" aria-label="Cerrar" onClick={() => setAreaElegida(null)}>
+                ×
+              </button>
+            </div>
+            <dl>
+              <dt>Categoría</dt>
+              <dd>{areaElegida.categoria}{areaElegida.subcategoria ? ` · ${areaElegida.subcategoria}` : ''}</dd>
+              <dt>Unidades</dt>
+              <dd>{areaElegida.unidades}</dd>
+              <dt>Isla</dt>
+              <dd>{areaElegida.isla}</dd>
+              <dt>Destino</dt>
+              <dd>{areaElegida.destino}</dd>
+              <dt>Motivo</dt>
+              <dd>{areaElegida.detalles}</dd>
+              <dt>Fecha</dt>
+              <dd>{FECHA.format(new Date(areaElegida.creadoEn))}</dd>
+              {areaElegida.solicitante && (
+                <>
+                  <dt>Solicitante</dt>
+                  <dd>{areaElegida.solicitante}</dd>
+                </>
+              )}
+            </dl>
+          </aside>
+        )}
       </div>
     )
   }

@@ -1,7 +1,7 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { generarComprobante } from '../comprobante/comprobante-pdf';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, Repository } from 'typeorm';
+import { DataSource, EntityManager, IsNull, Not, Repository } from 'typeorm';
 import { CodigosService } from '../codigos/codigos.service';
 import { correoCodigosAsignados, especificacionesDe } from '../mail/plantillas-codigos';
 import { correoAnulacion } from '../mail/plantillas-anulacion';
@@ -15,6 +15,20 @@ import { Vertice, resumenPoligono } from '../mapa/poligono';
 export const CORREO_ADMINISTRADOR = 'bitacorasistema572@gmail.com';
 
 export type SolicitudConPermiso = SolicitudEntity & { puedeEliminar: boolean };
+
+// Área de trabajo marcada en el mapa, con los datos de su solicitud.
+export interface AreaDeTrabajo {
+  numero: string;
+  categoria: string;
+  subcategoria: string | null;
+  unidades: number;
+  detalles: string;
+  isla: string;
+  destino: string;
+  creadoEn: Date;
+  poligono: [number, number][];
+  solicitante?: string;
+}
 
 // Número visible de una solicitud, por ejemplo "SOL-0001".
 export function formatearNumeroSolicitud(id: number): string {
@@ -245,5 +259,33 @@ Ingresa a Bitácora para revisar esta solicitud.`,
       especificaciones: especificacionesDe(base.categoria),
     });
     return { nombre: `comprobante-${numero}.pdf`, pdf };
+  }
+
+  // Áreas de trabajo marcadas: una por número de solicitud (todas sus unidades comparten el área).
+  // El solicitante solo se incluye para administradores.
+  async areasDeTrabajo(esAdmin: boolean): Promise<AreaDeTrabajo[]> {
+    const filas = await this.repositorio.find({ where: { poligono: Not(IsNull()) }, order: { id: 'ASC' } });
+    const porNumero = new Map<string, SolicitudEntity[]>();
+    for (const fila of filas) {
+      const clave = fila.numero ?? `#${fila.id}`;
+      porNumero.set(clave, [...(porNumero.get(clave) ?? []), fila]);
+    }
+    const areas: AreaDeTrabajo[] = [];
+    for (const [numero, grupo] of porNumero) {
+      const base = grupo[0];
+      areas.push({
+        numero,
+        categoria: await this.catalogo.etiquetaCategoria(base.categoria),
+        subcategoria: base.subcategoria ? await this.catalogo.etiquetaSubcategoria(base.subcategoria) : null,
+        unidades: grupo.length,
+        detalles: base.detalles,
+        isla: base.isla,
+        destino: base.destino,
+        creadoEn: base.creadoEn,
+        poligono: base.poligono as [number, number][],
+        ...(esAdmin ? { solicitante: base.solicitante } : {}),
+      });
+    }
+    return areas.sort((a, b) => new Date(b.creadoEn).getTime() - new Date(a.creadoEn).getTime());
   }
 }

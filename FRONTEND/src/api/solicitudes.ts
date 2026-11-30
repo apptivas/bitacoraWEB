@@ -118,3 +118,24 @@ export async function descargarComprobante(numero: string): Promise<void> {
   enlace.remove()
   URL.revokeObjectURL(url)
 }
+
+// Área de trabajo marcada en el mapa, con los datos de su solicitud.
+export interface AreaDeTrabajo {
+  numero: string
+  categoria: string
+  subcategoria: string | null
+  unidades: number
+  detalles: string
+  isla: string
+  destino: string
+  creadoEn: string
+  poligono: [number, number][]
+  // Solo llega para administradores.
+  solicitante?: string
+}
+
+export async function listarAreasDeTrabajo(): Promise<AreaDeTrabajo[]> {
+  const respuesta = await fetch('/solicitudes/areas', { headers: cabeceras() })
+  if (!respuesta.ok) return leerError(respuesta, 'No se pudieron cargar las áreas de trabajo.')
+  return (await respuesta.json()) as AreaDeTrabajo[]
+}

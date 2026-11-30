@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Usuario } from '../api/auth'
 import MapaSolicitud from '../components/MapaSolicitud'
 import MenuLateral, { type GrupoLateral } from '../components/MenuLateral'
@@ -6,13 +6,14 @@ import CatalogoPage, { type TipoMaterial } from './CatalogoPage'
 import SolicitudesPage from './SolicitudesPage'
 import CatalogoAdminPage from './CatalogoAdminPage'
 import UsuariosAdminPage from './UsuariosAdminPage'
+import { listarAreasDeTrabajo, type AreaDeTrabajo } from '../api/solicitudes'
 
 interface Props {
   usuario: Usuario
   onCerrarSesion: () => void
 }
 
-type Vista = 'mapa' | 'catalogo' | 'historial' | 'solicitar' | 'cuentas' | 'catalogo-admin'
+type Vista = 'mapa' | 'areas' | 'catalogo' | 'historial' | 'solicitar' | 'cuentas' | 'catalogo-admin'
 
 // Pantalla principal: el mapa de Galápagos a pantalla completa y, a la derecha, la barra de secciones.
 export default function InicioPage({ usuario, onCerrarSesion }: Props) {
@@ -22,6 +23,21 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
   // Área de una solicitud que se abre desde el historial.
   const [poligonoVer, setPoligonoVer] = useState<[number, number][] | null>(null)
   const esAdmin = usuario.rol === 'admin'
+  // Áreas de trabajo marcadas, para la vista de visualizar áreas.
+  const [areas, setAreas] = useState<AreaDeTrabajo[]>([])
+
+  useEffect(() => {
+    if (vista !== 'areas') return
+    let vigente = true
+    listarAreasDeTrabajo()
+      .then((datos) => {
+        if (vigente) setAreas(datos)
+      })
+      .catch(() => undefined)
+    return () => {
+      vigente = false
+    }
+  }, [vista])
 
   const grupos: GrupoLateral[] = [
     {
@@ -29,6 +45,7 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
       opciones: [
         { id: 'catalogo', etiqueta: 'Catálogo' },
         { id: 'historial', etiqueta: 'Historial de solicitudes' },
+        { id: 'areas', etiqueta: 'Visualizar áreas de trabajo' },
       ],
     },
     {
@@ -61,6 +78,7 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
       <div className="lobby-cuerpo">
         <section className="lobby-contenido">
           {vista === 'mapa' && <MapaSolicitud soloVer poligono={poligonoVer} onCambiar={() => undefined} />}
+          {vista === 'areas' && <MapaSolicitud soloVer poligono={null} areas={areas} onCambiar={() => undefined} />}
           {vista === 'catalogo' && (
             <CatalogoPage
               onSolicitar={(tipo) => {

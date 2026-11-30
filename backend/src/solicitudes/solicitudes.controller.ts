@@ -98,6 +98,12 @@ export class SolicitudesController {
     return this.solicitudes.listarTodas(categorias, subcategorias);
   }
 
+  // Áreas de trabajo marcadas en el mapa, para visualizarlas. Cualquier usuario con sesión.
+  @Get('areas')
+  areas(@Req() req: PeticionAutenticada) {
+    return this.solicitudes.areasDeTrabajo(req.usuario?.rol === 'admin');
+  }
+
   // Comprobante PDF de una solicitud (todas sus unidades). Solo el solicitante o un administrador.
   @Get('numero/:numero/comprobante')
   async comprobante(
