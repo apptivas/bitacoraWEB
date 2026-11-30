@@ -91,6 +91,19 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       maxNativeZoom: 16,
       attribution: 'Tiles &copy; Esri',
     }).addTo(m)
+    // Nombres de calles y lugares: en una capa encima de los elementos, sin bloquear los clics.
+    m.createPane('nombres')
+    const panel = m.getPane('nombres')
+    if (panel) {
+      panel.style.zIndex = '450'
+      panel.style.pointerEvents = 'none'
+    }
+    L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19,
+      maxNativeZoom: 16,
+      pane: 'nombres',
+      attribution: 'Esri',
+    }).addTo(m)
     dibujo.current = L.layerGroup().addTo(m)
     // La capa de áreas se crea sobre el mapa actual (en desarrollo el mapa se crea dos veces).
     areasGrupo.current = null
