@@ -86,3 +86,14 @@ export function cargarSimbologia(): Promise<Record<number, SimbologiaCapa>> {
   }
   return simbologiaCache
 }
+
+// Imagen del mapa de Geomática para el área visible (PNG, con la simbología del visor).
+// Devuelve una dirección temporal del navegador para mostrarla sobre el mapa.
+export async function imagenDeMapa(parametros: URLSearchParams): Promise<string> {
+  const respuesta = await fetch(`/mapa/imagen?${parametros.toString()}`, { headers: cabeceras() })
+  if (!respuesta.ok) {
+    const cuerpo = await respuesta.json().catch(() => null)
+    throw new Error(cuerpo?.message ?? 'No se pudo cargar la imagen del mapa.')
+  }
+  return URL.createObjectURL(await respuesta.blob())
+}

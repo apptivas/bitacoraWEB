@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import {
-  cargarCapa,
   cargarSimbologia,
+  imagenDeMapa,
   listarCapasMapa,
-  type AreaMapa,
   type CapaMapa,
   type Simbolo,
   type SimbologiaCapa,
@@ -28,30 +27,6 @@ const ESCALA_ICONO = 2
 // Capas que aparecen encendidas al abrir el mapa: postes, transformadores de distribución y subestaciones.
 const CAPAS_INICIALES = [11, 5, 13]
 
-// Símbolo de un elemento según su valor (subtipo o alimentador), o el símbolo general de la capa.
-function simboloDe(sim: SimbologiaCapa | undefined, valor: unknown): Simbolo | undefined {
-  if (!sim) return undefined
-  const clave = valor === null || valor === undefined ? '' : String(valor)
-  return sim.porValor[clave] ?? sim.porDefecto
-}
-
-// Icono de punto con la imagen del visor, o un círculo de color si no hay imagen.
-function iconoDe(simbolo: Simbolo | undefined, latlng: L.LatLng): L.Layer {
-  if (simbolo?.tipo === 'imagen') {
-    return L.marker(latlng, {
-      icon: L.icon({
-        iconUrl: simbolo.src,
-        // Los iconos se agrandan para distinguirlos en el mapa (el original mide unos 6 a 8 píxeles).
-        iconSize: [simbolo.ancho * ESCALA_ICONO, simbolo.alto * ESCALA_ICONO],
-        iconAnchor: [(simbolo.ancho * ESCALA_ICONO) / 2, (simbolo.alto * ESCALA_ICONO) / 2],
-      }),
-    })
-  }
-  const color = simbolo?.tipo === 'punto' ? simbolo.color : 'rgba(11,79,108,1)'
-  const radio = simbolo?.tipo === 'punto' ? simbolo.radio : 4
-  return L.circleMarker(latlng, { radius: radio, color, fillColor: color, fillOpacity: 1, weight: 1 })
-}
-
 // Muestra un símbolo de la leyenda: el icono del visor, o una muestra de color.
 function SimboloVisual({ simbolo }: { simbolo: Simbolo }) {
   if (simbolo.tipo === 'imagen') {
@@ -64,13 +39,6 @@ function SimboloVisual({ simbolo }: { simbolo: Simbolo }) {
     return <span className="leyenda-area" style={{ background: simbolo.relleno, borderColor: simbolo.borde }} />
   }
   return <span className="leyenda-punto" style={{ background: simbolo.color }} />
-}
-
-// Estilo de líneas y polígonos según el símbolo del visor.
-function estiloDe(simbolo: Simbolo | undefined): L.PathOptions {
-  if (simbolo?.tipo === 'linea') return { color: simbolo.color, weight: simbolo.grosor }
-  if (simbolo?.tipo === 'area') return { color: simbolo.borde, weight: simbolo.grosor, fillColor: simbolo.relleno, fillOpacity: 1 }
-  return { color: '#2b7bb9', weight: 2 }
 }
 
 interface Props {
@@ -89,7 +57,10 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   const contenedor = useRef<HTMLDivElement>(null)
   const mapa = useRef<L.Map | null>(null)
   const dibujo = useRef<L.LayerGroup | null>(null)
-  const capasGis = useRef(new Map<number, L.GeoJSON>())
+  // Imagen del mapa de Geomática sobre el área visible.
+  const imagenRef = useRef<L.ImageOverlay | null>(null)
+  const direccionImagen = useRef<string | null>(null)
+  const peticion = useRef(0)
 
   // Referencias a lo último que vio el mapa, para usarlo dentro de sus eventos.
   const poligonoActual = useRef(poligono)
@@ -241,58 +212,46 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   function refrescarMapa() {
     const m = mapa.current
     if (!m) return
+    const quitarImagen = () => {
+      imagenRef.current?.remove()
+      imagenRef.current = null
+    }
     if (m.getZoom() < ZOOM_MINIMO_CAPAS) {
-      capasGis.current.forEach((capa) => capa.remove())
-      capasGis.current.clear()
+      quitarImagen()
       setAviso(`Acerca el mapa (zoom ${ZOOM_MINIMO_CAPAS} o más) para ver los elementos de Geomática.`)
       return
     }
-    // Con el zoom suficiente, el aviso de zoom se quita antes de cargar.
+    if (activas.length === 0) {
+      quitarImagen()
+      setAviso(null)
+      return
+    }
     setAviso(null)
     const limites = m.getBounds()
-    const area: AreaMapa = {
-      minLon: limites.getWest(),
-      minLat: limites.getSouth(),
-      maxLon: limites.getEast(),
-      maxLat: limites.getNorth(),
-    }
-    // Escala actual del mapa (denominador), con la misma referencia que usa el visor de Geomática.
-    const escala = (591657527 * Math.cos((m.getCenter().lat * Math.PI) / 180)) / 2 ** m.getZoom()
-    let ocultas = false
-    activas.forEach((id) => {
-      // Como en el visor: una capa solo se ve con la escala que indica el servicio.
-      const minima = simbologia[id]?.escalaMinima ?? 0
-      if (minima > 0 && escala > minima) {
-        capasGis.current.get(id)?.remove()
-        capasGis.current.delete(id)
-        ocultas = true
-        return
-      }
-      cargarCapa(id, area)
-        .then((datos) => {
-          const anterior = capasGis.current.get(id)
-          anterior?.remove()
-          if (!mapa.current) return
-          const sim = simbologia[id]
-          const capa = L.geoJSON(datos.features as GeoJSON.Feature[], {
-            pointToLayer: (f, latlng) => iconoDe(simboloDe(sim, f.properties?.valor), latlng),
-            style: (f) => estiloDe(simboloDe(sim, f?.properties?.valor)),
-          }).addTo(mapa.current)
-          capasGis.current.set(id, capa)
-          if (datos.limitado) {
-            setAviso('Hay más elementos en esta zona: acerca el mapa para verlos todos.')
-          }
-        })
-        .catch((err: Error) => setAviso(err.message))
+    const tamano = m.getSize()
+    const peticionActual = ++peticion.current
+    const parametros = new URLSearchParams({
+      minLon: String(limites.getWest()),
+      minLat: String(limites.getSouth()),
+      maxLon: String(limites.getEast()),
+      maxLat: String(limites.getNorth()),
+      ancho: String(Math.round(tamano.x)),
+      alto: String(Math.round(tamano.y)),
+      capas: activas.join(','),
     })
-    if (ocultas) setAviso('Acerca más el mapa para ver algunas capas (escala mínima de visualización).')
-    // Las capas que se apagaron se quitan.
-    capasGis.current.forEach((capa, id) => {
-      if (!activas.includes(id)) {
-        capa.remove()
-        capasGis.current.delete(id)
-      }
-    })
+    imagenDeMapa(parametros)
+      .then((direccion) => {
+        // Solo se muestra la última respuesta: las anteriores se descartan.
+        if (peticionActual !== peticion.current || !mapa.current) {
+          URL.revokeObjectURL(direccion)
+          return
+        }
+        quitarImagen()
+        if (direccionImagen.current) URL.revokeObjectURL(direccionImagen.current)
+        direccionImagen.current = direccion
+        imagenRef.current = L.imageOverlay(direccion, limites, { opacity: 1 }).addTo(mapa.current)
+      })
+      .catch((err: Error) => setAviso(err.message))
   }
 
   useEffect(() => {

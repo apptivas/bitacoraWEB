@@ -12,6 +12,7 @@ import {
   esriAGeoJson,
   GeoJsonRespuesta,
   RespuestaGis,
+  URL_MAPA_GIS,
   URL_SERVICIO_GIS,
   validarArea,
 } from './mapa-gis';
@@ -74,6 +75,41 @@ export class MapaService {
       throw new ServiceUnavailableException('El servicio de mapas de Geomática no pudo consultar esta capa.');
     }
     return { ...esriAGeoJson(respuesta, campo), capa: capa.nombre };
+  }
+
+  // Imagen del mapa para el área visible, con los elementos de las capas indicadas, en PNG.
+  // Los símbolos llegan con la misma simbología del visor y a buena resolución.
+  async imagen(area: Area, ancho: number, alto: number, capasPedidas: number[]): Promise<Buffer> {
+    const problema = validarArea(area);
+    if (problema) throw new BadRequestException(problema);
+    const capas = capasPedidas.filter((id) => CAPAS_GIS.some((c) => c.id === id));
+    if (capas.length === 0) throw new BadRequestException('Indica al menos una capa válida.');
+    if (!Number.isInteger(ancho) || !Number.isInteger(alto) || ancho < 100 || alto < 100 || ancho > 2000 || alto > 2000) {
+      throw new BadRequestException('El tamaño de la imagen no es válido.');
+    }
+
+    const parametros = new URLSearchParams({
+      bbox: `${area.minLon},${area.minLat},${area.maxLon},${area.maxLat}`,
+      bboxSR: '4326',
+      imageSR: '4326',
+      size: `${ancho},${alto}`,
+      dpi: '192',
+      format: 'png32',
+      transparent: 'true',
+      layers: `show:${capas.join(',')}`,
+      f: 'json',
+    });
+    const exportacion = await this.consultarGis<{ href?: string }>(`${URL_MAPA_GIS}/export?${parametros.toString()}`);
+    if (!exportacion.href) {
+      throw new ServiceUnavailableException('El servicio de mapas de Geomática no generó la imagen.');
+    }
+    try {
+      const r = await fetch(exportacion.href, { signal: AbortSignal.timeout(30000) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return Buffer.from(await r.arrayBuffer());
+    } catch {
+      throw new ServiceUnavailableException('El servicio de mapas de Geomática no entregó la imagen.');
+    }
   }
 
   // Consulta al servicio, con un reintento si falla por red o por tiempo.

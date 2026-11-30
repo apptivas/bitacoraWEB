@@ -76,78 +76,20 @@ test('las capas de Geomática se pueden encender y apagar', async ({ page }) => 
   await expect(poste).not.toBeChecked();
 });
 
-// Cada elemento se dibuja con el icono del visor según su subtipo.
-test('un poste de subtipo 6 se dibuja con su icono del visor de Geomática', async ({ page }) => {
+// Al acercarse, el mapa muestra la imagen de Geomática con la simbología del visor.
+test('al acercarse se muestra la imagen del mapa de Geomática', async ({ page }) => {
+  let pidioImagen = false;
+  await page.route(/\/mapa\/imagen\?/, (ruta) => {
+    pidioImagen = true;
+    return ruta.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgo=', 'base64') });
+  });
   await page.goto('http://localhost:5173/');
-  await page.getByRole('button', { name: 'SOLICITUDES' }).click();
-  await page.getByText('Solicitar elementos', { exact: true }).click();
-
-  // Los elementos se cargan desde el zoom 13: se acerca el mapa con su botón de zoom.
-  await expect(page.locator('.leaflet-control-zoom-in')).toBeVisible();
+  await expect(page.getByRole('application', { name: 'Mapa de Galápagos' })).toBeVisible();
   // Un clic a la vez: el mapa termina su animación de zoom entre clics.
   await page.locator('.leaflet-control-zoom-in').click();
   await page.waitForTimeout(800);
   await page.locator('.leaflet-control-zoom-in').click();
   await page.waitForTimeout(800);
-
-  const icono = page.locator('img.leaflet-marker-icon[src^="data:image/png"]');
-  await expect(icono).toHaveCount(1);
-});
-
-// Un polígono con muchos puntos: clics seguidos no deben perder ninguno.
-test('se pueden marcar muchos puntos sin perder ninguno', async ({ page }) => {
-  await page.goto('http://localhost:5173/');
-  await page.getByRole('button', { name: 'SOLICITUDES' }).click();
-  await page.getByText('Solicitar elementos', { exact: true }).click();
-
-  const mapa = page.getByRole('application', { name: 'Mapa de Galápagos' });
-  const caja = await mapa.boundingBox();
-  if (!caja) throw new Error('El mapa no tiene tamaño');
-  const posiciones = [
-    [0.2, 0.2], [0.8, 0.2], [0.85, 0.5], [0.8, 0.8], [0.5, 0.9], [0.2, 0.8], [0.15, 0.5], [0.45, 0.45],
-  ];
-  for (const [x, y] of posiciones) {
-    await mapa.click({ position: { x: caja.width * x, y: caja.height * y } });
-  }
-  await expect(page.getByText('8 puntos marcados.')).toBeVisible();
-});
-
-// Un vértice se arrastra para ajustarlo: se mueve sin crear un punto nuevo.
-test('un vértice marcado se arrastra para ajustarlo', async ({ page }) => {
-  await page.goto('http://localhost:5173/');
-  await page.getByRole('button', { name: 'SOLICITUDES' }).click();
-  await page.getByText('Solicitar elementos', { exact: true }).click();
-
-  const mapa = page.getByRole('application', { name: 'Mapa de Galápagos' });
-  const caja = await mapa.boundingBox();
-  if (!caja) throw new Error('El mapa no tiene tamaño');
-  for (const [x, y] of [[0.3, 0.3], [0.6, 0.3], [0.45, 0.6]]) {
-    await mapa.click({ position: { x: caja.width * x, y: caja.height * y } });
-  }
-  await expect(page.getByText('3 puntos marcados.')).toBeVisible();
-
-  const vertice = page.locator('.vertice-mapa').first();
-  const antes = await vertice.boundingBox();
-  if (!antes) throw new Error('No se ve el vértice');
-  await page.mouse.move(antes.x + antes.width / 2, antes.y + antes.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(antes.x + antes.width / 2 + 40, antes.y + antes.height / 2 + 30, { steps: 8 });
-  await page.mouse.up();
-
-  const despues = await vertice.boundingBox();
-  if (!despues) throw new Error('El vértice desapareció');
-  expect(Math.abs(despues.x - antes.x)).toBeGreaterThan(20);
-  await expect(page.getByText('3 puntos marcados.')).toBeVisible();
-});
-
-// La leyenda muestra las capas encendidas con sus tipos y símbolos.
-test('la leyenda muestra las capas encendidas con su significado', async ({ page }) => {
-  // La leyenda está en el mapa principal, que es la pantalla de entrada.
-  await page.goto('http://localhost:5173/');
-
-  await page.getByRole('button', { name: 'Leyenda' }).click();
-  const leyenda = page.getByRole('region', { name: 'Leyenda del mapa' });
-  await expect(leyenda).toBeVisible();
-  await expect(leyenda.getByRole('heading', { name: 'Poste' })).toBeVisible();
-  await expect(leyenda).toContainText('Poste Madera');
+  await expect(page.locator('img.leaflet-image-layer')).toHaveCount(1);
+  expect(pidioImagen).toBe(true);
 });

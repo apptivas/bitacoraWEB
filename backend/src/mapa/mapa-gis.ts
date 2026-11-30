@@ -42,6 +42,9 @@ export const CAPAS_GIS: readonly CapaGis[] = [
 // Área de la provincia de Galápagos, en grados. Las consultas fuera de ella se rechazan.
 export const LIMITES_GALAPAGOS = { minLon: -92.5, maxLon: -88.5, minLat: -2.0, maxLat: 2.0 };
 
+// Mapa de Geomática (la misma simbología que el visor), que dibuja los símbolos a buena resolución.
+export const URL_MAPA_GIS = URL_SERVICIO_GIS.replace('/FeatureServer', '/MapServer');
+
 // Tamaño máximo del área que se consulta a la vez (grados). Más grande no se consulta.
 export const AREA_MAXIMA_GRADOS = 0.2;
 
