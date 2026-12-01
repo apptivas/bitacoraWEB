@@ -289,3 +289,10 @@
   box-shadow: 0 6px 16px -10px rgba(7, 58, 80, 0.5);
   pointer-events: none;
 }
+
+/* Iconos de postes y transformadores: píxeles definidos, sin suavizar al agrandarlos. */
+.icono-elemento,
+.leyenda-item img,
+.simbologia-fila img {
+  image-rendering: pixelated;
+}

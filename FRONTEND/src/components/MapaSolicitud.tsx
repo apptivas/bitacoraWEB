@@ -89,6 +89,7 @@ function iconoDeElemento(
     const alto = propio.alto * factor
     return L.icon({
       iconUrl: propio.imagen,
+      className: 'icono-elemento',
       iconSize: [ancho, alto],
       iconAnchor: [ancho / 2, alto / 2],
     })
@@ -97,7 +98,7 @@ function iconoDeElemento(
   if (!simbolo || simbolo.tipo !== 'imagen') return null
   const ancho = simbolo.ancho * ESCALA_ICONO * factor
   const alto = simbolo.alto * ESCALA_ICONO * factor
-  return L.icon({ iconUrl: simbolo.src, iconSize: [ancho, alto], iconAnchor: [ancho / 2, alto / 2] })
+  return L.icon({ iconUrl: simbolo.src, className: 'icono-elemento', iconSize: [ancho, alto], iconAnchor: [ancho / 2, alto / 2] })
 }
 
 interface Props {
