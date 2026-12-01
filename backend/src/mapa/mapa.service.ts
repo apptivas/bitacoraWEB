@@ -138,7 +138,7 @@ export class MapaService {
       .filter((id) => CAPAS_GIS.some((c) => c.id === id))
       .filter((id) => !sim[id]?.campo || (seleccion[id] ?? []).length > 0);
     if (capas.length === 0) throw new BadRequestException('Elige al menos un tipo de elemento para ver.');
-    if (!Number.isInteger(ancho) || !Number.isInteger(alto) || ancho < 100 || alto < 100 || ancho > 2000 || alto > 2000) {
+    if (!Number.isInteger(ancho) || !Number.isInteger(alto) || ancho < 100 || alto < 100 || ancho > 4000 || alto > 4000) {
       throw new BadRequestException('El tamaño de la imagen no es válido.');
     }
 

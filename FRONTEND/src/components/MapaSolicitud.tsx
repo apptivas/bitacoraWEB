@@ -42,6 +42,8 @@ const ZOOM_INICIAL = 11
 const ZOOM_MINIMO_CAPAS = 13
 const VERTICES_MAXIMOS = 200
 const ZOOM_MAXIMO = 18
+// Pantallas de alta densidad piden la imagen con más píxeles, para verla más nítida.
+const factorPantalla = () => Math.min(2, window.devicePixelRatio || 1)
 // Desde este zoom se muestran los nombres de las calles.
 const ZOOM_NOMBRES_CALLES = 16
 // Factor de tamaño de los iconos del visor.
@@ -395,8 +397,8 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       minLat: String(limites.getSouth()),
       maxLon: String(limites.getEast()),
       maxLat: String(limites.getNorth()),
-      ancho: String(Math.round(tamano.x)),
-      alto: String(Math.round(tamano.y)),
+      ancho: String(Math.round(tamano.x * factorPantalla())),
+      alto: String(Math.round(tamano.y * factorPantalla())),
       capas: enImagen.join(','),
       seleccion: JSON.stringify(seleccionPorCapa()),
     })
