@@ -46,6 +46,9 @@ const ZOOM_MAXIMO = 19
 const factorPantalla = () => Math.min(2, window.devicePixelRatio || 1)
 // Desde este zoom se muestran los nombres de las calles.
 const ZOOM_NOMBRES_CALLES = 16
+// Solo estas capas se ven desde zoom alejado; el resto aparece desde ZOOM_DETALLE.
+const CAPAS_BASICAS = [8, 9, 17, 18]
+const ZOOM_DETALLE = 18
 // Factor de tamaño de los iconos del visor.
 const ESCALA_ICONO = 2
 // Capas que aparecen encendidas al abrir el mapa: postes, transformadores de distribución y subestaciones.
@@ -387,8 +390,10 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     if (!m) return
     refrescarNombres(m)
     // Las capas con iconos propios se dibujan elemento por elemento; el resto, como imagen de Geomática.
-    const conIconos = activas.filter((id) => CAPAS_CON_CODIGO.includes(id) || iconos.some((i) => i.capa === id))
-    const enImagen = activas.filter(
+    const detalle = m.getZoom() >= ZOOM_DETALLE
+    const activasVisibles = activas.filter((id) => CAPAS_BASICAS.includes(id) || detalle)
+    const conIconos = activasVisibles.filter((id) => CAPAS_CON_CODIGO.includes(id) || iconos.some((i) => i.capa === id))
+    const enImagen = activasVisibles.filter(
       (id) =>
         !conIconos.includes(id) &&
         (!simbologia[id]?.campo || seleccionPorCapa()[id]?.length > 0),
