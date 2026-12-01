@@ -359,7 +359,8 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
           grupo.clearLayers()
           for (const elemento of datos.features) {
             const valor = (elemento.properties?.valor as string | null) ?? null
-            if (valor !== null && !seleccionados.has(`${id}|${valor}`)) continue
+            // Si la simbología de la capa aún no llegó, no se filtra: los elementos se muestran igual.
+            if (valor !== null && simbologia[id] && !seleccionados.has(`${id}|${valor}`)) continue
             const icono = iconoDeElemento(simbologia[id], iconos, id, valor, factorIcono)
             const codigo = (elemento.properties?.nombre as string | null) ?? null
             L.geoJSON(elemento, {
