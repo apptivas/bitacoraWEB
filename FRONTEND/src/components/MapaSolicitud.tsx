@@ -41,7 +41,7 @@ const ZOOM_INICIAL = 11
 // Desde este zoom se consultan los elementos (el servidor no atiende áreas más grandes).
 const ZOOM_MINIMO_CAPAS = 13
 const VERTICES_MAXIMOS = 200
-const ZOOM_MAXIMO = 18
+const ZOOM_MAXIMO = 19
 // Pantallas de alta densidad piden la imagen con más píxeles, para verla más nítida.
 const factorPantalla = () => Math.min(2, window.devicePixelRatio || 1)
 // Desde este zoom se muestran los nombres de las calles.
