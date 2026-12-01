@@ -112,6 +112,39 @@ interface Props {
 
 // Mapa para marcar el área donde se usarán los materiales: cada clic agrega un punto del polígono.
 // Encima se muestran las capas de Geomática. El fondo es de Esri (gris, sin lugares) y los elementos vienen del servicio del GIS.
+// Distancia en píxeles por debajo de la cual un transformador queda demasiado junto a un poste.
+const DISTANCIA_CERCA_POSTE_PX = 22
+// Cuánto se corre el transformador, en píxeles, para que se distinga del poste.
+const SEPARACION_POSTE_PX = 26
+
+// Si un transformador está junto a un poste, lo corre hacia afuera en la misma dirección.
+function separarDePostes(m: L.Map, punto: L.LatLng, postes: L.LatLng[]): L.LatLng {
+  if (postes.length === 0) return punto
+  const t = m.latLngToContainerPoint(punto)
+  let cercano: L.Point | null = null
+  let distanciaMinima = Infinity
+  for (const poste of postes) {
+    const p = m.latLngToContainerPoint(poste)
+    const d = t.distanceTo(p)
+    if (d < distanciaMinima) {
+      distanciaMinima = d
+      cercano = p
+    }
+  }
+  if (!cercano || distanciaMinima >= DISTANCIA_CERCA_POSTE_PX) return punto
+  let dx = t.x - cercano.x
+  let dy = t.y - cercano.y
+  const norma = Math.hypot(dx, dy)
+  if (norma === 0) {
+    dx = 1
+    dy = 0
+  } else {
+    dx /= norma
+    dy /= norma
+  }
+  return m.containerPointToLatLng(L.point(cercano.x + dx * SEPARACION_POSTE_PX, cercano.y + dy * SEPARACION_POSTE_PX))
+}
+
 export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, areas }: Props) {
   const soloVerRef = useRef(soloVer)
   const contenedor = useRef<HTMLDivElement>(null)
@@ -348,8 +381,10 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
         marcadoresCapa.current.get(id)?.clearLayers()
         continue
       }
-      cargarCapa(id, area)
-        .then((datos) => {
+      // Los transformadores necesitan los postes de la vista para no quedar encima de ellos.
+      const pedirPostes = id === 5 ? cargarCapa(11, area).catch(() => null) : Promise.resolve(null)
+      Promise.all([cargarCapa(id, area), pedirPostes])
+        .then(([datos, postes]) => {
           if (!mapa.current || !capas.includes(id)) return
           let grupo = marcadoresCapa.current.get(id)
           if (!grupo) {
@@ -357,6 +392,16 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
             marcadoresCapa.current.set(id, grupo)
           }
           grupo.clearLayers()
+          // Postes visibles (con el mismo filtro de la leyenda) que pueden quedar junto a un transformador.
+          const postesVisibles: L.LatLng[] = []
+          if (id === 5 && postes) {
+            for (const p of postes.features) {
+              const valorPoste = (p.properties?.valor as string | null) ?? null
+              if (valorPoste !== null && simbologia[11] && !seleccionados.has(`11|${valorPoste}`)) continue
+              const g = p.geometry as { type: string; coordinates: number[] } | null
+              if (g?.type === 'Point') postesVisibles.push(L.latLng(g.coordinates[1], g.coordinates[0]))
+            }
+          }
           for (const elemento of datos.features) {
             const valor = (elemento.properties?.valor as string | null) ?? null
             // Si la simbología de la capa aún no llegó, no se filtra: los elementos se muestran igual.
@@ -365,9 +410,10 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
             const codigo = (elemento.properties?.nombre as string | null) ?? null
             L.geoJSON(elemento, {
               pointToLayer: (_, punto) => {
+                const pos = id === 5 ? separarDePostes(m, punto, postesVisibles) : punto
                 const marcador = icono
-                  ? L.marker(punto, { icon: icono })
-                  : L.circleMarker(punto, { radius: 4, color: '#0b4f6c', fillColor: '#2b7bb9', fillOpacity: 1, weight: 1 })
+                  ? L.marker(pos, { icon: icono })
+                  : L.circleMarker(pos, { radius: 4, color: '#0b4f6c', fillColor: '#2b7bb9', fillOpacity: 1, weight: 1 })
                 if (codigo) {
                   marcador.bindTooltip(codigo, {
                     permanent: true,
