@@ -341,7 +341,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       maxLat: limites.getNorth(),
     }
     const escala = (591657527 * Math.cos((m.getCenter().lat * Math.PI) / 180)) / 2 ** m.getZoom()
-    const factorIcono = m.getZoom() >= ZOOM_MAXIMO ? 0.6 : 1
+    const factorIcono = m.getZoom() >= ZOOM_DETALLE ? 0.6 : 1
     for (const id of capas) {
       const minima = simbologia[id]?.escalaMinima ?? 0
       if (minima > 0 && escala > minima) {
