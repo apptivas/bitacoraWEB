@@ -37,7 +37,7 @@ function escaparHtml(texto: string): string {
 export type Vertice = [number, number]
 
 const CENTRO: L.LatLngExpression = [-0.7, -90.4]
-const ZOOM_INICIAL = 11
+const ZOOM_INICIAL = 14
 // Desde este zoom se consultan los elementos (el servidor no atiende áreas más grandes).
 const ZOOM_MINIMO_CAPAS = 12
 const VERTICES_MAXIMOS = 200
