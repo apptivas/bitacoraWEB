@@ -134,6 +134,8 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   const areasGrupo = useRef<L.LayerGroup | null>(null)
   const [areaElegida, setAreaElegida] = useState<AreaDeTrabajo | null>(null)
   const [leyendaAbierta, setLeyendaAbierta] = useState(false)
+  // Nivel de zoom actual, para el indicador junto a los botones.
+  const [zoomActual, setZoomActual] = useState(ZOOM_INICIAL)
   // Tipos de elemento marcados en la leyenda (se ven solo los marcados), con la clave 'capa|valor'.
   // Al abrir el mapa, todos los tipos están marcados (se llena al cargar la simbología).
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())
@@ -181,6 +183,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       alCambiar.current(nuevo)
     })
     m.on('moveend', () => refrescar.current())
+    m.on('zoomend', () => setZoomActual(m.getZoom()))
     mapa.current = m
     return () => {
       m.remove()
@@ -508,6 +511,9 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     return (
       <div className="mapa-pantalla">
         <div ref={contenedor} className="mapa-contenedor" role="application" aria-label="Mapa de Galápagos" />
+        <div className="indicador-zoom" aria-live="polite">
+          Zoom {zoomActual} · {Math.round((zoomActual / ZOOM_MAXIMO) * 100)} %
+        </div>
         {aviso && <p className="mensaje aviso" role="status">{aviso}</p>}
         <div className="leyenda-mapa">
           <button type="button" className="boton-leyenda" aria-expanded={leyendaAbierta} onClick={() => setLeyendaAbierta((v) => !v)}>
