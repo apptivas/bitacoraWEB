@@ -37,7 +37,7 @@ function escaparHtml(texto: string): string {
 export type Vertice = [number, number]
 
 const CENTRO: L.LatLngExpression = [-0.7, -90.4]
-const ZOOM_INICIAL = 14
+const ZOOM_INICIAL = 11
 // Desde este zoom se consultan los elementos (el servidor no atiende áreas más grandes).
 const ZOOM_MINIMO_CAPAS = 12
 const VERTICES_MAXIMOS = 200
@@ -112,22 +112,6 @@ interface Props {
 
 // Mapa para marcar el área donde se usarán los materiales: cada clic agrega un punto del polígono.
 // Encima se muestran las capas de Geomática. El fondo es de Esri (gris, sin lugares) y los elementos vienen del servicio del GIS.
-// Vías de Geomática (Hosted/VIAS), dibujadas encima de las manzanas desde este zoom.
-const URL_VIAS = 'https://gis.elecgalapagos.com.ec/server/rest/services/Hosted/VIAS/FeatureServer/0/query'
-const ZOOM_MINIMO_VIAS = 14
-
-// Fondo simple: las manzanas de Geomática, con las calles como espacios entre ellas.
-const URL_MANZANAS = 'https://gis.elecgalapagos.com.ec/server/rest/services/WEBMAP/PORTAL/MapServer/export'
-
-// Dirección de la imagen de manzanas para una baldosa de 256 píxeles (esquema XYZ).
-function urlManzanasTile(c: L.Coords): string {
-  const n = 2 ** c.z
-  const lon = (x: number) => (x / n) * 360 - 180
-  const lat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI
-  const bbox = [lon(c.x), lat(c.y + 1), lon(c.x + 1), lat(c.y)].join(',')
-  return `${URL_MANZANAS}?bbox=${bbox}&bboxSR=4326&imageSR=4326&size=256,256&format=png&transparent=false&layers=show:18&f=image`
-}
-
 // Distancia en píxeles por debajo de la cual un transformador queda demasiado junto a un poste.
 const DISTANCIA_CERCA_POSTE_PX = 22
 // Cuánto se corre el transformador, en píxeles, para que se distinga del poste.
@@ -186,9 +170,6 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   const [leyendaAbierta, setLeyendaAbierta] = useState(false)
   // Nivel de zoom actual, para el indicador junto a los botones.
   const [zoomActual, setZoomActual] = useState(ZOOM_INICIAL)
-  // Capa de vías actual y número de la última consulta, para descartar respuestas viejas.
-  const viasRef = useRef<L.GeoJSON | null>(null)
-  const pedidoViasRef = useRef(0)
   // Tipos de elemento marcados en la leyenda (se ven solo los marcados), con la clave 'capa|valor'.
   // Al abrir el mapa, todos los tipos están marcados (se llena al cargar la simbología).
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())
@@ -208,13 +189,12 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     if (!contenedor.current || mapa.current) return
     const m = L.map(contenedor.current, { center: CENTRO, zoom: ZOOM_INICIAL, maxZoom: ZOOM_MAXIMO })
     // Fondo de OpenStreetMap, visible a cualquier escala.
-    // Fondo de manzanas y calles de Geomática.
-    const fondo = L.tileLayer('', { maxZoom: ZOOM_MAXIMO, attribution: 'Geomática' })
-    fondo.getTileUrl = (c: L.Coords) => urlManzanasTile(c)
-    fondo.addTo(m)
+    // Fondo de OpenStreetMap, visible a cualquier escala.
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: ZOOM_MAXIMO,
+      attribution: '&copy; OpenStreetMap',
+    }).addTo(m)
     // Panel encima de los elementos para los nombres de calles, sin bloquear los clics.
-    // Vías por debajo de los iconos, pero encima de las manzanas.
-    m.createPane('vias').style.zIndex = '350'
     m.createPane('nombres')
     const panel = m.getPane('nombres')
     if (panel) {
@@ -462,45 +442,10 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     return resultado
   }
 
-  // Dibuja las vías que caen en la vista. Por debajo del zoom mínimo se quitan.
-  function refrescarVias(m: L.Map) {
-    const pedido = ++pedidoViasRef.current
-    if (m.getZoom() < ZOOM_MINIMO_VIAS) {
-      viasRef.current?.remove()
-      viasRef.current = null
-      return
-    }
-    const b = m.getBounds()
-    const params = new URLSearchParams({
-      where: '1=1',
-      geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(','),
-      geometryType: 'esriGeometryEnvelope',
-      inSR: '4326',
-      spatialRel: 'esriSpatialRelIntersects',
-      outFields: 'fid',
-      returnGeometry: 'true',
-      outSR: '4326',
-      f: 'geojson',
-    })
-    fetch(`${URL_VIAS}?${params.toString()}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((datos: GeoJSON.FeatureCollection | null) => {
-        if (!datos || pedido !== pedidoViasRef.current || !mapa.current) return
-        viasRef.current?.remove()
-        viasRef.current = L.geoJSON(datos, {
-          pane: 'vias',
-          interactive: false,
-          style: { color: '#7d8590', weight: 1.5 },
-        }).addTo(mapa.current)
-      })
-      .catch(() => undefined)
-  }
-
   function refrescarMapa() {
     const m = mapa.current
     if (!m) return
     refrescarNombres(m)
-    refrescarVias(m)
     // Las capas con iconos propios se dibujan elemento por elemento; el resto, como imagen de Geomática.
     const detalle = m.getZoom() >= ZOOM_DETALLE
     const activasVisibles = activas.filter((id) => CAPAS_BASICAS.includes(id) || detalle)
