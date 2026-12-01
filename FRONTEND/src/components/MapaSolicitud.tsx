@@ -39,7 +39,7 @@ export type Vertice = [number, number]
 const CENTRO: L.LatLngExpression = [-0.7, -90.4]
 const ZOOM_INICIAL = 11
 // Desde este zoom se consultan los elementos (el servidor no atiende áreas más grandes).
-const ZOOM_MINIMO_CAPAS = 13
+const ZOOM_MINIMO_CAPAS = 12
 const VERTICES_MAXIMOS = 200
 const ZOOM_MAXIMO = 19
 // Pantallas de alta densidad piden la imagen con más píxeles, para verla más nítida.

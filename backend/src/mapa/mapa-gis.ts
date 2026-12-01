@@ -47,6 +47,8 @@ export const URL_MAPA_GIS = URL_SERVICIO_GIS.replace('/FeatureServer', '/MapServ
 
 // Tamaño máximo del área que se consulta a la vez (grados). Más grande no se consulta.
 export const AREA_MAXIMA_GRADOS = 0.2;
+// Las imágenes del mapa pueden cubrir más área (el servicio las genera sin límite de elementos).
+export const AREA_MAXIMA_IMAGEN_GRADOS = 1.0;
 
 export interface Area {
   minLon: number;
@@ -112,7 +114,7 @@ export function esriAGeoJson(
 }
 
 // Valida que el área esté dentro de la provincia y no sea demasiado grande.
-export function validarArea(area: Area): string | null {
+export function validarArea(area: Area, maximo: number = AREA_MAXIMA_GRADOS): string | null {
   const valores = Object.values(area);
   if (valores.some((v) => !Number.isFinite(v))) return 'El área del mapa no es válida.';
   if (
@@ -123,7 +125,7 @@ export function validarArea(area: Area): string | null {
   ) {
     return 'El área está fuera de la provincia de Galápagos.';
   }
-  if (area.maxLon - area.minLon > AREA_MAXIMA_GRADOS || area.maxLat - area.minLat > AREA_MAXIMA_GRADOS) {
+  if (area.maxLon - area.minLon > maximo || area.maxLat - area.minLat > maximo) {
     return 'Acerca el mapa para ver los elementos.';
   }
   return null;

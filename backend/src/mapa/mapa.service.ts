@@ -7,6 +7,7 @@ import {
 import {
   Area,
   CAPAS_GIS,
+  AREA_MAXIMA_IMAGEN_GRADOS,
   CapaGis,
   envolventeGis,
   esriAGeoJson,
@@ -131,7 +132,7 @@ export class MapaService {
     capasPedidas: number[],
     seleccion: Record<number, string[]> = {},
   ): Promise<Buffer> {
-    const problema = validarArea(area);
+    const problema = validarArea(area, AREA_MAXIMA_IMAGEN_GRADOS);
     if (problema) throw new BadRequestException(problema);
     const sim = await this.simbologia();
     const capas = capasPedidas
