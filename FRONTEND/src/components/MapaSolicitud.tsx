@@ -156,9 +156,10 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     if (!contenedor.current || mapa.current) return
     const m = L.map(contenedor.current, { center: CENTRO, zoom: ZOOM_INICIAL, maxZoom: ZOOM_MAXIMO })
     // Fondo de OpenStreetMap, visible a cualquier escala.
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    // Fondo topográfico de Esri: claro, con calles y sin iconos de lugares, para que resalten los elementos.
+    L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: ZOOM_MAXIMO,
-      attribution: '&copy; OpenStreetMap',
+      attribution: 'Tiles &copy; Esri',
     }).addTo(m)
     // Panel encima de los elementos para los nombres de calles, sin bloquear los clics.
     m.createPane('nombres')
