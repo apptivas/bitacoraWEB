@@ -112,6 +112,10 @@ interface Props {
 
 // Mapa para marcar el área donde se usarán los materiales: cada clic agrega un punto del polígono.
 // Encima se muestran las capas de Geomática. El fondo es de Esri (gris, sin lugares) y los elementos vienen del servicio del GIS.
+// Vías de Geomática (Hosted/VIAS), dibujadas encima de las manzanas desde este zoom.
+const URL_VIAS = 'https://gis.elecgalapagos.com.ec/server/rest/services/Hosted/VIAS/FeatureServer/0/query'
+const ZOOM_MINIMO_VIAS = 14
+
 // Fondo simple: las manzanas de Geomática, con las calles como espacios entre ellas.
 const URL_MANZANAS = 'https://gis.elecgalapagos.com.ec/server/rest/services/WEBMAP/PORTAL/MapServer/export'
 
@@ -182,6 +186,9 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   const [leyendaAbierta, setLeyendaAbierta] = useState(false)
   // Nivel de zoom actual, para el indicador junto a los botones.
   const [zoomActual, setZoomActual] = useState(ZOOM_INICIAL)
+  // Capa de vías actual y número de la última consulta, para descartar respuestas viejas.
+  const viasRef = useRef<L.GeoJSON | null>(null)
+  const pedidoViasRef = useRef(0)
   // Tipos de elemento marcados en la leyenda (se ven solo los marcados), con la clave 'capa|valor'.
   // Al abrir el mapa, todos los tipos están marcados (se llena al cargar la simbología).
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())
@@ -206,6 +213,8 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     fondo.getTileUrl = (c: L.Coords) => urlManzanasTile(c)
     fondo.addTo(m)
     // Panel encima de los elementos para los nombres de calles, sin bloquear los clics.
+    // Vías por debajo de los iconos, pero encima de las manzanas.
+    m.createPane('vias').style.zIndex = '350'
     m.createPane('nombres')
     const panel = m.getPane('nombres')
     if (panel) {
@@ -453,10 +462,45 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     return resultado
   }
 
+  // Dibuja las vías que caen en la vista. Por debajo del zoom mínimo se quitan.
+  function refrescarVias(m: L.Map) {
+    const pedido = ++pedidoViasRef.current
+    if (m.getZoom() < ZOOM_MINIMO_VIAS) {
+      viasRef.current?.remove()
+      viasRef.current = null
+      return
+    }
+    const b = m.getBounds()
+    const params = new URLSearchParams({
+      where: '1=1',
+      geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(','),
+      geometryType: 'esriGeometryEnvelope',
+      inSR: '4326',
+      spatialRel: 'esriSpatialRelIntersects',
+      outFields: 'fid',
+      returnGeometry: 'true',
+      outSR: '4326',
+      f: 'geojson',
+    })
+    fetch(`${URL_VIAS}?${params.toString()}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((datos: GeoJSON.FeatureCollection | null) => {
+        if (!datos || pedido !== pedidoViasRef.current || !mapa.current) return
+        viasRef.current?.remove()
+        viasRef.current = L.geoJSON(datos, {
+          pane: 'vias',
+          interactive: false,
+          style: { color: '#7d8590', weight: 1.5 },
+        }).addTo(mapa.current)
+      })
+      .catch(() => undefined)
+  }
+
   function refrescarMapa() {
     const m = mapa.current
     if (!m) return
     refrescarNombres(m)
+    refrescarVias(m)
     // Las capas con iconos propios se dibujan elemento por elemento; el resto, como imagen de Geomática.
     const detalle = m.getZoom() >= ZOOM_DETALLE
     const activasVisibles = activas.filter((id) => CAPAS_BASICAS.includes(id) || detalle)
