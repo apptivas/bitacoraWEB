@@ -78,21 +78,25 @@ function iconoDeElemento(
   iconos: IconoPersonal[],
   capa: number,
   valor: string | null,
+  // Factor de tamaño: al zoom máximo los iconos se reducen para no saturar la pantalla.
+  factor = 1,
 ): L.Icon | null {
   const propio =
     iconos.find((i) => i.capa === capa && valor !== null && i.valor === valor) ??
     iconos.find((i) => i.capa === capa && i.valor === '*')
   if (propio) {
+    const ancho = propio.ancho * factor
+    const alto = propio.alto * factor
     return L.icon({
       iconUrl: propio.imagen,
-      iconSize: [propio.ancho, propio.alto],
-      iconAnchor: [propio.ancho / 2, propio.alto / 2],
+      iconSize: [ancho, alto],
+      iconAnchor: [ancho / 2, alto / 2],
     })
   }
   const simbolo: Simbolo | undefined = (valor !== null ? sim?.porValor[valor] : undefined) ?? sim?.porDefecto
   if (!simbolo || simbolo.tipo !== 'imagen') return null
-  const ancho = simbolo.ancho * ESCALA_ICONO
-  const alto = simbolo.alto * ESCALA_ICONO
+  const ancho = simbolo.ancho * ESCALA_ICONO * factor
+  const alto = simbolo.alto * ESCALA_ICONO * factor
   return L.icon({ iconUrl: simbolo.src, iconSize: [ancho, alto], iconAnchor: [ancho / 2, alto / 2] })
 }
 
@@ -332,6 +336,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       maxLat: limites.getNorth(),
     }
     const escala = (591657527 * Math.cos((m.getCenter().lat * Math.PI) / 180)) / 2 ** m.getZoom()
+    const factorIcono = m.getZoom() >= ZOOM_MAXIMO ? 0.6 : 1
     for (const id of capas) {
       const minima = simbologia[id]?.escalaMinima ?? 0
       if (minima > 0 && escala > minima) {
@@ -350,7 +355,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
           for (const elemento of datos.features) {
             const valor = (elemento.properties?.valor as string | null) ?? null
             if (valor !== null && !seleccionados.has(`${id}|${valor}`)) continue
-            const icono = iconoDeElemento(simbologia[id], iconos, id, valor)
+            const icono = iconoDeElemento(simbologia[id], iconos, id, valor, factorIcono)
             const codigo = (elemento.properties?.nombre as string | null) ?? null
             L.geoJSON(elemento, {
               pointToLayer: (_, punto) => {
