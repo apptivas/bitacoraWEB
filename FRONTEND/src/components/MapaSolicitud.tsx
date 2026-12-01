@@ -112,6 +112,18 @@ interface Props {
 
 // Mapa para marcar el área donde se usarán los materiales: cada clic agrega un punto del polígono.
 // Encima se muestran las capas de Geomática. El fondo es de Esri (gris, sin lugares) y los elementos vienen del servicio del GIS.
+// Fondo simple: las manzanas de Geomática, con las calles como espacios entre ellas.
+const URL_MANZANAS = 'https://gis.elecgalapagos.com.ec/server/rest/services/WEBMAP/PORTAL/MapServer/export'
+
+// Dirección de la imagen de manzanas para una baldosa de 256 píxeles (esquema XYZ).
+function urlManzanasTile(c: L.Coords): string {
+  const n = 2 ** c.z
+  const lon = (x: number) => (x / n) * 360 - 180
+  const lat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI
+  const bbox = [lon(c.x), lat(c.y + 1), lon(c.x + 1), lat(c.y)].join(',')
+  return `${URL_MANZANAS}?bbox=${bbox}&bboxSR=4326&imageSR=4326&size=256,256&format=png&transparent=false&layers=show:18&f=image`
+}
+
 // Distancia en píxeles por debajo de la cual un transformador queda demasiado junto a un poste.
 const DISTANCIA_CERCA_POSTE_PX = 22
 // Cuánto se corre el transformador, en píxeles, para que se distinga del poste.
@@ -189,11 +201,10 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     if (!contenedor.current || mapa.current) return
     const m = L.map(contenedor.current, { center: CENTRO, zoom: ZOOM_INICIAL, maxZoom: ZOOM_MAXIMO })
     // Fondo de OpenStreetMap, visible a cualquier escala.
-    // Fondo de OpenStreetMap, visible a cualquier escala.
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: ZOOM_MAXIMO,
-      attribution: '&copy; OpenStreetMap',
-    }).addTo(m)
+    // Fondo de manzanas y calles de Geomática.
+    const fondo = L.tileLayer('', { maxZoom: ZOOM_MAXIMO, attribution: 'Geomática' })
+    fondo.getTileUrl = (c: L.Coords) => urlManzanasTile(c)
+    fondo.addTo(m)
     // Panel encima de los elementos para los nombres de calles, sin bloquear los clics.
     m.createPane('nombres')
     const panel = m.getPane('nombres')
