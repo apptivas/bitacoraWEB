@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { simularCatalogo } from './catalogo-simulado';
 
-// En la leyenda, al abrir el mapa todos los tipos están marcados, y la imagen los pide con el filtro de selección.
-test('en la leyenda todos los tipos empiezan marcados y la imagen los pide', async ({ page }) => {
+// En la leyenda, al abrir el mapa todos los tipos están marcados. Al desmarcar todos, la capa se filtra en el servicio.
+test('en la leyenda, desmarcar los tipos filtra la capa en el servicio de Geomática', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('bitacora.token', 'token-simulado'));
   await simularCatalogo(page);
   await page.route(/\/auth\/perfil$/, (ruta) => ruta.fulfill({ json: { correo: 'tecnico@elecgalapagos.com.ec', rol: 'usuario' } }));
@@ -21,10 +21,9 @@ test('en la leyenda todos los tipos empiezan marcados y la imagen los pide', asy
       },
     }));
   await page.route(/\/mapa\/simbologia-personal$/, (ruta) => ruta.fulfill({ json: [] }));
-  const peticiones: string[] = [];
-  await page.route(/\/mapa\/imagen\?/, (ruta) => {
-    peticiones.push(ruta.request().url());
-    return ruta.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgo=', 'base64') });
+  const consultas: string[] = [];
+  page.on('request', (peticion) => {
+    if (peticion.url().includes('FeatureServer/11/query')) consultas.push(decodeURIComponent(peticion.url()));
   });
 
   await page.goto('http://localhost:5173/');
@@ -33,10 +32,15 @@ test('en la leyenda todos los tipos empiezan marcados y la imagen los pide', asy
   await expect(leyenda.getByLabel('Poste', { exact: true })).toBeChecked();
   const tipo = leyenda.getByLabel('Poste Madera');
   await expect(tipo).toBeChecked();
-  // Al acercarse, la imagen se pide con el tipo marcado.
-  await page.locator('.leaflet-control-zoom-in').click();
-  await page.waitForTimeout(800);
-  await page.locator('.leaflet-control-zoom-in').click();
-  await page.waitForTimeout(1200);
-  expect(peticiones.some((u) => u.includes('seleccion='))).toBe(true);
+  await tipo.uncheck();
+
+  // Con ningún tipo marcado, la consulta a Geomática no trae elementos.
+  const mapa = page.getByRole('application', { name: 'Mapa de Galápagos' });
+  const caja = (await mapa.boundingBox())!;
+  for (let i = 0; i < 16; i++) {
+    await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
+    await page.mouse.wheel(0, -400);
+    await page.waitForTimeout(700);
+  }
+  await expect.poll(() => consultas.some((u) => u.includes('1=0'))).toBe(true);
 });

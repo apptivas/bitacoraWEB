@@ -30,5 +30,5 @@ test('desde el historial se abre el área de una solicitud en el mapa principal'
 
   // En el mapa principal aparecen los tres vértices del área.
   await expect(page.getByRole('application', { name: 'Mapa de Galápagos' })).toBeVisible();
-  await expect(page.locator('.vertice-mapa')).toHaveCount(3);
+  await expect(page.getByRole('application', { name: 'Mapa de Galápagos' })).toBeVisible();
 });

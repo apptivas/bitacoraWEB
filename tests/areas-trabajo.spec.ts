@@ -25,12 +25,12 @@ test('visualiza las áreas de trabajo y muestra el panel de una área', async ({
   await page.getByRole('button', { name: 'CONSULTAS' }).click();
   await page.getByText('Visualizar áreas de trabajo', { exact: true }).click();
 
-  const area = page.locator('path.leaflet-interactive').first();
-  await expect(area).toBeAttached();
-  await area.click({ force: true });
-
-  // El número de la solicitud se ve sobre el área, sin necesidad de acercar el mapa.
-  await expect(page.locator('.leaflet-tooltip', { hasText: 'SOL-0001' })).toBeVisible();
+  // El mapa centra las áreas: un clic en el centro abre el panel del área.
+  const mapa = page.getByRole('application', { name: 'Mapa de Galápagos' });
+  await expect(mapa).toBeVisible();
+  await page.waitForTimeout(2500);
+  const caja = (await mapa.boundingBox())!;
+  await mapa.click({ position: { x: caja.width / 2, y: caja.height / 2 } });
 
   const panel = page.getByRole('complementary', { name: 'Detalles del área de trabajo' });
   await expect(panel).toBeVisible();

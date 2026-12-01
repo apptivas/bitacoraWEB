@@ -1,13 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
-import * as L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
+import EsriMap from '@arcgis/core/Map'
+import Basemap from '@arcgis/core/Basemap'
+import VectorTileLayer from '@arcgis/core/layers/VectorTileLayer'
+import * as reactiveUtils from '@arcgis/core/core/reactiveUtils'
+import MapView from '@arcgis/core/views/MapView'
+import FeatureLayer from '@arcgis/core/layers/FeatureLayer'
+import GraphicsLayer from '@arcgis/core/layers/GraphicsLayer'
+import Graphic from '@arcgis/core/Graphic'
+import Polygon from '@arcgis/core/geometry/Polygon'
+import Polyline from '@arcgis/core/geometry/Polyline'
+import Point from '@arcgis/core/geometry/Point'
+import LabelClass from '@arcgis/core/layers/support/LabelClass'
+import PictureMarkerSymbol from '@arcgis/core/symbols/PictureMarkerSymbol'
+import SimpleFillSymbol from '@arcgis/core/symbols/SimpleFillSymbol'
+import SimpleLineSymbol from '@arcgis/core/symbols/SimpleLineSymbol'
+import SimpleMarkerSymbol from '@arcgis/core/symbols/SimpleMarkerSymbol'
+import TextSymbol from '@arcgis/core/symbols/TextSymbol'
+import SketchViewModel from '@arcgis/core/widgets/Sketch/SketchViewModel'
+import * as webMercatorUtils from '@arcgis/core/geometry/support/webMercatorUtils'
 import {
-  cargarCapa,
   cargarSimbologia,
-  imagenDeMapa,
   listarCapasMapa,
   listarIconosPersonales,
-  type AreaMapa,
   type CapaMapa,
   type IconoPersonal,
   type Simbolo,
@@ -18,50 +32,38 @@ import type { AreaDeTrabajo } from '../api/solicitudes'
 
 const FECHA = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle: 'short' })
 
-const ID_CAPA_CALLES = 17
-
-// Punto donde se pone el nombre de una calle: el vértice del medio de su tramo más largo.
-function centroDeCalle(geometria: GeoJSON.Geometry | null): L.LatLng | null {
-  if (!geometria || geometria.type !== 'MultiLineString') return null
-  const tramo = [...geometria.coordinates].sort((a, b) => b.length - a.length)[0]
-  if (!tramo || tramo.length === 0) return null
-  const [lon, lat] = tramo[Math.floor(tramo.length / 2)]
-  return L.latLng(lat, lon)
-}
-
-function escaparHtml(texto: string): string {
-  return texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
 // Vértice del polígono: [latitud, longitud].
 export type Vertice = [number, number]
 
-const CENTRO: L.LatLngExpression = [-0.7, -90.4]
-const ZOOM_INICIAL = 11
-// Desde este zoom se consultan los elementos (el servidor no atiende áreas más grandes).
-const ZOOM_MINIMO_CAPAS = 12
-const VERTICES_MAXIMOS = 200
-const ZOOM_MAXIMO = 19
-// Pantallas de alta densidad piden la imagen con más píxeles, para verla más nítida.
-const factorPantalla = () => Math.min(2, window.devicePixelRatio || 1)
-// Desde este zoom se muestran los nombres de las calles.
-const ZOOM_NOMBRES_CALLES = 16
-// Solo estas capas se ven desde zoom alejado; el resto aparece desde ZOOM_DETALLE.
-const CAPAS_BASICAS = [8, 9, 17, 18]
-const ZOOM_DETALLE = 18
-// Factor de tamaño de los iconos del visor.
-const ESCALA_ICONO = 2
-// Capas que aparecen encendidas al abrir el mapa: postes, transformadores de distribución y subestaciones.
-// Todas las capas vienen marcadas: el usuario desmarca lo que no quiere ver desde la leyenda.
-// Postes (11) y transformadores (5): se dibujan elemento por elemento, con su icono y su código.
-const CAPAS_CON_CODIGO = [5, 11]
+// Servicios de Geomática, los mismos que usa el visor.
+const SERVICIO_GIS = 'https://gis.elecgalapagos.com.ec/server/rest/services/WEBMAP/PORTAL/FeatureServer'
+// Las calles del visor vienen de la capa de vías (Hosted/VIAS), no de la capa Calles del servicio de red.
+const URL_VIAS = 'https://gis.elecgalapagos.com.ec/server/rest/services/Hosted/VIAS/FeatureServer/0'
+const ID_CAPA_CALLES = 17
 
+function urlDeCapa(id: number): string {
+  return id === ID_CAPA_CALLES ? URL_VIAS : `${SERVICIO_GIS}/${id}`
+}
+
+// Etiquetas como en el visor: código de poste, número de transformador y nombre de calle.
+const ETIQUETAS: Record<number, { campo: string; escala: number }> = {
+  11: { campo: 'CODIGOELEMENTO', escala: 2500 },
+  5: { campo: 'TRAFO', escala: 2500 },
+  [ID_CAPA_CALLES]: { campo: 'txt', escala: 6000 },
+}
+
+const URL_FONDO_ESRI = 'https://basemaps.arcgis.com/arcgis/rest/services/World_Basemap_v2/VectorTileServer'
+const CENTRO: [number, number] = [-90.4, -0.7]
+const ZOOM_INICIAL = 11
+const ZOOM_MAXIMO = 19
+const VERTICES_MAXIMOS = 200
+// Capas que aparecen encendidas al abrir el mapa. Todas vienen marcadas: el usuario desmarca lo que no quiere ver.
 const CAPAS_INICIALES: number[] = Array.from({ length: 19 }, (_, i) => i).filter((id) => id !== 10)
 
 // Muestra un símbolo de la leyenda: el icono del visor, o una muestra de color.
 function SimboloVisual({ simbolo }: { simbolo: Simbolo }) {
   if (simbolo.tipo === 'imagen') {
-    return <img src={simbolo.src} alt="" width={simbolo.ancho * ESCALA_ICONO} height={simbolo.alto * ESCALA_ICONO} />
+    return <img src={simbolo.src} alt="" width={simbolo.ancho * 2} height={simbolo.alto * 2} />
   }
   if (simbolo.tipo === 'linea') {
     return <span className="leyenda-linea" style={{ background: simbolo.color, height: Math.max(3, simbolo.grosor) }} />
@@ -72,33 +74,35 @@ function SimboloVisual({ simbolo }: { simbolo: Simbolo }) {
   return <span className="leyenda-punto" style={{ background: simbolo.color }} />
 }
 
-// Icono de un elemento: el asignado por el administrador, o el icono de Geomática.
-function iconoDeElemento(
-  sim: SimbologiaCapa | undefined,
-  iconos: IconoPersonal[],
-  capa: number,
-  valor: string | null,
-  // Factor de tamaño: al zoom máximo los iconos se reducen para no saturar la pantalla.
-  factor = 1,
-): L.Icon | null {
-  const propio =
-    iconos.find((i) => i.capa === capa && valor !== null && i.valor === valor) ??
-    iconos.find((i) => i.capa === capa && i.valor === '*')
-  if (propio) {
-    const ancho = propio.ancho * factor
-    const alto = propio.alto * factor
-    return L.icon({
-      iconUrl: propio.imagen,
-      className: 'icono-elemento',
-      iconSize: [ancho, alto],
-      iconAnchor: [ancho / 2, alto / 2],
-    })
+// Filtro de tipos para el servicio: solo se piden los tipos marcados en la leyenda.
+function expresionDeTipos(sim: SimbologiaCapa | undefined, marcados: string[]): string | null {
+  if (!sim?.campo) return null
+  const todos = sim.leyenda.map((item) => item.valor)
+  if (todos.length > 0 && todos.every((v) => marcados.includes(v))) return null
+  if (marcados.length === 0) return '1=0'
+  const numerico = sim.campo === 'SUBTIPO' && marcados.every((v) => /^\d+$/.test(v))
+  const lista = marcados.map((v) => (numerico ? v : `'${v.replace(/'/g, "''")}'`)).join(',')
+  return `${sim.campo} IN (${lista})`
+}
+
+// Icono asignado por el administrador: reemplaza el símbolo del servicio para ese tipo.
+function aplicarIconosPersonales(capa: FeatureLayer, id: number, iconos: IconoPersonal[], original: FeatureLayer['renderer']) {
+  // Sin renderizador original (la capa aún no lo tiene) no se toca nada.
+  if (!original) return
+  if (original.type !== 'unique-value') {
+    capa.set({ renderer: original })
+    return
   }
-  const simbolo: Simbolo | undefined = (valor !== null ? sim?.porValor[valor] : undefined) ?? sim?.porDefecto
-  if (!simbolo || simbolo.tipo !== 'imagen') return null
-  const ancho = simbolo.ancho * ESCALA_ICONO * factor
-  const alto = simbolo.alto * ESCALA_ICONO * factor
-  return L.icon({ iconUrl: simbolo.src, className: 'icono-elemento', iconSize: [ancho, alto], iconAnchor: [ancho / 2, alto / 2] })
+  const copia = original.clone()
+  copia.uniqueValueInfos = (original.uniqueValueInfos ?? []).map((info) => {
+    const valor = String(info.value)
+    const propio = iconos.find((i) => i.capa === id && (i.valor === valor || i.valor === '*'))
+    if (!propio) return info
+    const nueva = info.clone()
+    nueva.symbol = new PictureMarkerSymbol({ url: propio.imagen, width: propio.ancho, height: propio.alto })
+    return nueva
+  })
+  capa.set({ renderer: copia })
 }
 
 interface Props {
@@ -110,73 +114,35 @@ interface Props {
   areas?: AreaDeTrabajo[]
 }
 
-// Mapa para marcar el área donde se usarán los materiales: cada clic agrega un punto del polígono.
-// Encima se muestran las capas de Geomática. El fondo es de Esri (gris, sin lugares) y los elementos vienen del servicio del GIS.
-// Distancia en píxeles por debajo de la cual un transformador queda demasiado junto a un poste.
-const DISTANCIA_CERCA_POSTE_PX = 22
-// Cuánto se corre el transformador, en píxeles, para que se distinga del poste.
-const SEPARACION_POSTE_PX = 26
-
-// Si un transformador está junto a un poste, lo corre hacia afuera en la misma dirección.
-function separarDePostes(m: L.Map, punto: L.LatLng, postes: L.LatLng[]): L.LatLng {
-  if (postes.length === 0) return punto
-  const t = m.latLngToContainerPoint(punto)
-  let cercano: L.Point | null = null
-  let distanciaMinima = Infinity
-  for (const poste of postes) {
-    const p = m.latLngToContainerPoint(poste)
-    const d = t.distanceTo(p)
-    if (d < distanciaMinima) {
-      distanciaMinima = d
-      cercano = p
-    }
-  }
-  if (!cercano || distanciaMinima >= DISTANCIA_CERCA_POSTE_PX) return punto
-  let dx = t.x - cercano.x
-  let dy = t.y - cercano.y
-  const norma = Math.hypot(dx, dy)
-  if (norma === 0) {
-    dx = 1
-    dy = 0
-  } else {
-    dx /= norma
-    dy /= norma
-  }
-  return m.containerPointToLatLng(L.point(cercano.x + dx * SEPARACION_POSTE_PX, cercano.y + dy * SEPARACION_POSTE_PX))
-}
-
+// Mapa para marcar el área donde se usarán los materiales. Fondo de navegación de Esri, igual que el visor de Geomática.
+// Las capas de la red son las del servicio, con su simbología; los iconos propios los asigna el administrador.
 export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, areas }: Props) {
   const soloVerRef = useRef(soloVer)
   const contenedor = useRef<HTMLDivElement>(null)
-  const mapa = useRef<L.Map | null>(null)
-  const dibujo = useRef<L.LayerGroup | null>(null)
-  // Imagen del mapa de Geomática sobre el área visible.
-  const imagenRef = useRef<L.ImageOverlay | null>(null)
-  const nombresCalles = useRef<L.LayerGroup | null>(null)
-  const direccionImagen = useRef<string | null>(null)
-  const peticion = useRef(0)
+  const vista = useRef<MapView | null>(null)
+  const dibujo = useRef<GraphicsLayer | null>(null)
+  const areasCapa = useRef<GraphicsLayer | null>(null)
+  const sketch = useRef<SketchViewModel | null>(null)
+  const capasGis = useRef(new Map<number, FeatureLayer>())
+  const originales = useRef(new Map<number, FeatureLayer['renderer']>())
+  const areasRef = useRef<AreaDeTrabajo[]>([])
+  // Mientras el mapa cancela la edición del polígono, sus eventos no deben guardar nada.
+  const cancelandoRef = useRef(false)
 
   // Referencias a lo último que vio el mapa, para usarlo dentro de sus eventos.
   const poligonoActual = useRef(poligono)
   const alCambiar = useRef(onCambiar)
-  const refrescar = useRef<() => void>(() => undefined)
 
   const [capas, setCapas] = useState<CapaMapa[]>([])
   const [activas, setActivas] = useState<number[]>(CAPAS_INICIALES)
   const [aviso, setAviso] = useState<string | null>(null)
   const [simbologia, setSimbologia] = useState<Record<number, SimbologiaCapa>>({})
-  const areasGrupo = useRef<L.LayerGroup | null>(null)
   const [areaElegida, setAreaElegida] = useState<AreaDeTrabajo | null>(null)
   const [leyendaAbierta, setLeyendaAbierta] = useState(false)
-  // Nivel de zoom actual, para el indicador junto a los botones.
   const [zoomActual, setZoomActual] = useState(ZOOM_INICIAL)
-  // Tipos de elemento marcados en la leyenda (se ven solo los marcados), con la clave 'capa|valor'.
-  // Al abrir el mapa, todos los tipos están marcados (se llena al cargar la simbología).
+  // Tipos de elemento marcados en la leyenda, con la clave 'capa|valor'. Se llenan al cargar la simbología.
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())
-  // Iconos propios asignados por el administrador.
   const [iconos, setIconos] = useState<IconoPersonal[]>([])
-  // Capas dibujadas elemento por elemento (las que tienen iconos propios).
-  const marcadoresCapa = useRef(new Map<number, L.LayerGroup>())
 
   // Mantiene las referencias al día después de cada dibujo, sin escribirlas durante el render.
   useEffect(() => {
@@ -186,45 +152,91 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
 
   // Crear el mapa una sola vez.
   useEffect(() => {
-    if (!contenedor.current || mapa.current) return
-    const m = L.map(contenedor.current, { center: CENTRO, zoom: ZOOM_INICIAL, maxZoom: ZOOM_MAXIMO })
-    // Fondo de OpenStreetMap, visible a cualquier escala.
-    // Fondo de OpenStreetMap, visible a cualquier escala.
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: ZOOM_MAXIMO,
-      attribution: '&copy; OpenStreetMap',
-    }).addTo(m)
-    // Panel encima de los elementos para los nombres de calles, sin bloquear los clics.
-    m.createPane('nombres')
-    const panel = m.getPane('nombres')
-    if (panel) {
-      panel.style.zIndex = '450'
-      panel.style.pointerEvents = 'none'
-    }
-    dibujo.current = L.layerGroup().addTo(m)
-    nombresCalles.current = L.layerGroup().addTo(m)
-    // La capa de áreas se crea sobre el mapa actual (en desarrollo el mapa se crea dos veces).
-    areasGrupo.current = null
-    m.on('click', (evento: L.LeafletMouseEvent) => {
-      if (soloVerRef.current) return
+    if (!contenedor.current || vista.current) return
+    const capasMapa = capasGis.current
+    const originalesMapa = originales.current
+    // Fondo vectorial de Esri (navegación mundial), el mismo del visor. Se pide directo, sin clave.
+    const fondo = new Basemap({
+      baseLayers: [new VectorTileLayer({ url: URL_FONDO_ESRI, title: 'Navegación' })],
+    })
+    const mapa = new EsriMap({ basemap: fondo })
+    const view = new MapView({
+      container: contenedor.current,
+      map: mapa,
+      center: CENTRO,
+      zoom: ZOOM_INICIAL,
+      constraints: { maxZoom: ZOOM_MAXIMO },
+    })
+    const dibujoCapa = new GraphicsLayer({ title: 'Polígono' })
+    const areasGrafico = new GraphicsLayer({ title: 'Áreas de trabajo' })
+    mapa.addMany([dibujoCapa, areasGrafico])
+    dibujo.current = dibujoCapa
+    areasCapa.current = areasGrafico
+    vista.current = view
+    // Señal para las pruebas y para no tomar clics antes de que el mapa esté listo.
+    view.when(() => contenedor.current?.setAttribute('data-listo', 'true'))
+
+    // Vértices del polígono: se arrastran con la herramienta de ajuste.
+    sketch.current = new SketchViewModel({
+      layer: dibujoCapa,
+      view,
+      updateOnGraphicClick: false,
+      defaultUpdateOptions: { tool: 'reshape' },
+    })
+    sketch.current.on('update', (evento) => {
+      if (evento.state !== 'complete' || soloVerRef.current || cancelandoRef.current) return
+      const geometria = evento.graphics[0]?.geometry as Polygon | undefined
+      if (!geometria) return
+      const geografica = geometria.spatialReference.isWGS84
+        ? geometria
+        : (webMercatorUtils.webMercatorToGeographic(geometria) as Polygon)
+      const anillo = geografica.rings[0] ?? []
+      // El último punto repite al primero para cerrar el anillo.
+      const nuevo: Vertice[] = anillo.slice(0, -1).map(([lon, lat]) => [lat, lon])
+      poligonoActual.current = nuevo
+      alCambiar.current(nuevo)
+    })
+
+    reactiveUtils.watch(() => view.zoom, (z) => setZoomActual(Math.round(z)))
+    // Un doble clic no debe acercar el mapa: al marcar puntos, dos clics seguidos son dos puntos.
+    view.on('double-click', (evento) => evento.stopPropagation())
+    // immediate-click responde al soltar el botón, sin esperar la ventana de doble clic: dos clics seguidos son dos puntos.
+    view.on('immediate-click', (evento) => {
+      if (soloVerRef.current) {
+        // En la vista de áreas, un clic sobre un área abre su panel.
+        view.hitTest(evento).then((resultado) => {
+          const hit = resultado.results.find((r) => r.type === 'graphic' && r.graphic.attributes?.areaIndex !== undefined)
+          if (hit?.type !== 'graphic') return
+          const area = areasRef.current[hit.graphic.attributes.areaIndex as number]
+          if (area) setAreaElegida(area)
+        })
+        return
+      }
+      const punto = webMercatorUtils.webMercatorToGeographic(evento.mapPoint) as Point
       const actual = poligonoActual.current ?? []
       if (actual.length >= VERTICES_MAXIMOS) {
         setAviso(`Se pueden marcar hasta ${VERTICES_MAXIMOS} puntos.`)
         return
       }
       // Se actualiza la referencia de inmediato: dos clics seguidos no deben perder puntos.
-      const nuevo: Vertice[] = [...actual, [evento.latlng.lat, evento.latlng.lng]]
+      const nuevo: Vertice[] = [...actual, [punto.y, punto.x]]
       poligonoActual.current = nuevo
       alCambiar.current(nuevo)
     })
-    m.on('moveend', () => refrescar.current())
-    m.on('zoomend', () => setZoomActual(m.getZoom()))
-    mapa.current = m
+
     return () => {
-      m.remove()
-      mapa.current = null
+      sketch.current?.destroy()
+      sketch.current = null
+      view.destroy()
+      vista.current = null
+      capasMapa.clear()
+      originalesMapa.clear()
     }
   }, [])
+
+  useEffect(() => {
+    soloVerRef.current = soloVer
+  }, [soloVer])
 
   // Simbología del visor, una sola vez.
   useEffect(() => {
@@ -254,259 +266,75 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     }
   }, [])
 
-  // Dibuja el polígono y sus puntos.
+  // Iconos propios asignados por el administrador.
   useEffect(() => {
-    const grupo = dibujo.current
-    if (!grupo) return
-    grupo.clearLayers()
-    const puntos = poligono ?? []
-    // Cada vértice se puede arrastrar para ajustarlo. Al soltarlo, se guarda su nueva posición.
-    puntos.forEach(([lat, lon], indice) => {
-      const vertice = L.marker([lat, lon], {
-        draggable: !soloVerRef.current,
-        bubblingMouseEvents: false,
-        icon: L.divIcon({ className: 'vertice-mapa', iconSize: [14, 14], iconAnchor: [7, 7] }),
-      })
-      vertice.on('dragend', () => {
-        const nueva = vertice.getLatLng()
-        const actual = [...(poligonoActual.current ?? [])]
-        if (!actual[indice]) return
-        actual[indice] = [nueva.lat, nueva.lng]
-        poligonoActual.current = actual
-        alCambiar.current(actual)
-      })
-      vertice.addTo(grupo)
-    })
-    if (puntos.length >= 3) {
-      L.polygon(puntos, { color: '#1b6b3a', weight: 2, fillOpacity: 0.2 }).addTo(grupo)
-    } else if (puntos.length === 2) {
-      L.polyline(puntos, { color: '#1b6b3a', weight: 2, dashArray: '4 4' }).addTo(grupo)
-    }
-  }, [poligono])
-
-  // Visualizar áreas de trabajo: cada una se dibuja y, al hacer clic, abre su panel.
-  useEffect(() => {
-    const m = mapa.current
-    if (!soloVer || !m || !areas) return
-    if (!areasGrupo.current) areasGrupo.current = L.layerGroup().addTo(m)
-    const grupo = areasGrupo.current
-    grupo.clearLayers()
-    for (const area of areas) {
-      // El área se dibuja con contorno visible y, además, un marcador con su número en el centro:
-      // así se ve aunque el área sea muy pequeña en la escala del mapa.
-      const contorno = L.polygon(area.poligono, { color: '#c2255c', weight: 3, fillColor: '#f06595', fillOpacity: 0.5 })
-        .on('click', () => setAreaElegida(area))
-        .addTo(grupo)
-      L.circleMarker(contorno.getBounds().getCenter(), {
-        radius: 8,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: '#c2255c',
-        fillOpacity: 1,
-      })
-        .on('click', () => setAreaElegida(area))
-        .bindTooltip(area.numero, { permanent: true, direction: 'top', offset: [0, -10] })
-        .addTo(grupo)
-    }
-    if (areas.length > 0) {
-      m.fitBounds(L.latLngBounds(areas.flatMap((a) => a.poligono)), { padding: [60, 60], maxZoom: 18 })
-    }
-  }, [areas, soloVer])
-
-  // En la pantalla principal, el área de una solicitud se centra en el mapa.
-  useEffect(() => {
-    const m = mapa.current
-    if (!soloVer || !m || !poligono || poligono.length < 2) return
-    m.fitBounds(L.latLngBounds(poligono), { padding: [60, 60], maxZoom: 16 })
-  }, [poligono, soloVer])
-
-  // Carga las capas activas dentro del área visible.
-  // Nombres de las calles visibles, tomados de la capa de Calles de Geomática.
-  function refrescarNombres(m: L.Map) {
-    const grupo = nombresCalles.current
-    if (!grupo) return
-    if (m.getZoom() < ZOOM_NOMBRES_CALLES) {
-      grupo.clearLayers()
-      return
-    }
-    const limites = m.getBounds()
-    const area: AreaMapa = {
-      minLon: limites.getWest(),
-      minLat: limites.getSouth(),
-      maxLon: limites.getEast(),
-      maxLat: limites.getNorth(),
-    }
-    cargarCapa(ID_CAPA_CALLES, area)
-      .then((datos) => {
-        if (!mapa.current || !nombresCalles.current) return
-        nombresCalles.current.clearLayers()
-        for (const elemento of datos.features) {
-          const nombre = elemento.properties?.nombre as string | null
-          const centro = centroDeCalle(elemento.geometry)
-          if (!nombre || !centro) continue
-          L.marker(centro, {
-            pane: 'nombres',
-            interactive: false,
-            icon: L.divIcon({ className: 'nombre-calle', html: escaparHtml(nombre), iconSize: undefined }),
-          }).addTo(nombresCalles.current)
-        }
-      })
+    listarIconosPersonales()
+      .then(setIconos)
       .catch(() => undefined)
-  }
+  }, [])
 
-  // Dibuja cada elemento de las capas que tienen iconos propios, con su icono.
-  function refrescarMarcadores(m: L.Map, capas: number[]) {
-    for (const [id, grupo] of marcadoresCapa.current) {
-      if (!capas.includes(id)) {
-        grupo.remove()
-        marcadoresCapa.current.delete(id)
-      }
-    }
-    if (m.getZoom() < ZOOM_MINIMO_CAPAS) {
-      marcadoresCapa.current.forEach((grupo) => grupo.clearLayers())
-      return
-    }
-    const limites = m.getBounds()
-    const area: AreaMapa = {
-      minLon: limites.getWest(),
-      minLat: limites.getSouth(),
-      maxLon: limites.getEast(),
-      maxLat: limites.getNorth(),
-    }
-    const escala = (591657527 * Math.cos((m.getCenter().lat * Math.PI) / 180)) / 2 ** m.getZoom()
-    const factorIcono = m.getZoom() >= ZOOM_DETALLE ? 0.6 : 1
-    for (const id of capas) {
-      const minima = simbologia[id]?.escalaMinima ?? 0
-      if (minima > 0 && escala > minima) {
-        marcadoresCapa.current.get(id)?.clearLayers()
-        continue
-      }
-      // Los transformadores necesitan los postes de la vista para no quedar encima de ellos.
-      const pedirPostes = id === 5 ? cargarCapa(11, area).catch(() => null) : Promise.resolve(null)
-      Promise.all([cargarCapa(id, area), pedirPostes])
-        .then(([datos, postes]) => {
-          if (!mapa.current || !capas.includes(id)) return
-          let grupo = marcadoresCapa.current.get(id)
-          if (!grupo) {
-            grupo = L.layerGroup().addTo(mapa.current)
-            marcadoresCapa.current.set(id, grupo)
-          }
-          grupo.clearLayers()
-          // Postes visibles (con el mismo filtro de la leyenda) que pueden quedar junto a un transformador.
-          const postesVisibles: L.LatLng[] = []
-          if (id === 5 && postes) {
-            for (const p of postes.features) {
-              const valorPoste = (p.properties?.valor as string | null) ?? null
-              if (valorPoste !== null && simbologia[11] && !seleccionados.has(`11|${valorPoste}`)) continue
-              const g = p.geometry as { type: string; coordinates: number[] } | null
-              if (g?.type === 'Point') postesVisibles.push(L.latLng(g.coordinates[1], g.coordinates[0]))
-            }
-          }
-          for (const elemento of datos.features) {
-            const valor = (elemento.properties?.valor as string | null) ?? null
-            // Si la simbología de la capa aún no llegó, no se filtra: los elementos se muestran igual.
-            if (valor !== null && simbologia[id] && !seleccionados.has(`${id}|${valor}`)) continue
-            const icono = iconoDeElemento(simbologia[id], iconos, id, valor, factorIcono)
-            const codigo = (elemento.properties?.nombre as string | null) ?? null
-            L.geoJSON(elemento, {
-              pointToLayer: (_, punto) => {
-                const pos = id === 5 ? separarDePostes(m, punto, postesVisibles) : punto
-                const marcador = icono
-                  ? L.marker(pos, { icon: icono })
-                  : L.circleMarker(pos, { radius: 4, color: '#0b4f6c', fillColor: '#2b7bb9', fillOpacity: 1, weight: 1 })
-                if (codigo) {
-                  marcador.bindTooltip(codigo, {
-                    permanent: true,
-                    direction: 'bottom',
-                    offset: [0, 6],
-                    className: 'etiqueta-elemento',
-                  })
-                }
-                return marcador
-              },
-              style: () => ({ color: '#2b7bb9', weight: 2 }),
-            }).addTo(grupo)
-          }
-        })
-        .catch(() => undefined)
-    }
-  }
-
-  // Tipos marcados agrupados por capa, como los pide el servidor: { capa: [valor, ...] }.
-  function seleccionPorCapa(): Record<number, string[]> {
-    const resultado: Record<number, string[]> = {}
-    for (const clave of seleccionados) {
-      const [capa, valor] = clave.split('|')
-      resultado[Number(capa)] = [...(resultado[Number(capa)] ?? []), valor]
-    }
-    return resultado
-  }
-
-  function refrescarMapa() {
-    const m = mapa.current
-    if (!m) return
-    refrescarNombres(m)
-    // Las capas con iconos propios se dibujan elemento por elemento; el resto, como imagen de Geomática.
-    const detalle = m.getZoom() >= ZOOM_DETALLE
-    const activasVisibles = activas.filter((id) => CAPAS_BASICAS.includes(id) || detalle)
-    const conIconos = activasVisibles.filter((id) => CAPAS_CON_CODIGO.includes(id) || iconos.some((i) => i.capa === id))
-    const enImagen = activasVisibles.filter(
-      (id) =>
-        !conIconos.includes(id) &&
-        (!simbologia[id]?.campo || seleccionPorCapa()[id]?.length > 0),
-    )
-    refrescarMarcadores(m, conIconos)
-    const quitarImagen = () => {
-      imagenRef.current?.remove()
-      imagenRef.current = null
-    }
-    if (m.getZoom() < ZOOM_MINIMO_CAPAS) {
-      quitarImagen()
-      setAviso(`Acerca el mapa (zoom ${ZOOM_MINIMO_CAPAS} o más) para ver los elementos de Geomática.`)
-      return
-    }
-    if (enImagen.length === 0) {
-      quitarImagen()
-      setAviso(null)
-      return
-    }
-    setAviso(null)
-    const limites = m.getBounds()
-    const tamano = m.getSize()
-    const peticionActual = ++peticion.current
-    const parametros = new URLSearchParams({
-      minLon: String(limites.getWest()),
-      minLat: String(limites.getSouth()),
-      maxLon: String(limites.getEast()),
-      maxLat: String(limites.getNorth()),
-      ancho: String(Math.round(tamano.x * factorPantalla())),
-      alto: String(Math.round(tamano.y * factorPantalla())),
-      capas: enImagen.join(','),
-      seleccion: JSON.stringify(seleccionPorCapa()),
-    })
-    imagenDeMapa(parametros)
-      .then((direccion) => {
-        // Solo se muestra la última respuesta: las anteriores se descartan.
-        if (peticionActual !== peticion.current || !mapa.current) {
-          URL.revokeObjectURL(direccion)
-          return
-        }
-        quitarImagen()
-        if (direccionImagen.current) URL.revokeObjectURL(direccionImagen.current)
-        direccionImagen.current = direccion
-        imagenRef.current = L.imageOverlay(direccion, limites, { opacity: 1 }).addTo(mapa.current)
+  // Crea una capa del servicio por cada capa de la lista, con sus etiquetas.
+  useEffect(() => {
+    const view = vista.current
+    if (!view || capas.length === 0) return
+    for (const capa of capas) {
+      if (capasGis.current.has(capa.id)) continue
+      const etiqueta = ETIQUETAS[capa.id]
+      const capaGis = new FeatureLayer({
+        url: urlDeCapa(capa.id),
+        title: capa.nombre,
+        outFields: ['*'],
+        visible: activas.includes(capa.id),
+        labelingInfo: etiqueta
+          ? [
+              new LabelClass({
+                labelExpressionInfo: { expression: `$feature.${etiqueta.campo}` },
+                symbol: new TextSymbol({
+                  color: '#1d2b36',
+                  haloColor: '#ffffff',
+                  haloSize: 1.5,
+                  font: { size: 9, weight: 'bold' },
+                }),
+                labelPlacement: 'below-center',
+                minScale: etiqueta.escala,
+                maxScale: 0,
+              }),
+            ]
+          : undefined,
       })
-      .catch((err: Error) => setAviso(err.message))
-  }
+      capasGis.current.set(capa.id, capaGis)
+      ;(view.map as EsriMap).add(capaGis)
+      capaGis.load().then(() => {
+        const original = capaGis.renderer ? capaGis.renderer.clone() : null
+        originales.current.set(capa.id, original)
+        aplicarIconosPersonales(capaGis, capa.id, iconos, original)
+      }).catch(() => undefined)
+    }
+    // Las capas se crean una vez: las listas que llegan después solo añaden las que faltan.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [capas])
 
+  // Al encender o apagar una capa, se muestra u oculta en el mapa.
   useEffect(() => {
-    refrescar.current = refrescarMapa
-  })
+    for (const [id, capaGis] of capasGis.current) {
+      capaGis.set({ visible: activas.includes(id) })
+    }
+  }, [activas])
 
-  // Cuando llega la simbología, se vuelve a dibujar el área visible con sus iconos.
+  // Los tipos marcados en la leyenda filtran cada capa en el servicio.
   useEffect(() => {
-    if (Object.keys(simbologia).length > 0) refrescar.current()
-  }, [simbologia])
+    for (const [id, capaGis] of capasGis.current) {
+      const marcados = (simbologia[id]?.leyenda ?? []).map((item) => item.valor).filter((v) => seleccionados.has(`${id}|${v}`))
+      capaGis.set({ definitionExpression: expresionDeTipos(simbologia[id], marcados) ?? '' })
+    }
+  }, [seleccionados, simbologia])
+
+  // Cuando cambian los iconos propios, se aplican a las capas ya cargadas.
+  useEffect(() => {
+    for (const [id, capaGis] of capasGis.current) {
+      aplicarIconosPersonales(capaGis, id, iconos, originales.current.get(id) ?? null)
+    }
+  }, [iconos])
 
   // Al cargar la simbología, todos los tipos quedan marcados (solo la primera vez).
   const seleccionInicial = useRef(false)
@@ -520,25 +348,92 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     setSeleccionados(todos)
   }, [simbologia])
 
-  // Cuando cambian los iconos propios o los tipos marcados, se vuelve a dibujar.
+  // Dibuja el polígono y sus vértices. En la pantalla de solicitud, el polígono se puede reajustar.
   useEffect(() => {
-    refrescar.current()
-  }, [iconos, seleccionados])
+    const grupo = dibujo.current
+    if (!grupo) return
+    cancelandoRef.current = true
+    sketch.current?.cancel()
+    cancelandoRef.current = false
+    grupo.removeAll()
+    const puntos = poligono ?? []
+    const verde = '#1b6b3a'
+    if (puntos.length >= 3) {
+      const anillo = [...puntos, puntos[0]].map(([lat, lon]) => [lon, lat])
+      const area = new Graphic({
+        geometry: new Polygon({ rings: [anillo], spatialReference: { wkid: 4326 } }),
+        symbol: new SimpleFillSymbol({ color: [27, 107, 58, 0.2], outline: new SimpleLineSymbol({ color: verde, width: 2 }) }),
+      })
+      grupo.add(area)
+      if (!soloVerRef.current) sketch.current?.update(area, { tool: 'reshape' })
+    } else if (puntos.length === 2) {
+      grupo.add(
+        new Graphic({
+          geometry: new Polyline({ paths: [puntos.map(([lat, lon]) => [lon, lat])], spatialReference: { wkid: 4326 } }),
+          symbol: new SimpleLineSymbol({ color: verde, width: 2, style: 'dash' }),
+        }),
+      )
+    }
+    for (const [lat, lon] of puntos) {
+      grupo.add(
+        new Graphic({
+          geometry: new Point({ x: lon, y: lat, spatialReference: { wkid: 4326 } }),
+          symbol: new SimpleMarkerSymbol({ style: 'circle', size: 10, color: verde, outline: { color: '#ffffff', width: 1.5 } }),
+        }),
+      )
+    }
+  }, [poligono])
 
-  // Iconos propios asignados por el administrador.
-  function cargarIconos() {
-    listarIconosPersonales()
-      .then(setIconos)
-      .catch(() => undefined)
-  }
+  // Visualizar áreas de trabajo: cada una se dibuja con su número, y al hacer clic abre su panel.
   useEffect(() => {
-    cargarIconos()
-  }, [])
+    const capa = areasCapa.current
+    if (!soloVer || !capa || !areas) return
+    areasRef.current = areas
+    capa.removeAll()
+    for (const [indice, area] of areas.entries()) {
+      const anillo = [...area.poligono, area.poligono[0]].map(([lat, lon]) => [lon, lat])
+      const geometria = new Polygon({ rings: [anillo], spatialReference: { wkid: 4326 } })
+      capa.add(
+        new Graphic({
+          geometry: geometria,
+          attributes: { areaIndex: indice },
+          symbol: new SimpleFillSymbol({
+            color: [240, 101, 149, 0.5],
+            outline: new SimpleLineSymbol({ color: '#c2255c', width: 3 }),
+          }),
+        }),
+      )
+      const centro = geometria.extent?.center
+      if (centro) {
+      capa.add(
+        new Graphic({
+          geometry: centro,
+          attributes: { areaIndex: indice },
+          symbol: new TextSymbol({
+            text: area.numero,
+            color: '#ffffff',
+            haloColor: '#c2255c',
+            haloSize: 2,
+            font: { size: 11, weight: 'bold' },
+          }),
+        }),
+      )
+      }
+    }
+    if (areas.length > 0 && vista.current) {
+      const geometrias = capa.graphics.toArray().flatMap((g) => (g.geometry ? [g.geometry] : []))
+      vista.current.goTo(geometrias, { duration: 500 }).catch(() => undefined)
+    }
+  }, [areas, soloVer])
 
-  // Al encender o apagar una capa, se vuelve a consultar el área visible.
+  // En la pantalla principal, el área de una solicitud se centra en el mapa.
   useEffect(() => {
-    refrescar.current()
-  }, [activas])
+    const view = vista.current
+    if (!soloVer || !view || !poligono || poligono.length < 2) return
+    const anillo = poligono.map(([lat, lon]) => [lon, lat])
+    const geometria = new Polyline({ paths: [anillo], spatialReference: { wkid: 4326 } })
+    view.goTo(geometria, { duration: 500 }).catch(() => undefined)
+  }, [poligono, soloVer])
 
   function alternarTipo(capa: number, valor: string) {
     const clave = `${capa}|${valor}`
@@ -556,6 +451,54 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
 
   const puntos = poligono?.length ?? 0
 
+  const leyenda = (
+    <div className="leyenda-mapa">
+      <button type="button" className="boton-leyenda" aria-expanded={leyendaAbierta} onClick={() => setLeyendaAbierta((v) => !v)}>
+        Leyenda
+      </button>
+      {leyendaAbierta && (
+        <div className="leyenda-panel" role="region" aria-label="Leyenda del mapa">
+          <p className="leyenda-ayuda">Elige qué capas y tipos ver.</p>
+          {capas.map((c) => {
+            const encendida = activas.includes(c.id)
+            const sim = simbologia[c.id]
+            return (
+              <section key={c.id} className="leyenda-capa">
+                <label className="leyenda-capa-titulo">
+                  <input type="checkbox" checked={encendida} onChange={() => alternarCapa(c.id)} />
+                  <h4>{c.nombre}</h4>
+                </label>
+                {encendida && !sim && <p className="sub">Cargando…</p>}
+                {encendida && sim && sim.leyenda.length === 0 && (
+                  <div className="leyenda-item">
+                    <SimboloVisual simbolo={sim.porDefecto} />
+                    <span>{c.nombre}</span>
+                  </div>
+                )}
+                {encendida &&
+                  sim?.leyenda.map((item) => {
+                    const propio = iconos.find((i) => i.capa === c.id && i.valor === item.valor)
+                    const visible = seleccionados.has(`${c.id}|${item.valor}`)
+                    return (
+                      <label key={item.valor} className="leyenda-item">
+                        <input type="checkbox" checked={visible} onChange={() => alternarTipo(c.id, item.valor)} />
+                        {propio ? (
+                          <img src={propio.imagen} alt="" width={propio.ancho} height={propio.alto} />
+                        ) : (
+                          <SimboloVisual simbolo={item.simbolo} />
+                        )}
+                        <span>{item.etiqueta}</span>
+                      </label>
+                    )
+                  })}
+              </section>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+
   if (soloVer) {
     return (
       <div className="mapa-pantalla">
@@ -564,51 +507,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
           Zoom {zoomActual} · {Math.round((zoomActual / ZOOM_MAXIMO) * 100)} %
         </div>
         {aviso && <p className="mensaje aviso" role="status">{aviso}</p>}
-        <div className="leyenda-mapa">
-          <button type="button" className="boton-leyenda" aria-expanded={leyendaAbierta} onClick={() => setLeyendaAbierta((v) => !v)}>
-            Leyenda
-          </button>
-          {leyendaAbierta && (
-            <div className="leyenda-panel" role="region" aria-label="Leyenda del mapa">
-              <p className="leyenda-ayuda">Elige qué capas y tipos ver.</p>
-              {capas.map((c) => {
-                const encendida = activas.includes(c.id)
-                const sim = simbologia[c.id]
-                return (
-                  <section key={c.id} className="leyenda-capa">
-                    <label className="leyenda-capa-titulo">
-                      <input type="checkbox" checked={encendida} onChange={() => alternarCapa(c.id)} />
-                      <h4>{c.nombre}</h4>
-                    </label>
-                    {encendida && !sim && <p className="sub">Cargando…</p>}
-                    {encendida && sim && sim.leyenda.length === 0 && (
-                      <div className="leyenda-item">
-                        <SimboloVisual simbolo={sim.porDefecto} />
-                        <span>{c.nombre}</span>
-                      </div>
-                    )}
-                    {encendida &&
-                      sim?.leyenda.map((item) => {
-                        const propio = iconos.find((i) => i.capa === c.id && i.valor === item.valor)
-                        const visible = seleccionados.has(`${c.id}|${item.valor}`)
-                        return (
-                          <label key={item.valor} className="leyenda-item">
-                            <input type="checkbox" checked={visible} onChange={() => alternarTipo(c.id, item.valor)} />
-                            {propio ? (
-                              <img src={propio.imagen} alt="" width={propio.ancho} height={propio.alto} />
-                            ) : (
-                              <SimboloVisual simbolo={item.simbolo} />
-                            )}
-                            <span>{item.etiqueta}</span>
-                          </label>
-                        )
-                      })}
-                  </section>
-                )
-              })}
-            </div>
-          )}
-        </div>
+        {leyenda}
         {areaElegida && (
           <aside className="panel-area" aria-label="Detalles del área de trabajo">
             <div className="panel-area-cabecera">

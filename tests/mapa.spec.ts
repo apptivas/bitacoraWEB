@@ -49,6 +49,7 @@ test('el formulario marca un área con clics en el mapa', async ({ page }) => {
 
   const mapa = page.getByRole('application', { name: 'Mapa de Galápagos' });
   await expect(mapa).toBeVisible();
+  await expect(page.locator('[data-listo="true"]')).toBeAttached();
   await expect(page.getByText('Haz clic en el mapa para marcar el área', { exact: false })).toBeVisible();
 
   const caja = await mapa.boundingBox();
@@ -78,24 +79,19 @@ test('las capas de Geomática se pueden encender y apagar', async ({ page }) => 
 });
 
 // Al acercarse, el mapa muestra la imagen de Geomática con la simbología del visor.
-test('al acercarse se muestra la imagen del mapa de Geomática', async ({ page }) => {
-  let pidioImagen = false;
-  await page.route(/\/mapa\/imagen\?/, (ruta) => {
-    pidioImagen = true;
-    return ruta.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgo=', 'base64') });
+test('al acercarse, las capas de Geomática se consultan en el servicio', async ({ page }) => {
+  const consultas: string[] = [];
+  page.on('request', (peticion) => {
+    if (peticion.url().includes('FeatureServer/11/query')) consultas.push(peticion.url());
   });
   await page.goto('http://localhost:5173/');
   await expect(page.getByRole('application', { name: 'Mapa de Galápagos' })).toBeVisible();
-  // Se marca la capa y un tipo en la leyenda: sin tipos marcados no se pide la imagen.
-  await page.getByRole('button', { name: 'Leyenda' }).click();
-  const leyenda = page.getByRole('region', { name: 'Leyenda del mapa' });
-  await leyenda.getByLabel('Poste', { exact: true }).check();
-  await leyenda.getByLabel('Poste Madera').check();
-  // Un clic a la vez: el mapa termina su animación de zoom entre clics.
-  await page.locator('.leaflet-control-zoom-in').click();
-  await page.waitForTimeout(800);
-  await page.locator('.leaflet-control-zoom-in').click();
-  await page.waitForTimeout(800);
-  await expect(page.locator('img.leaflet-image-layer')).toHaveCount(1);
-  expect(pidioImagen).toBe(true);
+  const mapa = page.getByRole('application', { name: 'Mapa de Galápagos' });
+  const caja = (await mapa.boundingBox())!;
+  for (let i = 0; i < 16; i++) {
+    await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
+    await page.mouse.wheel(0, -400);
+    await page.waitForTimeout(700);
+  }
+  await expect.poll(() => consultas.length).toBeGreaterThan(0);
 });

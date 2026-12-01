@@ -1,3 +1,4 @@
+import type { Feature } from 'geojson'
 import { obtenerToken } from './auth'
 
 // Capas del servicio de Geomática, a través del backend.
@@ -19,7 +20,7 @@ export interface RespuestaCapa {
   capa: string
   // true si el área tiene más elementos de los que se pueden mostrar de una vez.
   limitado: boolean
-  features: GeoJSON.Feature[]
+  features: Feature[]
 }
 
 function cabeceras(): Record<string, string> {
