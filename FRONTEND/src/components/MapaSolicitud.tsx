@@ -56,7 +56,7 @@ const ESCALA_ICONO = 2
 // Postes (11) y transformadores (5): se dibujan elemento por elemento, con su icono y su código.
 const CAPAS_CON_CODIGO = [5, 11]
 
-const CAPAS_INICIALES: number[] = Array.from({ length: 19 }, (_, i) => i)
+const CAPAS_INICIALES: number[] = Array.from({ length: 19 }, (_, i) => i).filter((id) => id !== 10)
 
 // Muestra un símbolo de la leyenda: el icono del visor, o una muestra de color.
 function SimboloVisual({ simbolo }: { simbolo: Simbolo }) {

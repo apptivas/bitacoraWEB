@@ -28,7 +28,6 @@ export const CAPAS_GIS: readonly CapaGis[] = [
   { id: 7, nombre: 'Tramo BT Subterráneo', geometria: 'linea' },
   { id: 8, nombre: 'Tramo MT Aéreo', geometria: 'linea' },
   { id: 9, nombre: 'Tramo MT Subterráneo', geometria: 'linea' },
-  { id: 10, nombre: 'Tensor', geometria: 'punto' },
   { id: 11, nombre: 'Poste', geometria: 'punto' },
   { id: 12, nombre: 'Puntos Misceláneos', geometria: 'punto' },
   { id: 13, nombre: 'Subestación', geometria: 'punto' },
