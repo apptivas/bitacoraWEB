@@ -45,10 +45,8 @@ function urlDeCapa(id: number): string {
   return id === ID_CAPA_CALLES ? URL_VIAS : `${SERVICIO_GIS}/${id}`
 }
 
-// Etiquetas como en el visor: código de poste, número de transformador y nombre de calle.
+// Solo los nombres de calle tienen etiqueta: los postes y transformadores se ven únicamente con su icono.
 const ETIQUETAS: Record<number, { campo: string; escala: number }> = {
-  11: { campo: 'CODIGOELEMENTO', escala: 2500 },
-  5: { campo: 'TRAFO', escala: 2500 },
   [ID_CAPA_CALLES]: { campo: 'txt', escala: 6000 },
 }
 
