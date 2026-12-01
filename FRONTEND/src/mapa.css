@@ -260,3 +260,15 @@
 .leyenda-panel label.leyenda-item {
   cursor: pointer;
 }
+
+/* Código de un poste o transformador, junto a su icono. */
+.etiqueta-elemento {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 9px;
+  font-weight: 600;
+  color: #1d2b36;
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff;
+}

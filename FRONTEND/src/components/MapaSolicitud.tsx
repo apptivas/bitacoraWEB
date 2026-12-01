@@ -50,6 +50,9 @@ const ZOOM_NOMBRES_CALLES = 16
 const ESCALA_ICONO = 2
 // Capas que aparecen encendidas al abrir el mapa: postes, transformadores de distribución y subestaciones.
 // Todas las capas vienen marcadas: el usuario desmarca lo que no quiere ver desde la leyenda.
+// Postes (11) y transformadores (5): se dibujan elemento por elemento, con su icono y su código.
+const CAPAS_CON_CODIGO = [5, 11]
+
 const CAPAS_INICIALES: number[] = Array.from({ length: 19 }, (_, i) => i)
 
 // Muestra un símbolo de la leyenda: el icono del visor, o una muestra de color.
@@ -325,7 +328,13 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       maxLon: limites.getEast(),
       maxLat: limites.getNorth(),
     }
+    const escala = (591657527 * Math.cos((m.getCenter().lat * Math.PI) / 180)) / 2 ** m.getZoom()
     for (const id of capas) {
+      const minima = simbologia[id]?.escalaMinima ?? 0
+      if (minima > 0 && escala > minima) {
+        marcadoresCapa.current.get(id)?.clearLayers()
+        continue
+      }
       cargarCapa(id, area)
         .then((datos) => {
           if (!mapa.current || !capas.includes(id)) return
@@ -339,11 +348,22 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
             const valor = (elemento.properties?.valor as string | null) ?? null
             if (valor !== null && !seleccionados.has(`${id}|${valor}`)) continue
             const icono = iconoDeElemento(simbologia[id], iconos, id, valor)
+            const codigo = (elemento.properties?.nombre as string | null) ?? null
             L.geoJSON(elemento, {
-              pointToLayer: (_, punto) =>
-                icono
+              pointToLayer: (_, punto) => {
+                const marcador = icono
                   ? L.marker(punto, { icon: icono })
-                  : L.circleMarker(punto, { radius: 4, color: '#0b4f6c', fillColor: '#2b7bb9', fillOpacity: 1, weight: 1 }),
+                  : L.circleMarker(punto, { radius: 4, color: '#0b4f6c', fillColor: '#2b7bb9', fillOpacity: 1, weight: 1 })
+                if (codigo) {
+                  marcador.bindTooltip(codigo, {
+                    permanent: true,
+                    direction: 'bottom',
+                    offset: [0, 6],
+                    className: 'etiqueta-elemento',
+                  })
+                }
+                return marcador
+              },
               style: () => ({ color: '#2b7bb9', weight: 2 }),
             }).addTo(grupo)
           }
@@ -367,7 +387,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     if (!m) return
     refrescarNombres(m)
     // Las capas con iconos propios se dibujan elemento por elemento; el resto, como imagen de Geomática.
-    const conIconos = activas.filter((id) => iconos.some((i) => i.capa === id))
+    const conIconos = activas.filter((id) => CAPAS_CON_CODIGO.includes(id) || iconos.some((i) => i.capa === id))
     const enImagen = activas.filter(
       (id) =>
         !conIconos.includes(id) &&

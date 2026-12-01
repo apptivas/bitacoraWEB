@@ -22,8 +22,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
 // Capa de Calles y su campo con el nombre.
-const ID_CAPA_CALLES = 17;
-const CAMPO_NOMBRE_CALLE = 'NOMBREDECALLE';
+// Campo con la etiqueta de cada capa: código del poste (CODIGOELEMENTO), número del transformador (TRAFO) y nombre de calle.
+const CAMPO_ETIQUETA: Record<number, string> = { 11: 'CODIGOELEMENTO', 5: 'TRAFO', 17: 'NOMBREDECALLE' };
 
 @Injectable()
 export class MapaService {
@@ -98,7 +98,7 @@ export class MapaService {
     // Si la simbología no está disponible, los elementos igual se muestran con el símbolo general.
     const campo = (await this.simbologia())[id]?.campo ?? null;
     // La capa de Calles trae el nombre de cada calle, para ponerlo sobre el mapa.
-    const campoNombre = id === ID_CAPA_CALLES ? CAMPO_NOMBRE_CALLE : null;
+    const campoNombre = CAMPO_ETIQUETA[id] ?? null;
     const parametros = new URLSearchParams({
       where: '1=1',
       geometry: envolventeGis(area),
