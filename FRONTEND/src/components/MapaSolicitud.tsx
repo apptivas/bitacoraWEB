@@ -87,8 +87,27 @@ function expresionDeTipos(sim: SimbologiaCapa | undefined, marcados: string[]): 
   return `${sim.campo} IN (${lista})`
 }
 
-// Icono asignado por el administrador: reemplaza el símbolo del servicio para ese tipo.
-function aplicarIconosPersonales(capa: FeatureLayer, id: number, iconos: IconoPersonal[], original: FeatureLayer['renderer']) {
+// Los iconos se reducen poco a poco: tamaño completo hasta el zoom 15 y el 60 % en el zoom 19.
+function factorDeZoom(zoom: number): number {
+  const t = Math.min(1, Math.max(0, (zoom - 15) / 4))
+  return 1 - 0.4 * t
+}
+
+// Orden de dibujo: manzanas y calles debajo, redes en medio y elementos puntuales encima.
+function ordenDeCapa(geometria: string): number {
+  if (geometria === 'poligono') return 0
+  if (geometria === 'linea') return 1
+  return 2
+}
+
+// Aplica el estilo de una capa: iconos propios, grosor de redes y tamaño de los iconos según el zoom.
+function estilizarRenderer(
+  capa: FeatureLayer,
+  id: number,
+  iconos: IconoPersonal[],
+  original: FeatureLayer['renderer'],
+  factor: number,
+) {
   // Sin renderizador original (la capa aún no lo tiene) no se toca nada.
   if (!original) return
   if (original.type !== 'unique-value') {
@@ -101,10 +120,19 @@ function aplicarIconosPersonales(capa: FeatureLayer, id: number, iconos: IconoPe
     const propio = iconos.find((i) => i.capa === id && (i.valor === valor || i.valor === '*'))
     const nueva = info.clone()
     if (propio) {
-      nueva.symbol = new PictureMarkerSymbol({ url: propio.imagen, width: propio.ancho, height: propio.alto })
+      nueva.symbol = new PictureMarkerSymbol({
+        url: propio.imagen,
+        width: propio.ancho * factor,
+        height: propio.alto * factor,
+      })
     } else if (CAPAS_DE_REDES.includes(id) && info.symbol?.type === 'simple-line') {
       // Las redes se ven más anchas, con el mismo color de cada alimentador.
       nueva.symbol = new SimpleLineSymbol({ color: info.symbol.color, width: GROSOR_REDES_PX, style: info.symbol.style })
+    } else if (info.symbol?.type === 'picture-marker') {
+      const simbolo = info.symbol.clone()
+      simbolo.width = (info.symbol.width ?? 12) * factor
+      simbolo.height = (info.symbol.height ?? 12) * factor
+      nueva.symbol = simbolo
     } else {
       return info
     }
@@ -133,6 +161,9 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   const sketch = useRef<SketchViewModel | null>(null)
   const capasGis = useRef(new Map<number, FeatureLayer>())
   const originales = useRef(new Map<number, FeatureLayer['renderer']>())
+  // Factor de tamaño del zoom actual, y los iconos propios vigentes, para aplicarlos al crear o cambiar una capa.
+  const factorRef = useRef(factorDeZoom(ZOOM_INICIAL))
+  const iconosRef = useRef<IconoPersonal[]>([])
   const areasRef = useRef<AreaDeTrabajo[]>([])
   // Mientras el mapa cancela la edición del polígono, sus eventos no deben guardar nada.
   const cancelandoRef = useRef(false)
@@ -206,6 +237,14 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     })
 
     reactiveUtils.watch(() => view.zoom, (z) => setZoomActual(Math.round(z)))
+    reactiveUtils.watch(() => view.zoom, (z) => {
+      const factor = factorDeZoom(z)
+      if (Math.abs(factor - factorRef.current) < 0.01) return
+      factorRef.current = factor
+      for (const [id, capaGis] of capasGis.current) {
+        estilizarRenderer(capaGis, id, iconosRef.current, originales.current.get(id) ?? null, factor)
+      }
+    })
     // Un doble clic no debe acercar el mapa: al marcar puntos, dos clics seguidos son dos puntos.
     view.on('double-click', (evento) => evento.stopPropagation())
     // immediate-click responde al soltar el botón, sin esperar la ventana de doble clic: dos clics seguidos son dos puntos.
@@ -285,7 +324,8 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   useEffect(() => {
     const view = vista.current
     if (!view || capas.length === 0) return
-    for (const capa of capas) {
+    const ordenadas = [...capas].sort((a, b) => ordenDeCapa(a.geometria) - ordenDeCapa(b.geometria))
+    for (const capa of ordenadas) {
       if (capasGis.current.has(capa.id)) continue
       const etiqueta = ETIQUETAS[capa.id]
       const capaGis = new FeatureLayer({
@@ -315,7 +355,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       capaGis.load().then(() => {
         const original = capaGis.renderer ? capaGis.renderer.clone() : null
         originales.current.set(capa.id, original)
-        aplicarIconosPersonales(capaGis, capa.id, iconos, original)
+        estilizarRenderer(capaGis, capa.id, iconosRef.current, original, factorRef.current)
       }).catch(() => undefined)
     }
     // Las capas se crean una vez: las listas que llegan después solo añaden las que faltan.
@@ -340,8 +380,9 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   // Cuando cambian los iconos propios, se aplican a las capas ya cargadas.
   useEffect(() => {
     for (const [id, capaGis] of capasGis.current) {
-      aplicarIconosPersonales(capaGis, id, iconos, originales.current.get(id) ?? null)
+      estilizarRenderer(capaGis, id, iconos, originales.current.get(id) ?? null, factorRef.current)
     }
+    iconosRef.current = iconos
   }, [iconos])
 
   // Al cargar la simbología, todos los tipos quedan marcados (solo la primera vez).
