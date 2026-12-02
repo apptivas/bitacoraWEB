@@ -49,20 +49,6 @@ export async function cargarCapa(id: number, area: AreaMapa): Promise<RespuestaC
   return (await respuesta.json()) as RespuestaCapa
 }
 
-// Ramales a las casas de una zona: los tramos de baja tensión que salen de un poste y terminan en el aire.
-// El resultado son los ids de esos tramos por capa ({ 6: [...], 7: [...] }), para ocultarlos en el mapa.
-export async function cargarRamales(area: AreaMapa): Promise<Record<number, number[]>> {
-  const parametros = new URLSearchParams({
-    minLon: String(area.minLon),
-    minLat: String(area.minLat),
-    maxLon: String(area.maxLon),
-    maxLat: String(area.maxLat),
-  })
-  const respuesta = await fetch(`/mapa/ramales?${parametros.toString()}`, { headers: cabeceras() })
-  if (!respuesta.ok) throw new Error('No se pudieron calcular los ramales.')
-  return (await respuesta.json()) as Record<number, number[]>
-}
-
 // Simbología de las capas, igual que en el visor de Geomática. Se pide una sola vez.
 export type Simbolo =
   | { tipo: 'imagen'; src: string; ancho: number; alto: number }

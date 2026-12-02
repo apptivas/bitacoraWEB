@@ -102,36 +102,3 @@ test('las redes de baja tensión piden sin acometidas ni bajantes, y las de medi
   expect(consultas[6].every((u) => u.includes('SUBTIPO IS NULL OR SUBTIPO NOT IN (4, 5, 6, 7, 8, 9)'))).toBe(true);
   expect(consultas[8].some((u) => u.includes('SUBTIPO'))).toBe(false);
 });
-
-// Los ramales a las casas (líneas cortas de baja tensión que salen de un poste y terminan en una casa) se piden al
-// backend solo cuando la vista está quieta y cerca, y para una zona pequeña.
-test('con la vista cerca se piden al backend los ramales a las casas de la zona', async ({ page }) => {
-  await page.route(/\/mapa\/capas$/, (ruta) =>
-    ruta.fulfill({ json: [{ id: 6, nombre: 'Tramo BT Aereo', geometria: 'linea' }] }));
-  const pedidos: URL[] = [];
-  await page.route(/\/mapa\/ramales\?/, (ruta) => {
-    pedidos.push(new URL(ruta.request().url()));
-    return ruta.fulfill({ json: { 6: [], 7: [] } });
-  });
-  await page.goto('http://localhost:5173/');
-  const mapa = page.getByRole('application', { name: 'Mapa de Galápagos' });
-  await expect(mapa).toBeVisible();
-  await expect(page.locator('[data-listo="true"]')).toBeAttached();
-
-  // Con la vista lejana (zoom 9) no se pide nada.
-  await page.waitForTimeout(2500);
-  expect(pedidos).toHaveLength(0);
-
-  const caja = (await mapa.boundingBox())!;
-  for (let i = 0; i < 16; i++) {
-    await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
-    await page.mouse.wheel(0, -400);
-    await page.waitForTimeout(700);
-  }
-  await expect.poll(() => pedidos.length).toBeGreaterThan(0);
-  const zona = pedidos[pedidos.length - 1].searchParams;
-  const ancho = Number(zona.get('maxLon')) - Number(zona.get('minLon'));
-  expect(ancho).toBeGreaterThan(0);
-  // El backend solo atiende zonas pequeñas (hasta 0,02 grados).
-  expect(ancho).toBeLessThan(0.02);
-});

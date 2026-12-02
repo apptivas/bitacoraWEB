@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { URL_MAPA_GIS } from './mapa-gis';
 import { Vertice } from './poligono';
-import { RamalesService } from './ramales.service';
 
 // Límites de la imagen, en grados. Sirven para ubicar el polígono sobre la imagen.
 export interface LimitesImagen {
@@ -59,8 +58,6 @@ export class ImagenAreaService {
   // Imágenes ya pedidas, por polígono: el reporte se genera al registrar la solicitud y en cada descarga.
   private readonly cache = new Map<string, ImagenArea>();
 
-  constructor(private readonly ramales: RamalesService) {}
-
   // Imagen del mapa de la zona del polígono. Si el servicio de Geomática no responde devuelve null,
   // y el reporte se genera igual, sin imagen.
   async generar(poligono: Vertice[]): Promise<ImagenArea | null> {
@@ -70,15 +67,6 @@ export class ImagenAreaService {
     if (guardada) return guardada;
 
     const limites = limitesDeLaZona(poligono);
-    // Como en el mapa, no se dibujan los ramales a las casas. Si no se pueden calcular, se dibuja la red completa.
-    const ocultos = await this.ramales.ocultos(limites).catch((error: unknown) => {
-      console.error('No se pudieron calcular los ramales a las casas para el reporte:', error);
-      return {} as Record<number, number[]>;
-    });
-    const filtroDe = (capa: number) =>
-      (ocultos[capa] ?? []).length > 0
-        ? `(${SIN_ACOMETIDAS_NI_BAJANTES}) AND OBJECTID NOT IN (${ocultos[capa].join(',')})`
-        : SIN_ACOMETIDAS_NI_BAJANTES;
     const parametros = new URLSearchParams({
       bbox: `${limites.minLon},${limites.minLat},${limites.maxLon},${limites.maxLat}`,
       bboxSR: '4326',
@@ -88,11 +76,11 @@ export class ImagenAreaService {
       format: 'png32',
       transparent: 'false',
       layers: `show:${CAPAS_IMAGEN.join(',')}`,
-      layerDefs: JSON.stringify({ 6: filtroDe(6), 7: filtroDe(7) }),
+      layerDefs: JSON.stringify({ 6: SIN_ACOMETIDAS_NI_BAJANTES, 7: SIN_ACOMETIDAS_NI_BAJANTES }),
       f: 'image',
     });
     try {
-      // Por POST: la lista de ramales a ocultar puede ser larga para una dirección.
+      // Por POST: los filtros de las capas hacen larga la dirección.
       const respuesta = await fetch(`${URL_MAPA_GIS}/export`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

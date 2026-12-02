@@ -1,5 +1,4 @@
 import { ImagenAreaService, limitesDeLaZona } from './imagen-area.service';
-import { RamalesService } from './ramales.service';
 
 const AREA: [number, number][] = [
   [-0.74, -90.31],
@@ -31,12 +30,10 @@ describe('limitesDeLaZona', () => {
 
 describe('ImagenAreaService', () => {
   let service: ImagenAreaService;
-  let ramales: { ocultos: jest.Mock };
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
   beforeEach(() => {
-    ramales = { ocultos: jest.fn().mockResolvedValue({ 6: [], 7: [] }) };
-    service = new ImagenAreaService(ramales as unknown as RamalesService);
+    service = new ImagenAreaService();
   });
   afterEach(() => {
     jest.restoreAllMocks();
@@ -50,7 +47,7 @@ describe('ImagenAreaService', () => {
 
     expect(resultado?.imagen.subarray(0, 4).toString('hex')).toBe('89504e47');
     expect(resultado?.ancho).toBe(1600);
-    // Por POST, con los parámetros en el cuerpo (la lista de ramales a ocultar puede ser larga).
+    // Por POST, con los parámetros en el cuerpo.
     expect(String(fetchSimulado.mock.calls[0][0])).toContain('/MapServer/export');
     expect(fetchSimulado.mock.calls[0][1]?.method).toBe('POST');
     const direccion = decodeURIComponent(String(fetchSimulado.mock.calls[0][1]?.body).replace(/\+/g, ' '));
@@ -59,26 +56,6 @@ describe('ImagenAreaService', () => {
     // Sin acometidas ni bajantes en las redes de baja tensión.
     expect(direccion).toContain('"6":"SUBTIPO IS NULL OR SUBTIPO NOT IN (4, 5, 6, 7, 8, 9)"');
     expect(direccion).toContain('"7":"SUBTIPO IS NULL OR SUBTIPO NOT IN (4, 5, 6, 7, 8, 9)"');
-  });
-
-  it('oculta los ramales a las casas de las redes de baja tensión', async () => {
-    ramales.ocultos.mockResolvedValue({ 6: [101, 102], 7: [] });
-    const fetchSimulado = jest.spyOn(global, 'fetch').mockResolvedValue(
-      new Response(png, { status: 200, headers: { 'content-type': 'image/png' } }),
-    );
-    await service.generar(AREA);
-
-    const cuerpo = decodeURIComponent(String(fetchSimulado.mock.calls[0][1]?.body).replace(/\+/g, ' '));
-    expect(cuerpo).toContain('OBJECTID NOT IN (101,102)');
-    // La capa subterránea no tiene ramales: solo lleva el filtro de uso.
-    expect(cuerpo).toContain('"7":"SUBTIPO IS NULL OR SUBTIPO NOT IN (4, 5, 6, 7, 8, 9)"');
-  });
-
-  it('si no se pueden calcular los ramales, la imagen se pide igual con la red completa', async () => {
-    jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    ramales.ocultos.mockRejectedValue(new Error('sin red'));
-    jest.spyOn(global, 'fetch').mockResolvedValue(new Response(png, { status: 200, headers: { 'content-type': 'image/png' } }));
-    expect(await service.generar(AREA)).not.toBeNull();
   });
 
   it('guarda la imagen: el mismo polígono no se pide dos veces', async () => {
