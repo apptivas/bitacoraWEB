@@ -9,7 +9,9 @@ import Graphic from '@arcgis/core/Graphic'
 import Polygon from '@arcgis/core/geometry/Polygon'
 import Polyline from '@arcgis/core/geometry/Polyline'
 import Point from '@arcgis/core/geometry/Point'
+import type Extent from '@arcgis/core/geometry/Extent'
 import LabelClass from '@arcgis/core/layers/support/LabelClass'
+import FeatureFilter from '@arcgis/core/layers/support/FeatureFilter'
 import PopupTemplate from '@arcgis/core/PopupTemplate'
 import SimpleRenderer from '@arcgis/core/renderers/SimpleRenderer'
 import VectorTileLayer from '@arcgis/core/layers/VectorTileLayer'
@@ -21,6 +23,7 @@ import TextSymbol from '@arcgis/core/symbols/TextSymbol'
 import SketchViewModel from '@arcgis/core/widgets/Sketch/SketchViewModel'
 import * as webMercatorUtils from '@arcgis/core/geometry/support/webMercatorUtils'
 import {
+  cargarRamales,
   cargarSimbologia,
   listarCapasMapa,
   listarIconosPersonales,
@@ -42,6 +45,13 @@ const CAPAS_DE_REDES = [6, 7, 8, 9]
 // bajantes a las luminarias (uso "Alumbrado Público"). El servicio las distingue por el uso del tramo (TIPOUSOTRAMO).
 const SIN_ACOMETIDAS_NI_BAJANTES = 'TIPOUSOTRAMO IS NULL OR TIPOUSOTRAMO NOT IN (1, 2)'
 const FILTRO_FIJO: Record<number, string> = { 6: SIN_ACOMETIDAS_NI_BAJANTES, 7: SIN_ACOMETIDAS_NI_BAJANTES }
+
+// Ramales a las casas: tramos de baja tensión que salen de un poste y terminan en el aire. El servicio los marca como
+// red principal, así que el backend los reconoce por su geometría y el mapa los oculta cuando se ve una zona pequeña.
+// Las redes de baja tensión solo se dibujan con la escala más cerca que esta.
+const ESCALA_MAXIMA_RAMALES = 1600
+// La zona se pide un poco más grande que la vista, para que los tramos del borde se evalúen bien.
+const MARGEN_ZONA_RAMALES = 1.3
 
 // Une el filtro fijo de una capa con el de los tipos marcados en la leyenda.
 function combinarFiltros(...filtros: (string | null | undefined)[]): string {
@@ -414,6 +424,10 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   const originales = useRef(new Map<number, FeatureLayer['renderer']>())
   // Iconos propios vigentes, para aplicarlos al crear una capa.
   const iconosRef = useRef<IconoPersonal[]>([])
+  // Ramales ya conocidos por capa, y la función que los pide para la vista actual.
+  const ramalesOcultos = useRef<Record<number, Set<number>>>({ 6: new Set(), 7: new Set() })
+  const actualizarRamales = useRef<() => void>(() => undefined)
+  const activasRef = useRef<number[]>(CAPAS_INICIALES)
   const grosorRef = useRef(grosorDeRedes(ZOOM_INICIAL))
   const areasRef = useRef<AreaDeTrabajo[]>([])
   // Mientras el mapa cancela la edición del polígono, sus eventos no deben guardar nada.
@@ -518,6 +532,29 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
         estilizarRenderer(capaGis, id, iconosRef.current, originales.current.get(id) ?? null, grosor)
       }
     }, { initial: true })
+    // Con la vista quieta y cerca, se piden los ramales a las casas de la zona y se ocultan en las redes de baja tensión.
+    actualizarRamales.current = () => {
+      // Antes de que el mapa esté listo no hay vista ni escala.
+      if (!view.ready || !view.extent || !view.stationary || view.scale > ESCALA_MAXIMA_RAMALES) return
+      if (!CAPAS_DE_REDES.slice(0, 2).some((id) => activasRef.current.includes(id))) return
+      const zona = webMercatorUtils.webMercatorToGeographic(view.extent.clone().expand(MARGEN_ZONA_RAMALES)) as Extent
+      cargarRamales({ minLon: zona.xmin, minLat: zona.ymin, maxLon: zona.xmax, maxLat: zona.ymax })
+        .then((ids) => {
+          for (const [clave, lista] of Object.entries(ids)) {
+            const capa = Number(clave)
+            const conocidos = ramalesOcultos.current[capa]
+            const capaGis = capasGis.current.get(capa)
+            if (!conocidos || !capaGis || lista.length === 0) continue
+            for (const id of lista) conocidos.add(id)
+            // El filtro de la vista oculta esos tramos sin volver a pedir los datos.
+            void view.whenLayerView(capaGis).then((vistaCapa) => {
+              vistaCapa.set({ filter: new FeatureFilter({ where: `OBJECTID NOT IN (${[...conocidos].join(',')})` }) })
+            })
+          }
+        })
+        .catch(() => undefined)
+    }
+    reactiveUtils.watch(() => view.stationary, () => actualizarRamales.current(), { initial: true })
     // Un doble clic no debe acercar el mapa: al marcar puntos, dos clics seguidos son dos puntos.
     view.on('double-click', (evento) => evento.stopPropagation())
     // immediate-click responde al soltar el botón, sin esperar la ventana de doble clic: dos clics seguidos son dos puntos.
@@ -659,6 +696,9 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     for (const [id, capaGis] of capasGis.current) {
       capaGis.set({ visible: activas.includes(id) })
     }
+    activasRef.current = activas
+    // Si se enciende una red de baja tensión con la vista ya quieta, se calculan sus ramales.
+    actualizarRamales.current()
   }, [activas])
 
   // Los tipos marcados en la leyenda filtran cada capa en el servicio.

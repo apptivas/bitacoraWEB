@@ -5,6 +5,7 @@ import { CatalogoModule } from '../catalogo/catalogo.module';
 import { CodigosModule } from '../codigos/codigos.module';
 import { MailModule } from '../mail/mail.module';
 import { ImagenAreaService } from '../mapa/imagen-area.service';
+import { RamalesService } from '../mapa/ramales.service';
 import { SolicitudEntity } from './solicitud.entity';
 import { SolicitudesController } from './solicitudes.controller';
 import { SolicitudesService } from './solicitudes.service';
@@ -18,6 +19,6 @@ imports: [
   CatalogoModule,
 ],
   controllers: [SolicitudesController],
-  providers: [SolicitudesService, ImagenAreaService],
+  providers: [SolicitudesService, ImagenAreaService, RamalesService],
 })
 export class SolicitudesModule {}

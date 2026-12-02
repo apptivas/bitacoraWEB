@@ -16,7 +16,8 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { Area } from './mapa-gis';
+import { Area, validarArea } from './mapa-gis';
+import { RamalesService } from './ramales.service';
 import { MapaService } from './mapa.service';
 import type { PeticionAutenticada } from '../auth/tipos';
 
@@ -30,7 +31,10 @@ function exigirAdministrador(req: PeticionAutenticada): void {
 @Controller('mapa')
 @UseGuards(JwtAuthGuard)
 export class MapaController {
-  constructor(private readonly mapa: MapaService) {}
+  constructor(
+    private readonly mapa: MapaService,
+    private readonly ramales: RamalesService,
+  ) {}
 
   @Get('capas')
   listarCapas() {
@@ -96,6 +100,24 @@ export class MapaController {
     const png = await this.mapa.imagen(area, Number(ancho), Number(alto), ids, seleccionMapa);
     respuesta.set({ 'Cache-Control': 'no-store' });
     return new StreamableFile(png, { type: 'image/png' });
+  }
+
+  // Ramales a las casas del área (tramos de baja tensión que salen de un poste y terminan en el aire), por capa.
+  // El mapa los oculta. Solo se atienden zonas pequeñas.
+  @Get('ramales')
+  async ramalesOcultos(
+    @Query('minLon') minLon: string,
+    @Query('minLat') minLat: string,
+    @Query('maxLon') maxLon: string,
+    @Query('maxLat') maxLat: string,
+  ) {
+    const area = { minLon: Number(minLon), minLat: Number(minLat), maxLon: Number(maxLon), maxLat: Number(maxLat) };
+    if (Object.values(area).some((v) => Number.isNaN(v))) {
+      throw new BadRequestException('Indica minLon, minLat, maxLon y maxLat.');
+    }
+    const problema = validarArea(area, 0.02);
+    if (problema) throw new BadRequestException(problema);
+    return this.ramales.ocultos(area);
   }
 
   @Get('capas/:id')
