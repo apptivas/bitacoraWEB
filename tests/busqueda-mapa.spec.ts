@@ -62,3 +62,19 @@ test('con varias coincidencias se elige una de la lista', async ({ page }) => {
   await expect(page.getByRole('status').filter({ hasText: 'Transformador OID84864' })).toBeVisible();
   await expect(page.locator('.indicador-zoom')).toContainText('Zoom 19', { timeout: 15000 });
 });
+
+test('al tocar otra parte del mapa el elemento buscado se desmarca', async ({ page }) => {
+  await prepararMapa(page, { 11: [{ codigo: '114461', x: -90.3135, y: -0.7415 }], 5: [] });
+  await page.getByRole('searchbox', { name: 'Buscar código serial' }).fill('114461');
+  await page.getByRole('button', { name: 'Buscar' }).click();
+  const aviso = page.getByRole('status').filter({ hasText: 'Poste 114461' });
+  await expect(aviso).toBeVisible();
+  await expect(page.locator('.indicador-zoom')).toContainText('Zoom 19', { timeout: 15000 });
+  await page.waitForTimeout(1500);
+
+  // Un clic lejos de la marca (que queda en el centro del mapa) la quita.
+  const mapa = page.getByRole('application', { name: 'Mapa de Galápagos' });
+  const caja = (await mapa.boundingBox())!;
+  await mapa.click({ position: { x: caja.width * 0.15, y: caja.height * 0.75 } });
+  await expect(aviso).toBeHidden();
+});

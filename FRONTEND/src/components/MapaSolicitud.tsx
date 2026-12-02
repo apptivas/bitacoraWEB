@@ -461,8 +461,16 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     // immediate-click responde al soltar el botón, sin esperar la ventana de doble clic: dos clics seguidos son dos puntos.
     view.on('immediate-click', (evento) => {
       if (soloVerRef.current) {
-        // En la vista de áreas, un clic sobre un área abre su panel.
         view.hitTest(evento).then((resultado) => {
+          // Un clic en cualquier otra parte del mapa quita la marca del elemento buscado.
+          const marca = busquedaCapa.current
+          const sobreLaMarca = resultado.results.some((r) => r.type === 'graphic' && r.graphic.layer === marca)
+          if (marca && !sobreLaMarca && marca.graphics.length > 0) {
+            marca.removeAll()
+            setMensajeBusqueda(null)
+            setResultados([])
+          }
+          // En la vista de áreas, un clic sobre un área abre su panel.
           const hit = resultado.results.find((r) => r.type === 'graphic' && r.graphic.attributes?.areaIndex !== undefined)
           if (hit?.type !== 'graphic') return
           const area = areasRef.current[hit.graphic.attributes.areaIndex as number]
