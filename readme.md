@@ -58,11 +58,13 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - Las cuentas con rol de administrador entran al sistema aunque no tengan dominio institucional.
 
 - **Mapa (Galápagos):** el formulario de solicitud incluye un mapa. Cada clic agrega un punto del área donde se usarán los materiales (mínimo 3). Se guarda la latitud y longitud de cada punto en el campo `poligono` (`null` si no se marcó).
-  - Fondo: Esri "Canvas Light Gray" (gris, sin clave de API), sin iconos de lugares: solo se ven los elementos eléctricos. Capas: las 19 del servicio de Geomática "RED PROVINCIAL 2026", todas disponibles y encendibles. Postes, transformadores de distribución y subestaciones aparecen encendidos al abrir.
-  - Imagen: los elementos encendidos se muestran como una imagen del mapa de Geomática (`GET /mapa/imagen`, servicio MapServer a 192 dpi), con la misma simbología y escala mínima del visor, nítida a cualquier zoom.
-  - Simbología: cada elemento se dibuja con el mismo icono o color que el visor de Geomática, según su subtipo (postes, luminarias, transformadores...) o su alimentador (tramos de red). Los iconos vienen de `GET /mapa/simbologia`, que se lee del servicio una vez y se guarda en memoria.
-  - El servicio de Geomática exige un área de búsqueda: los elementos se muestran desde zoom 13. Si una zona tiene más de 1000 elementos, el mapa avisa que hay que acercarse.
-  - `GET /mapa/capas` lista las capas y `GET /mapa/capas/:id?minLon&minLat&maxLon&maxLat` devuelve los elementos del área en GeoJSON. Las consultas pasan por el backend. Ambas requieren sesión.
+  - Motor: ArcGIS Maps SDK for JavaScript (`@arcgis/core`), como el visor de Geomática. Sin mapa de fondo: solo se dibujan las capas de la red.
+  - Capas visibles: redes de media y baja tensión (aéreas y subterráneas), postes y transformadores de distribución. El resto de capas del servicio no aparece. Los datos se piden directo al servicio de Geomática ("RED PROVINCIAL 2026"), con su simbología y su escala mínima.
+  - Símbolos: no cambian de tamaño con el zoom, así los postes y transformadores conservan su proporción y aspecto en cualquier nivel. Los iconos que asigna el administrador se dibujan a su tamaño real de imagen (constante `PUNTOS_POR_PIXEL` en `MapaSolicitud.tsx`), sin ampliarlos ni deformarlos.
+  - Etiquetas: la única etiqueta es el código del poste (`CODIGOELEMENTO`).
+  - Detalles: al hacer clic en un poste, transformador o red se abre una ventana con sus datos (código serial, tipo, estructura, parroquia, potencia, voltaje, alimentador).
+  - Leyenda: permite encender o apagar cada capa y filtrar por tipo; el filtro se aplica en el servicio.
+  - `GET /mapa/simbologia` y `GET /mapa/simbologia-personal` (iconos del administrador) siguen pasando por el backend y requieren sesión; `GET /mapa/capas` lista las capas.
   - El comprobante PDF y la tabla del historial muestran el área como número de puntos; el comprobante lista cada punto con su latitud y longitud.
 - **Comprobante PDF de una solicitud:** un PDF por número de solicitud, con todas sus unidades. Incluye número, fecha, solicitante, categoría y subcategoría, cantidad, motivo, isla, destino, coordenadas (por marcar en el mapa hasta que exista), la lista de códigos y las especificaciones de marcado de la categoría.
   - `GET /solicitudes/numero/:numero/comprobante` (por ejemplo, `SOL-0005`) devuelve el PDF como archivo. Lo puede descargar quien registró la solicitud y el administrador; otro usuario recibe `403`, y un número inexistente `404`.
@@ -80,7 +82,7 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
 
 ### Pendiente
 
-Recuperación de contraseña, mapa 2D con Leaflet, áreas de trabajo, administración de usuarios y reportes en PDF.
+Recuperación de contraseña, mapa 2D con ArcGIS Maps SDK, áreas de trabajo, administración de usuarios y reportes en PDF.
 
 ---
 

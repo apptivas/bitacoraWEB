@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import EsriMap from '@arcgis/core/Map'
-import Basemap from '@arcgis/core/Basemap'
-import VectorTileLayer from '@arcgis/core/layers/VectorTileLayer'
+import TileInfo from '@arcgis/core/layers/support/TileInfo'
 import * as reactiveUtils from '@arcgis/core/core/reactiveUtils'
 import MapView from '@arcgis/core/views/MapView'
 import FeatureLayer from '@arcgis/core/layers/FeatureLayer'
@@ -82,25 +81,25 @@ export type Vertice = [number, number]
 
 // Servicios de Geomática, los mismos que usa el visor.
 const SERVICIO_GIS = 'https://gis.elecgalapagos.com.ec/server/rest/services/WEBMAP/PORTAL/FeatureServer'
-// Las calles del visor vienen de la capa de vías (Hosted/VIAS), no de la capa Calles del servicio de red.
-const URL_VIAS = 'https://gis.elecgalapagos.com.ec/server/rest/services/Hosted/VIAS/FeatureServer/0'
-const ID_CAPA_CALLES = 17
 
 function urlDeCapa(id: number): string {
-  return id === ID_CAPA_CALLES ? URL_VIAS : `${SERVICIO_GIS}/${id}`
+  return `${SERVICIO_GIS}/${id}`
 }
 
-// Sin etiquetas propias: los nombres de calle son los del fondo de Esri; los elementos se ven solo con su icono.
-const ETIQUETAS: Record<number, { campo: string; escala: number }> = {
-}
+// Único campo con etiqueta: el código de los postes. Los demás elementos se ven solo con su símbolo.
+const ETIQUETAS: Record<number, string> = { 11: 'CODIGOELEMENTO' }
 
-const URL_FONDO_ESRI = 'https://basemaps.arcgis.com/arcgis/rest/services/World_Basemap_v2/VectorTileServer'
+// Solo se muestran las redes de media y baja tensión (aéreas y subterráneas), los postes y los transformadores.
+const CAPAS_VISIBLES = [6, 7, 8, 9, 11, 5]
+
 const CENTRO: [number, number] = [-90.4, -0.7]
 const ZOOM_INICIAL = 11
 const ZOOM_MAXIMO = 19
+// Los símbolos miden lo mismo en cualquier zoom. Una imagen de N píxeles se dibuja a N píxeles (1 píxel = 0,75 puntos).
+const PUNTOS_POR_PIXEL = 0.75
 const VERTICES_MAXIMOS = 200
 // Capas que aparecen encendidas al abrir el mapa. Todas vienen marcadas: el usuario desmarca lo que no quiere ver.
-const CAPAS_INICIALES: number[] = Array.from({ length: 19 }, (_, i) => i).filter((id) => id !== 10)
+const CAPAS_INICIALES: number[] = CAPAS_VISIBLES
 
 // Muestra un símbolo de la leyenda: el icono del visor, o una muestra de color.
 function SimboloVisual({ simbolo }: { simbolo: Simbolo }) {
@@ -127,12 +126,6 @@ function expresionDeTipos(sim: SimbologiaCapa | undefined, marcados: string[]): 
   return `${sim.campo} IN (${lista})`
 }
 
-// Los iconos se reducen poco a poco: tamaño completo hasta el zoom 15 y el 60 % en el zoom 19.
-function factorDeZoom(zoom: number): number {
-  const t = Math.min(1, Math.max(0, (zoom - 15) / 4))
-  return 1 - 0.4 * t
-}
-
 // Orden de dibujo: manzanas y calles debajo, redes en medio y elementos puntuales encima.
 function ordenDeCapa(geometria: string): number {
   if (geometria === 'poligono') return 0
@@ -140,13 +133,35 @@ function ordenDeCapa(geometria: string): number {
   return 2
 }
 
-// Aplica el estilo de una capa: iconos propios, grosor de redes y tamaño de los iconos según el zoom.
+// Medidas reales de un PNG en base64 (están en su encabezado), o null si no se pueden leer.
+function dimensionesPng(imagen: string): { ancho: number; alto: number } | null {
+  const prefijo = 'data:image/png;base64,'
+  if (!imagen.startsWith(prefijo)) return null
+  try {
+    const bytes = atob(imagen.slice(prefijo.length, prefijo.length + 32))
+    if (bytes.length < 24) return null
+    const leer = (i: number) =>
+      ((bytes.charCodeAt(i) << 24) | (bytes.charCodeAt(i + 1) << 16) | (bytes.charCodeAt(i + 2) << 8) | bytes.charCodeAt(i + 3)) >>> 0
+    return { ancho: leer(16), alto: leer(20) }
+  } catch {
+    return null
+  }
+}
+
+// Símbolo de un icono propio: a su tamaño real de imagen, sin ampliarlo (no se pixela) y sin deformar su proporción.
+function simboloPropio(icono: IconoPersonal): PictureMarkerSymbol {
+  const real = dimensionesPng(icono.imagen)
+  const ancho = real?.ancho ?? icono.ancho
+  const alto = real?.alto ?? icono.alto
+  return new PictureMarkerSymbol({ url: icono.imagen, width: ancho * PUNTOS_POR_PIXEL, height: alto * PUNTOS_POR_PIXEL })
+}
+
+// Aplica el estilo de una capa: iconos propios y grosor de las redes. Nada cambia con el zoom.
 function estilizarRenderer(
   capa: FeatureLayer,
   id: number,
   iconos: IconoPersonal[],
   original: FeatureLayer['renderer'],
-  factor: number,
 ) {
   // Sin renderizador original (la capa aún no lo tiene) no se toca nada.
   if (!original) return
@@ -160,19 +175,10 @@ function estilizarRenderer(
     const propio = iconos.find((i) => i.capa === id && (i.valor === valor || i.valor === '*'))
     const nueva = info.clone()
     if (propio) {
-      nueva.symbol = new PictureMarkerSymbol({
-        url: propio.imagen,
-        width: propio.ancho * factor,
-        height: propio.alto * factor,
-      })
+      nueva.symbol = simboloPropio(propio)
     } else if (CAPAS_DE_REDES.includes(id) && info.symbol?.type === 'simple-line') {
       // Las redes se ven más anchas, con el mismo color de cada alimentador.
       nueva.symbol = new SimpleLineSymbol({ color: info.symbol.color, width: GROSOR_REDES_PX, style: info.symbol.style })
-    } else if (info.symbol?.type === 'picture-marker') {
-      const simbolo = info.symbol.clone()
-      simbolo.width = (info.symbol.width ?? 12) * factor
-      simbolo.height = (info.symbol.height ?? 12) * factor
-      nueva.symbol = simbolo
     } else {
       return info
     }
@@ -190,7 +196,7 @@ interface Props {
   areas?: AreaDeTrabajo[]
 }
 
-// Mapa para marcar el área donde se usarán los materiales. Fondo de navegación de Esri, igual que el visor de Geomática.
+// Mapa para marcar el área donde se usarán los materiales. Sin mapa de fondo: solo las capas de Geomática.
 // Las capas de la red son las del servicio, con su simbología; los iconos propios los asigna el administrador.
 export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, areas }: Props) {
   const soloVerRef = useRef(soloVer)
@@ -201,8 +207,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   const sketch = useRef<SketchViewModel | null>(null)
   const capasGis = useRef(new Map<number, FeatureLayer>())
   const originales = useRef(new Map<number, FeatureLayer['renderer']>())
-  // Factor de tamaño del zoom actual, y los iconos propios vigentes, para aplicarlos al crear o cambiar una capa.
-  const factorRef = useRef(factorDeZoom(ZOOM_INICIAL))
+  // Iconos propios vigentes, para aplicarlos al crear una capa.
   const iconosRef = useRef<IconoPersonal[]>([])
   const areasRef = useRef<AreaDeTrabajo[]>([])
   // Mientras el mapa cancela la edición del polígono, sus eventos no deben guardar nada.
@@ -234,17 +239,15 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     if (!contenedor.current || vista.current) return
     const capasMapa = capasGis.current
     const originalesMapa = originales.current
-    // Fondo vectorial de Esri (navegación mundial), el mismo del visor. Se pide directo, sin clave.
-    const fondo = new Basemap({
-      baseLayers: [new VectorTileLayer({ url: URL_FONDO_ESRI, title: 'Navegación' })],
-    })
-    const mapa = new EsriMap({ basemap: fondo })
+    // Sin mapa de fondo. Sin él, el mapa no trae escalas de zoom: se usan las estándar.
+    const mapa = new EsriMap({})
     const view = new MapView({
       container: contenedor.current,
       map: mapa,
       center: CENTRO,
       zoom: ZOOM_INICIAL,
-      constraints: { maxZoom: ZOOM_MAXIMO },
+      background: { color: [245, 247, 249, 1] },
+      constraints: { lods: TileInfo.create().lods, maxZoom: ZOOM_MAXIMO },
     })
     const dibujoCapa = new GraphicsLayer({ title: 'Polígono' })
     const areasGrafico = new GraphicsLayer({ title: 'Áreas de trabajo' })
@@ -277,14 +280,6 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     })
 
     reactiveUtils.watch(() => view.zoom, (z) => setZoomActual(Math.round(z)))
-    reactiveUtils.watch(() => view.zoom, (z) => {
-      const factor = factorDeZoom(z)
-      if (Math.abs(factor - factorRef.current) < 0.01) return
-      factorRef.current = factor
-      for (const [id, capaGis] of capasGis.current) {
-        estilizarRenderer(capaGis, id, iconosRef.current, originales.current.get(id) ?? null, factor)
-      }
-    })
     // Un doble clic no debe acercar el mapa: al marcar puntos, dos clics seguidos son dos puntos.
     view.on('double-click', (evento) => evento.stopPropagation())
     // immediate-click responde al soltar el botón, sin esperar la ventana de doble clic: dos clics seguidos son dos puntos.
@@ -343,7 +338,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     let vigente = true
     listarCapasMapa()
       .then((datos) => {
-        if (vigente) setCapas(datos)
+        if (vigente) setCapas(datos.filter((c) => CAPAS_VISIBLES.includes(c.id)))
       })
       .catch((err: Error) => {
         if (vigente) setAviso(err.message)
@@ -378,7 +373,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
         labelingInfo: etiqueta
           ? [
               new LabelClass({
-                labelExpressionInfo: { expression: `$feature.${etiqueta.campo}` },
+                labelExpressionInfo: { expression: `DefaultValue($feature.${etiqueta}, '')` },
                 symbol: new TextSymbol({
                   color: '#1d2b36',
                   haloColor: '#ffffff',
@@ -386,8 +381,6 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
                   font: { size: 9, weight: 'bold' },
                 }),
                 labelPlacement: 'below-center',
-                minScale: etiqueta.escala,
-                maxScale: 0,
               }),
             ]
           : undefined,
@@ -397,7 +390,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       capaGis.load().then(() => {
         const original = capaGis.renderer ? capaGis.renderer.clone() : null
         originales.current.set(capa.id, original)
-        estilizarRenderer(capaGis, capa.id, iconosRef.current, original, factorRef.current)
+        estilizarRenderer(capaGis, capa.id, iconosRef.current, original)
       }).catch(() => undefined)
     }
     // Las capas se crean una vez: las listas que llegan después solo añaden las que faltan.
@@ -422,7 +415,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   // Cuando cambian los iconos propios, se aplican a las capas ya cargadas.
   useEffect(() => {
     for (const [id, capaGis] of capasGis.current) {
-      estilizarRenderer(capaGis, id, iconos, originales.current.get(id) ?? null, factorRef.current)
+      estilizarRenderer(capaGis, id, iconos, originales.current.get(id) ?? null)
     }
     iconosRef.current = iconos
   }, [iconos])

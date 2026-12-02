@@ -7,7 +7,7 @@ Responde siempre en español. Los nombres de dominio y los textos visibles para 
 ## Stack confirmado
 
 - **Backend:** NestJS 12 (TypeScript, CommonJS) con TypeORM 1.x y SQLite (`better-sqlite3`).
-- **Frontend:** React 19 + Vite 8 + TypeScript, con **Leaflet** para el mapa 2D.
+- **Frontend:** React 19 + Vite 8 + TypeScript, con **ArcGIS Maps SDK for JavaScript** (`@arcgis/core`) para el mapa 2D, igual que el visor de Geomática.
 - **Base de datos:** SQLite. No se usa PostgreSQL.
 - **Testing:** Jest en `backend/`, Playwright en la raíz.
 
@@ -93,5 +93,5 @@ npx playwright show-report
 - **Commits:** comitear al terminar cada feature. Usar mensajes en español, con la línea `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>` al final.
 - **No hacer `push` ni `merge`.** Esto lo decide el usuario.
 - **`readme.md`:** actualizarlo en cada feature con la sección "Funcionalidades implementadas", describiendo lo que ya funciona. No borrar la especificación original.
-- **`package.json`:** instalar los paquetes con `npm install <paquete>` en el proyecto correspondiente (`backend/` o `FRONTEND/`), para que el `package.json` y el lockfile se actualicen. Leaflet va en `FRONTEND/`.
+- **`package.json`:** instalar los paquetes con `npm install <paquete>` en el proyecto correspondiente (`backend/` o `FRONTEND/`), para que el `package.json` y el lockfile se actualicen. El SDK de ArcGIS va en `FRONTEND/`.
 - **Archivos sin commitear:** al hacer commit, agregar rutas explícitas. No usar `git add -A`, porque incluiría `claude-skills/` (repositorio anidado).
