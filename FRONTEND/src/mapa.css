@@ -397,41 +397,42 @@
   color: #5b6b76;
 }
 
-/* Herramientas para marcar el área en el mapa principal (debajo del buscador): una lista compacta. */
+/* Herramientas para marcar el área en el mapa principal (debajo del buscador): botones sueltos y compactos. */
 .herramientas-area {
   align-self: flex-end;
-  width: 150px;
+  width: 104px;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 6px;
-  background: #fff;
-  border: 1px solid var(--borde);
-  border-radius: 10px;
-  box-shadow: 0 6px 16px -10px rgba(7, 58, 80, 0.5);
 }
 
 .herramientas-estado {
-  font-size: 11px;
-  line-height: 1.3;
+  padding: 3px 6px;
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  box-shadow: 0 4px 10px -8px rgba(7, 58, 80, 0.6);
+  font-size: 10px;
+  line-height: 1.25;
   text-align: center;
   color: var(--azul-oscuro);
 }
 
 .herramientas-area button {
-  padding: 4px 8px;
+  padding: 3px 6px;
   border: 1px solid var(--borde);
   border-radius: 6px;
   background: #fff;
+  box-shadow: 0 4px 10px -8px rgba(7, 58, 80, 0.6);
   color: var(--azul-oscuro);
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .herramientas-area button:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: default;
 }
 
