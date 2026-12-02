@@ -98,17 +98,24 @@ const ETIQUETAS: Record<number, string> = { 11: 'CODIGOELEMENTO' }
 const URL_ISLAS = 'https://gis.elecgalapagos.com.ec/server/rest/services/Hosted/provincias/FeatureServer/0'
 const ID_CAPA_MANZANAS = 18
 
-// Capas de fondo, sin ventana de detalles. Se dibujan a cualquier zoom (el servicio de islas trae escalas que la ocultarían).
+// La costa de la capa de islas es poco precisa: de cerca, postes del muelle y de la orilla quedarían "en el mar".
+// Por eso la silueta solo se ve alejado (escala mayor que este valor, hasta cerca del zoom 16). Al acercar, el fondo
+// pasa a color de tierra y quedan solo las manzanas.
+const ESCALA_SILUETA_MINIMA = 7000
+const COLOR_MAR: [number, number, number, number] = [222, 234, 244, 1]
+const COLOR_TIERRA: [number, number, number, number] = [250, 249, 245, 1]
+
+// Capas de fondo, sin ventana de detalles. La silueta de las islas se oculta de cerca (ver ESCALA_SILUETA_MINIMA).
 function capasDeFondo(): FeatureLayer[] {
   const islas = new FeatureLayer({
     url: URL_ISLAS,
     title: 'Islas',
     popupEnabled: false,
     minScale: 0,
-    maxScale: 0,
+    maxScale: ESCALA_SILUETA_MINIMA,
     renderer: new SimpleRenderer({
       symbol: new SimpleFillSymbol({
-        color: [250, 249, 245, 1],
+        color: COLOR_TIERRA,
         outline: new SimpleLineSymbol({ color: [140, 150, 162, 1], width: 0.8 }),
       }),
     }),
@@ -286,8 +293,8 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       map: mapa,
       center: CENTRO,
       zoom: ZOOM_INICIAL,
-      // Color del mar.
-      background: { color: [222, 234, 244, 1] },
+      // Color del mar (de cerca pasa a color de tierra).
+      background: { color: COLOR_MAR },
       constraints: { lods: TileInfo.create().lods, maxZoom: ZOOM_MAXIMO },
     })
     const dibujoCapa = new GraphicsLayer({ title: 'Polígono' })
@@ -321,6 +328,14 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     })
 
     reactiveUtils.watch(() => view.zoom, (z) => setZoomActual(Math.round(z)))
+    // De cerca no se ve la silueta de las islas: el fondo pasa de color de mar a color de tierra.
+    reactiveUtils.watch(
+      () => view.scale < ESCALA_SILUETA_MINIMA,
+      (cerca) => {
+        view.background = { color: cerca ? COLOR_TIERRA : COLOR_MAR }
+      },
+      { initial: true },
+    )
     // Al cambiar el zoom, solo se vuelve a dibujar el grosor de las redes.
     reactiveUtils.watch(() => view.zoom, (z) => {
       const grosor = grosorDeRedes(z)
