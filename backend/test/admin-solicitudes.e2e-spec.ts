@@ -36,9 +36,7 @@ describe('Panel de administración de solicitudes (e2e)', () => {
     detalles,
     categoria,
     subcategoria: SUBCATEGORIA_DE[categoria],
-    isla: 'Isabela',
     cantidad: 1,
-    destino: 'Bodega central',
   });
 
   const registrar = async (correo: string) => {

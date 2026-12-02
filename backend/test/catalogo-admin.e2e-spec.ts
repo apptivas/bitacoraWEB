@@ -36,9 +36,7 @@ describe('Catálogo administrable (e2e)', () => {
 
   const solicitud = (cuerpo: object) => ({
     detalles: 'Reemplazo',
-    isla: 'Isabela',
     cantidad: 1,
-    destino: 'Puerto Villamil',
     ...cuerpo,
   });
 

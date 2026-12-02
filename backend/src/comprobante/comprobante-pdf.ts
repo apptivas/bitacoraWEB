@@ -10,8 +10,6 @@ export interface DatosComprobante {
   subcategoria: string | null;
   cantidad: number;
   detalles: string;
-  isla: string;
-  destino: string;
   poligono: Vertice[] | null;
   codigos: string[];
   especificaciones: string;
@@ -56,8 +54,6 @@ export function generarComprobante(datos: DatosComprobante): Promise<Buffer> {
     campo('Motivo', datos.detalles);
 
     titulo('UBICACIÓN');
-    campo('Isla', datos.isla);
-    campo('Destino (dirección)', datos.destino);
     if (datos.poligono) {
       campo('Área marcada', `${datos.poligono.length} puntos (latitud, longitud)`);
       datos.poligono.forEach(([lat, lon], i) => {

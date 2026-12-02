@@ -87,13 +87,13 @@ describe('Áreas de trabajo (e2e)', () => {
       .set('Authorization', `Bearer ${tokenA}`)
       .send({
         categoria: 'poste', subcategoria: '12m,madera', cantidad: 2, detalles: 'Reemplazo',
-        isla: 'Isabela', destino: 'Puerto Villamil', poligono: [[-0.74, -90.31], [-0.741, -90.31], [-0.741, -90.312]],
+        poligono: [[-0.74, -90.31], [-0.741, -90.31], [-0.741, -90.312]],
       })
       .expect(201);
     await request(app.getHttpServer())
       .post('/solicitudes')
       .set('Authorization', `Bearer ${tokenA}`)
-      .send({ categoria: 'pozo', subcategoria: 'tapa_metal', cantidad: 1, detalles: 'Nuevo', isla: 'Santa Cruz', destino: 'Barrio Albatros' })
+      .send({ categoria: 'pozo', subcategoria: 'tapa_metal', cantidad: 1, detalles: 'Nuevo' })
       .expect(201);
   }, 30000);
 
@@ -115,7 +115,7 @@ describe('Áreas de trabajo (e2e)', () => {
       .set('Authorization', `Bearer ${tokenA}`)
       .expect(200);
     expect(res.body).toHaveLength(1);
-    expect(res.body[0]).toMatchObject({ numero: 'SOL-0001', unidades: 2, categoria: 'Postes', isla: 'Isabela' });
+    expect(res.body[0]).toMatchObject({ numero: 'SOL-0001', unidades: 2, categoria: 'Postes' });
     expect(res.body[0].poligono).toHaveLength(3);
   });
 

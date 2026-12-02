@@ -5,7 +5,7 @@ import { DataSource, EntityManager, IsNull, Not, Repository } from 'typeorm';
 import { CodigosService } from '../codigos/codigos.service';
 import { correoCodigosAsignados, especificacionesDe } from '../mail/plantillas-codigos';
 import { correoAnulacion } from '../mail/plantillas-anulacion';
-import { IslaSolicitud, SolicitudEntity } from './solicitud.entity';
+import { SolicitudEntity } from './solicitud.entity';
 import { MailService } from '../mail/mail.service';
 import { aplicarFiltroCategorias, filtrarPorSubcategoria } from '../comun/filtro-categorias';
 import { CatalogoService } from '../catalogo/catalogo.service';
@@ -23,8 +23,6 @@ export interface AreaDeTrabajo {
   subcategoria: string | null;
   unidades: number;
   detalles: string;
-  isla: string;
-  destino: string;
   creadoEn: Date;
   poligono: [number, number][];
   solicitante?: string;
@@ -37,9 +35,7 @@ export function formatearNumeroSolicitud(id: number): string {
 
 export interface DatosSolicitud {
   detalles: string;
-  isla: IslaSolicitud;
   cantidad: number;
-  destino: string;
   poligono: Vertice[] | null;
   categoria: string;
   subcategoria: string | null;
@@ -126,7 +122,6 @@ Solicitante: ${primera.solicitante}
 Categoría: ${await this.catalogo.etiquetaCategoria(primera.categoria)}${primera.subcategoria ? ` · ${await this.catalogo.etiquetaSubcategoria(primera.subcategoria)}` : ''}
 Motivo: ${primera.detalles}
 Cantidad: ${solicitudes.length}
-Destino: ${primera.destino}
 Ubicación: ${resumenPoligono(primera.poligono)}
 
 Número de solicitud: ${numero}
@@ -252,8 +247,6 @@ Ingresa a Bitácora para revisar esta solicitud.`,
       subcategoria: base.subcategoria ? await this.catalogo.etiquetaSubcategoria(base.subcategoria) : null,
       cantidad: filas.length,
       detalles: base.detalles,
-      isla: base.isla,
-      destino: base.destino,
       poligono: base.poligono,
       codigos: filas.map((f) => f.codigo).filter((c): c is string => !!c),
       especificaciones: especificacionesDe(base.categoria),
@@ -282,8 +275,6 @@ Ingresa a Bitácora para revisar esta solicitud.`,
         subcategoria: base.subcategoria ? await this.catalogo.etiquetaSubcategoria(base.subcategoria) : null,
         unidades: grupo.length,
         detalles: base.detalles,
-        isla: base.isla,
-        destino: base.destino,
         creadoEn: base.creadoEn,
         poligono: base.poligono as [number, number][],
         ...(esAdmin ? { solicitante: base.solicitante } : {}),

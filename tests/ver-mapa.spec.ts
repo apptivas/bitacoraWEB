@@ -12,7 +12,7 @@ test('desde el historial se abre el área de una solicitud en el mapa principal'
       json: [
         {
           id: 5, numero: 'SOL-0005', codigo: 'EEPG0551', cantidad: 1, categoria: 'pozo', subcategoria: 'tapa_metal',
-          solicitante: 'tecnico@elecgalapagos.com.ec', detalles: 'Reemplazo', isla: 'Santa Cruz', destino: 'Barrio Albatros',
+          solicitante: 'tecnico@elecgalapagos.com.ec', detalles: 'Reemplazo',
           poligono: [[-0.74, -90.31], [-0.745, -90.31], [-0.745, -90.315]], creadoEn: '2026-11-30T10:00:00Z', puedeEliminar: false,
         },
       ],

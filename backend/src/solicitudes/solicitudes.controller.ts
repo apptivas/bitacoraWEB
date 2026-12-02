@@ -19,7 +19,6 @@ import type { PeticionAutenticada } from '../auth/tipos';
 import { CatalogoService } from '../catalogo/catalogo.service';
 import { listaDeQuery } from '../comun/filtro-categorias';
 import { validarPoligono } from '../mapa/poligono';
-import { ISLAS_SOLICITUD, IslaSolicitud } from './solicitud.entity';
 import { DatosSolicitud, SolicitudesService } from './solicitudes.service';
 
 const CANTIDAD_MAXIMA = 1000;
@@ -38,9 +37,6 @@ async function validarSolicitud(body: unknown, catalogo: CatalogoService): Promi
   if (!Number.isInteger(cantidad) || (cantidad as number) < 1 || (cantidad as number) > CANTIDAD_MAXIMA) {
     throw new BadRequestException(`La cantidad debe ser un entero entre 1 y ${CANTIDAD_MAXIMA}.`);
   }
-  if (!ISLAS_SOLICITUD.includes(datos.isla as IslaSolicitud)) {
-    throw new BadRequestException(`La isla debe ser una de: ${ISLAS_SOLICITUD.join(', ')}.`);
-  }
 
   const categoria = typeof datos.categoria === 'string' ? datos.categoria : '';
   const subcategoria = await catalogo.validarSubcategoria(categoria, datos.subcategoria);
@@ -49,9 +45,7 @@ async function validarSolicitud(body: unknown, catalogo: CatalogoService): Promi
     categoria,
     subcategoria,
     detalles: textoRequerido(datos.detalles, 'El motivo de la solicitud'),
-    isla: datos.isla as IslaSolicitud,
     cantidad: cantidad as number,
-    destino: textoRequerido(datos.destino, 'El destino (dirección)'),
     // Polígono marcado en el mapa (latitud y longitud de cada punto). Opcional por ahora.
     poligono: validarPoligono(datos.poligono),
   };

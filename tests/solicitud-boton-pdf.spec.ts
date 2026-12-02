@@ -16,7 +16,7 @@ test('tras solicitar aparece el botón para descargar el comprobante', async ({ 
       return ruta.fulfill({
         status: 201,
         json: [
-          { id: 6, numero: 'SOL-0006', codigo: '143533', cantidad: 1, categoria: 'poste', subcategoria: '12m,madera', solicitante: 'tecnico@elecgalapagos.com.ec', detalles: 'Reemplazo', isla: 'Isabela', destino: 'Puerto Villamil', poligono: null, creadoEn: '2026-11-30T10:00:00Z', puedeEliminar: false },
+          { id: 6, numero: 'SOL-0006', codigo: '143533', cantidad: 1, categoria: 'poste', subcategoria: '12m,madera', solicitante: 'tecnico@elecgalapagos.com.ec', detalles: 'Reemplazo', poligono: null, creadoEn: '2026-11-30T10:00:00Z', puedeEliminar: false },
         ],
       });
     }
@@ -31,7 +31,6 @@ test('tras solicitar aparece el botón para descargar el comprobante', async ({ 
   await page.locator('label', { hasText: 'Altura' }).locator('select').selectOption('12m');
   await page.locator('label', { hasText: 'Material' }).locator('select').selectOption('madera');
   await page.getByLabel('Cantidad', { exact: true }).fill('1');
-  await page.getByLabel('Destino (dirección)', { exact: true }).fill('Puerto Villamil');
   await page.getByLabel('Motivo', { exact: true }).fill('Reemplazo');
   await page.getByRole('button', { name: 'Enviar solicitud' }).click();
 

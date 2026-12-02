@@ -103,8 +103,6 @@ describe('Comprobante PDF de solicitudes (e2e)', () => {
         subcategoria: 'trifasico',
         cantidad: 3,
         detalles: 'Reemplazo en tramo de media tensión',
-        isla: 'Isabela',
-        destino: 'Puerto Villamil',
       })
       .expect(201);
     numero = res.body[0].numero as string;

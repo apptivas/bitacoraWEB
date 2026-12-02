@@ -3,9 +3,9 @@ import { simularCatalogo } from './catalogo-simulado';
 
 // Una solicitud de dos unidades (mismo número) y una de una sola unidad. Se simula la API.
 const filas = [
-  { id: 1, numero: 'SOL-0005', codigo: 'EEPG2062', cantidad: 1, categoria: 'transformador', subcategoria: 'trifasico', solicitante: 'tecnico@elecgalapagos.com.ec', puedeEliminar: false, detalles: 'Reemplazo', isla: 'Isabela', destino: 'Puerto Villamil', ubicacion: null, creadoEn: '2026-11-27T10:00:00Z' },
-  { id: 2, numero: 'SOL-0005', codigo: 'EEPG2063', cantidad: 1, categoria: 'transformador', subcategoria: 'trifasico', solicitante: 'tecnico@elecgalapagos.com.ec', puedeEliminar: false, detalles: 'Reemplazo', isla: 'Isabela', destino: 'Puerto Villamil', ubicacion: null, creadoEn: '2026-11-27T10:00:00Z' },
-  { id: 3, numero: 'SOL-0006', codigo: 'EEPG2064', cantidad: 1, categoria: 'pozo', subcategoria: 'tapa_metal', solicitante: 'tecnico@elecgalapagos.com.ec', puedeEliminar: false, detalles: 'Nuevo', isla: 'Santa Cruz', destino: 'Barrio Albatros', ubicacion: null, creadoEn: '2026-11-28T10:00:00Z' },
+  { id: 1, numero: 'SOL-0005', codigo: 'EEPG2062', cantidad: 1, categoria: 'transformador', subcategoria: 'trifasico', solicitante: 'tecnico@elecgalapagos.com.ec', puedeEliminar: false, detalles: 'Reemplazo', ubicacion: null, creadoEn: '2026-11-27T10:00:00Z' },
+  { id: 2, numero: 'SOL-0005', codigo: 'EEPG2063', cantidad: 1, categoria: 'transformador', subcategoria: 'trifasico', solicitante: 'tecnico@elecgalapagos.com.ec', puedeEliminar: false, detalles: 'Reemplazo', ubicacion: null, creadoEn: '2026-11-27T10:00:00Z' },
+  { id: 3, numero: 'SOL-0006', codigo: 'EEPG2064', cantidad: 1, categoria: 'pozo', subcategoria: 'tapa_metal', solicitante: 'tecnico@elecgalapagos.com.ec', puedeEliminar: false, detalles: 'Nuevo', ubicacion: null, creadoEn: '2026-11-28T10:00:00Z' },
 ];
 
 test('el historial ofrece el comprobante PDF una vez por número de solicitud', async ({ page }) => {

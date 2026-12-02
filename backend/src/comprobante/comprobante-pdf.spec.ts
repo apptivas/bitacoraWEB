@@ -10,8 +10,6 @@ describe('generarComprobante', () => {
       subcategoria: 'Trifásico',
       cantidad: 2,
       detalles: 'Reemplazo',
-      isla: 'Isabela',
-      destino: 'Puerto Villamil',
       poligono: null,
       codigos: ['EEPG2062', 'EEPG2063'],
       especificaciones: 'Sticker rojo reflectivo adhesivo.',
@@ -30,8 +28,6 @@ describe('generarComprobante', () => {
       subcategoria: null,
       cantidad: 1,
       detalles: 'Nuevo',
-      isla: 'Santa Cruz',
-      destino: 'Barrio Albatros',
       poligono: [
         [-0.74, -90.31],
         [-0.741, -90.31],

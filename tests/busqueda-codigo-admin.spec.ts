@@ -3,8 +3,8 @@ import { simularCatalogo } from './catalogo-simulado';
 
 // El administrador busca un código serial en el historial del sistema. Se simula la API.
 const filas = [
-  { id: 1, numero: 'SOL-0005', codigo: 'EEPG2062', cantidad: 1, categoria: 'transformador', subcategoria: 'trifasico', solicitante: 'a@elecgalapagos.com.ec', puedeEliminar: false, detalles: 'Reemplazo', isla: 'Isabela', destino: 'Puerto Villamil', ubicacion: null, creadoEn: '2026-11-27T10:00:00Z' },
-  { id: 2, numero: 'SOL-0005', codigo: 'EEPG2063', cantidad: 1, categoria: 'transformador', subcategoria: 'trifasico', solicitante: 'a@elecgalapagos.com.ec', puedeEliminar: true, detalles: 'Reemplazo', isla: 'Isabela', destino: 'Puerto Villamil', ubicacion: null, creadoEn: '2026-11-27T10:00:00Z' },
+  { id: 1, numero: 'SOL-0005', codigo: 'EEPG2062', cantidad: 1, categoria: 'transformador', subcategoria: 'trifasico', solicitante: 'a@elecgalapagos.com.ec', puedeEliminar: false, detalles: 'Reemplazo', ubicacion: null, creadoEn: '2026-11-27T10:00:00Z' },
+  { id: 2, numero: 'SOL-0005', codigo: 'EEPG2063', cantidad: 1, categoria: 'transformador', subcategoria: 'trifasico', solicitante: 'a@elecgalapagos.com.ec', puedeEliminar: true, detalles: 'Reemplazo', ubicacion: null, creadoEn: '2026-11-27T10:00:00Z' },
 ];
 
 test('el administrador busca un código serial en el historial del sistema', async ({ page }) => {

@@ -15,19 +15,13 @@ function consultaFiltros(filtros?: FiltroCategoriasSolicitudes): string {
   return texto ? `?${texto}` : ''
 }
 
-export const ISLAS = ['Santa Cruz', 'San Cristóbal', 'Isabela', 'Floreana'] as const
-export type Isla = (typeof ISLAS)[number]
-
 export interface NuevaSolicitud {
   // Categoría y subcategoría del elemento (mismo catálogo que el inventario).
   categoria: Categoria
   subcategoria: string | null
   // Motivo por el que se solicitan los materiales.
   detalles: string
-  isla: Isla
   cantidad: number
-  // Dirección de destino, por ejemplo "Barrio Albatros".
-  destino: string
   // Área marcada en el mapa: puntos [latitud, longitud]. Opcional.
   poligono?: [number, number][] | null
 }
@@ -126,8 +120,6 @@ export interface AreaDeTrabajo {
   subcategoria: string | null
   unidades: number
   detalles: string
-  isla: string
-  destino: string
   creadoEn: string
   poligono: [number, number][]
   // Solo llega para administradores.

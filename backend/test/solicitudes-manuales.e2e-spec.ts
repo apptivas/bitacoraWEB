@@ -36,9 +36,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
 
   const solicitudValida = {
     detalles: 'Poste de hormigón de 12 metros para tramo de media tensión',
-    isla: 'Santa Cruz',
     cantidad: 10,
-    destino: 'Barrio Albatros',
     categoria: 'poste',
     subcategoria: '12m,hormigon',
   };
@@ -181,13 +179,11 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     );
   });
 
-  it('valida tipo, cantidad, destino y campos obligatorios', async () => {
+  it('valida tipo, cantidad y campos obligatorios', async () => {
     await crear(tokenA, { ...solicitudValida, detalles: '' }).expect(400);
     await crear(tokenA, { ...solicitudValida, cantidad: 0 }).expect(400);
     await crear(tokenA, { ...solicitudValida, cantidad: 1.5 }).expect(400);
     await crear(tokenA, { ...solicitudValida, cantidad: 1001 }).expect(400);
-    await crear(tokenA, { ...solicitudValida, destino: '   ' }).expect(400);
-    await crear(tokenA, { ...solicitudValida, isla: 'Marte' }).expect(400);
     await crear(tokenA, { ...solicitudValida, detalles: '  ' }).expect(400);
     await crear(tokenA, { ...solicitudValida, poligono: [[-0.74, -90.31], [-0.75, -90.31]] }).expect(400);
     await crear(tokenA, { ...solicitudValida, poligono: [[-0.74, -90.31], [-0.75, -90.31], [-5, -90.31]] }).expect(400);

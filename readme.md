@@ -33,7 +33,7 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
 
 - **Solicitud de códigos:**
   - Cada unidad pedida es una fila con su propio código. Todas las unidades de una misma solicitud comparten el número (`SOL-0005`). Eliminar se hace por unidad, buscando el código serial en el historial del sistema (solo administradores).
-  - `POST /solicitudes`: registra una solicitud de códigos para postes, transformadores, gabinetes o pozos. Indica categoría y subcategoría (opcional), detalles del elemento, isla, cantidad (1 a 1000), destino (dirección, por ejemplo "Barrio Albatros") y ubicación (coordenadas del mapa, opcional por ahora).
+  - `POST /solicitudes`: registra una solicitud de códigos para postes, transformadores, gabinetes o pozos. Indica categoría y subcategoría (opcional), detalles del elemento, cantidad (1 a 1000) y ubicación (el área marcada en el mapa, opcional por ahora). Ya no se piden isla ni destino: el mapa orienta la ubicación.
   - `GET /solicitudes`: lista solo las solicitudes del usuario que consulta.
   - En el frontend, la pantalla "Solicitar códigos" tiene el formulario y la lista "Mis solicitudes".
   - Al crear una solicitud se envía un correo a la dirección del administrador (`CORREO_ADMINISTRADOR` en `solicitudes.service.ts`).
@@ -69,11 +69,11 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - Leyenda: permite encender o apagar cada capa y filtrar por tipo; el filtro se aplica en el servicio.
   - `GET /mapa/simbologia` y `GET /mapa/simbologia-personal` (iconos del administrador) siguen pasando por el backend y requieren sesión; `GET /mapa/capas` lista las capas.
   - El comprobante PDF y la tabla del historial muestran el área como número de puntos; el comprobante lista cada punto con su latitud y longitud.
-- **Comprobante PDF de una solicitud:** un PDF por número de solicitud, con todas sus unidades. Incluye número, fecha, solicitante, categoría y subcategoría, cantidad, motivo, isla, destino, coordenadas (por marcar en el mapa hasta que exista), la lista de códigos y las especificaciones de marcado de la categoría.
+- **Comprobante PDF de una solicitud:** un PDF por número de solicitud, con todas sus unidades. Incluye número, fecha, solicitante, categoría y subcategoría, cantidad, motivo, coordenadas (por marcar en el mapa hasta que exista), la lista de códigos y las especificaciones de marcado de la categoría.
   - `GET /solicitudes/numero/:numero/comprobante` (por ejemplo, `SOL-0005`) devuelve el PDF como archivo. Lo puede descargar quien registró la solicitud y el administrador; otro usuario recibe `403`, y un número inexistente `404`.
   - En el historial, el botón "Descargar PDF" aparece una vez por número, en la primera fila de cada solicitud. Al solicitar, aparece "Descargar comprobante PDF" debajo del mensaje de confirmación.
   - El comprobante se genera con los datos actuales: si el administrador quita una unidad, esa unidad deja de aparecer en el PDF.
-- **Formato de las solicitudes (historial):** cada unidad tiene su código (el sistema lo genera al solicitar; todas las unidades de una solicitud comparten su número), cantidad, fecha de la solicitud, detalles del elemento, categoría y subcategoría, isla (Santa Cruz, San Cristóbal, Isabela o Floreana), destino (dirección) y ubicación (coordenadas X e Y que se marcan en el mapa). La dirección es el barrio o sector donde se usarán los materiales; la ubicación es el punto exacto del mapa. El tipo de elemento, la categoría y la subcategoría también se guardan. El historial (propio y del sistema) se filtra por categoría y subcategoría con la misma regla que el catálogo: `GET /solicitudes?categoria=poste,pozo&subcategoria=hormigon` (y `/solicitudes/todas`).
+- **Formato de las solicitudes (historial):** cada unidad tiene su código (el sistema lo genera al solicitar; todas las unidades de una solicitud comparten su número), cantidad, fecha de la solicitud, detalles del elemento, categoría y subcategoría y ubicación (el área que se marca en el mapa principal). El tipo de elemento, la categoría y la subcategoría también se guardan. El historial (propio y del sistema) se filtra por categoría y subcategoría con la misma regla que el catálogo: `GET /solicitudes?categoria=poste,pozo&subcategoria=hormigon` (y `/solicitudes/todas`).
 
 
 - **Códigos de identificación (al solicitar):** al registrar una solicitud de postes, transformadores, gabinetes o pozos, el sistema:

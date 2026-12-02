@@ -9,7 +9,6 @@ import {
   type Categoria,
 } from '../api/catalogo'
 import {
-  ISLAS,
   crearSolicitud,
   descargarComprobante,
   eliminarSolicitud,
@@ -30,12 +29,10 @@ const FORMULARIO_VACIO: NuevaSolicitud = {
   categoria: 'poste',
   subcategoria: null,
   detalles: '',
-  isla: 'Santa Cruz',
   cantidad: 1,
-  destino: '',
 }
 
-// Formato de las tablas del historial: código, cantidad, fecha, motivo, categoría, isla, destino y ubicación.
+// Formato de las tablas del historial: código, cantidad, fecha, motivo, categoría y ubicación.
 // La tabla siempre se muestra con sus columnas, aunque no tenga registros todavía.
 function TablaSolicitudes({
   solicitudes,
@@ -104,8 +101,6 @@ function TablaSolicitudes({
           <th>Fecha de la solicitud</th>
           <th>Motivo</th>
           <th>Categoría</th>
-          <th>Isla</th>
-          <th>Destino (dirección)</th>
           <th>Ubicación (coordenadas)</th>
           <th>Comprobante</th>
           {accion && <th>Acciones</th>}
@@ -136,8 +131,6 @@ function TablaSolicitudes({
                   }`
                 : '—'}
             </td>
-            <td>{s.isla || '—'}</td>
-            <td>{s.destino}</td>
             <td>{s.poligono?.length ? `${s.poligono.length} puntos` : <span className="sub">Por marcar en el mapa</span>}</td>
             <td>
               {s.numero && primerasIds.has(s.id) ? (
@@ -319,10 +312,6 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
       setMensaje({ tipo: 'error', texto: 'Escribe el motivo de la solicitud.' })
       return
     }
-    if (!formulario.destino.trim()) {
-      setMensaje({ tipo: 'error', texto: 'Indica la dirección de destino.' })
-      return
-    }
     if (!Number.isInteger(formulario.cantidad) || formulario.cantidad < 1 || formulario.cantidad > CANTIDAD_MAXIMA) {
       setMensaje({ tipo: 'error', texto: `La cantidad debe ser un número entero entre 1 y ${CANTIDAD_MAXIMA}.` })
       return
@@ -449,39 +438,14 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
                   ))}
               </div>
 
-              <div className="fila">
-                <label>
-                  Isla
-                  <select
-                    value={formulario.isla}
-                    onChange={(e) => actualizar('isla', e.target.value as NuevaSolicitud['isla'])}
-                  >
-                    {ISLAS.map((i) => (
-                      <option key={i} value={i}>{i}</option>
-                    ))}
-                  </select>
-                </label>
-
-                <label>
-                  Cantidad
-                  <input
-                    type="number"
-                    min={1}
-                    max={CANTIDAD_MAXIMA}
-                    value={formulario.cantidad}
-                    onChange={(e) => actualizar('cantidad', Number(e.target.value))}
-                  />
-                </label>
-              </div>
-
               <label>
-                Destino (dirección)
+                Cantidad
                 <input
-                  type="text"
-                  placeholder="Ej.: Barrio Albatros"
-                  value={formulario.destino}
-                  onChange={(e) => actualizar('destino', e.target.value)}
-                  maxLength={200}
+                  type="number"
+                  min={1}
+                  max={CANTIDAD_MAXIMA}
+                  value={formulario.cantidad}
+                  onChange={(e) => actualizar('cantidad', Number(e.target.value))}
                 />
               </label>
 

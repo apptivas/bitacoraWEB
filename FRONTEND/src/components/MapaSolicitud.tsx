@@ -941,10 +941,6 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
               <dd>{areaElegida.categoria}{areaElegida.subcategoria ? ` · ${areaElegida.subcategoria}` : ''}</dd>
               <dt>Unidades</dt>
               <dd>{areaElegida.unidades}</dd>
-              <dt>Isla</dt>
-              <dd>{areaElegida.isla}</dd>
-              <dt>Destino</dt>
-              <dd>{areaElegida.destino}</dd>
               <dt>Motivo</dt>
               <dd>{areaElegida.detalles}</dd>
               <dt>Fecha</dt>

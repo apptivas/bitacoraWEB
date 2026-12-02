@@ -12,7 +12,7 @@ test('visualiza las áreas de trabajo y muestra el panel de una área', async ({
       json: [
         {
           numero: 'SOL-0001', categoria: 'Postes', subcategoria: '12 m · Madera', unidades: 2, detalles: 'Reemplazo',
-          isla: 'Isabela', destino: 'Puerto Villamil', creadoEn: '2026-11-30T10:00:00Z',
+          creadoEn: '2026-11-30T10:00:00Z',
           poligono: [[-0.74, -90.31], [-0.741, -90.31], [-0.741, -90.312]],
         },
       ],
@@ -39,5 +39,5 @@ test('visualiza las áreas de trabajo y muestra el panel de una área', async ({
   }
   await expect(panel).toBeVisible();
   await expect(panel).toContainText('SOL-0001');
-  await expect(panel).toContainText('Puerto Villamil');
+  await expect(panel).toContainText('Reemplazo');
 });
