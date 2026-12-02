@@ -37,6 +37,7 @@ describe('Catálogo administrable (e2e)', () => {
 
   const solicitud = (cuerpo: object) => ({
     detalles: 'Reemplazo',
+    proyecto: 'Proyecto de prueba', nombreSolicitante: 'Técnico de Prueba',
     cantidad: 1,
     ...cuerpo,
   });

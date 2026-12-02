@@ -31,6 +31,8 @@ interface LineaElemento extends ElementoSolicitud {
 }
 
 interface FormularioSolicitud {
+  proyecto: string
+  nombreSolicitante: string
   detalles: string
   elementos: LineaElemento[]
 }
@@ -42,7 +44,7 @@ function lineaNueva(categoria: Categoria = 'poste', subcategoria: string | null 
 
 // Formulario vacío, con una sola línea (la del tipo elegido en el catálogo, si lo hay).
 function crearFormulario(inicial?: { categoria: Categoria; subcategoria: string | null }): FormularioSolicitud {
-  return { detalles: '', elementos: [inicial ? lineaNueva(inicial.categoria, inicial.subcategoria) : lineaNueva()] }
+  return { proyecto: '', nombreSolicitante: '', detalles: '', elementos: [inicial ? lineaNueva(inicial.categoria, inicial.subcategoria) : lineaNueva()] }
 }
 
 // Las unidades de una misma solicitud (mismo número) se muestran juntas en una sola fila.
@@ -124,7 +126,7 @@ function TablaSolicitudes({
   }
 
   const grupos = agruparSolicitudes(solicitudes ?? [])
-  const columnas = 8
+  const columnas = 9
 
   return (
     <>
@@ -133,6 +135,7 @@ function TablaSolicitudes({
       <thead>
         <tr>
           <th>Nº solicitud</th>
+          <th>Proyecto</th>
           <th>Elementos</th>
           <th className="numero">Cantidad</th>
           <th>Fecha de la solicitud</th>
@@ -162,6 +165,7 @@ function TablaSolicitudes({
                 onClick={onSeleccionar ? () => onSeleccionar(primera) : undefined}
               >
                 <td>{grupo.numero ?? `#${primera.id}`}</td>
+                <td>{primera.proyecto || '—'}</td>
                 <td>
                   <ul className="resumen-tipos">
                     {resumenDeTipos(grupo.filas).map((tipo) => (
@@ -197,6 +201,11 @@ function TablaSolicitudes({
               {abierto && (
                 <tr className="detalle-solicitud" id={idDetalle}>
                   <td colSpan={columnas}>
+                    {primera.nombreSolicitante && (
+                      <p className="detalle-solicitante">
+                        <strong>Solicitante:</strong> {primera.nombreSolicitante}
+                      </p>
+                    )}
                     <table className="tabla-detalle">
                       <thead>
                         <tr>
@@ -404,6 +413,14 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
     evento.preventDefault()
     setMensaje(null)
 
+    if (!formulario.proyecto.trim()) {
+      setMensaje({ tipo: 'error', texto: 'Escribe el nombre del proyecto.' })
+      return
+    }
+    if (!formulario.nombreSolicitante.trim()) {
+      setMensaje({ tipo: 'error', texto: 'Escribe el nombre del solicitante.' })
+      return
+    }
     if (!formulario.detalles.trim()) {
       setMensaje({ tipo: 'error', texto: 'Escribe el motivo de la solicitud.' })
       return
@@ -416,6 +433,8 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
     setEnviando(true)
     try {
       const registradas = await crearSolicitud({
+        proyecto: formulario.proyecto.trim(),
+        nombreSolicitante: formulario.nombreSolicitante.trim(),
         detalles: formulario.detalles,
         elementos: formulario.elementos.map(({ categoria, subcategoria, cantidad }) => ({ categoria, subcategoria, cantidad })),
         poligono: areaMarcada ?? null,
@@ -501,6 +520,30 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
           {vista === 'solicitar' && (
             <form className="tarjeta-form" onSubmit={enviar} noValidate>
               <h3>Nueva solicitud</h3>
+
+              <div className="fila">
+                <label>
+                  Nombre del proyecto
+                  <input
+                    type="text"
+                    placeholder="Por ejemplo, Alimentador Sur etapa 2"
+                    value={formulario.proyecto}
+                    onChange={(e) => actualizar('proyecto', e.target.value)}
+                    maxLength={150}
+                  />
+                </label>
+
+                <label>
+                  Nombre del solicitante
+                  <input
+                    type="text"
+                    placeholder="Nombre de quien solicita"
+                    value={formulario.nombreSolicitante}
+                    onChange={(e) => actualizar('nombreSolicitante', e.target.value)}
+                    maxLength={150}
+                  />
+                </label>
+              </div>
 
               <div className="elementos-solicitados">
                 {formulario.elementos.map((linea, indice) => (

@@ -15,7 +15,11 @@ export interface ElementoComprobante {
 export interface DatosComprobante {
   numero: string;
   fecha: Date;
+  // Correo de la cuenta que registró la solicitud.
   solicitante: string;
+  // Nombre del proyecto y de la persona que solicita (vacíos en las solicitudes anteriores).
+  proyecto?: string;
+  nombreSolicitante?: string;
   detalles: string;
   poligono: Vertice[] | null;
   // Imagen del mapa de la zona de trabajo, para dibujar el área sobre ella. Si falta, el reporte sale sin imagen.
@@ -54,7 +58,14 @@ export function generarComprobante(datos: DatosComprobante): Promise<Buffer> {
     documento.moveDown(0.6);
     campo('Número de solicitud', datos.numero);
     campo('Fecha de solicitud', FECHA.format(datos.fecha));
-    campo('Solicitante', datos.solicitante);
+    // Con el nombre del solicitante, el correo de su cuenta va aparte.
+    if (datos.proyecto) campo('Proyecto', datos.proyecto);
+    if (datos.nombreSolicitante) {
+      campo('Solicitante', datos.nombreSolicitante);
+      campo('Correo del solicitante', datos.solicitante);
+    } else {
+      campo('Solicitante', datos.solicitante);
+    }
 
     campo('Motivo', datos.detalles);
 

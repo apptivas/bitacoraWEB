@@ -31,6 +31,14 @@ export class SolicitudEntity {
   @Column({ type: 'text', default: '' })
   detalles!: string;
 
+  // Nombre del proyecto para el que se piden los materiales, y nombre de la persona que solicita
+  // (distinto del correo de su cuenta). Las solicitudes anteriores los tienen vacíos.
+  @Column({ type: 'varchar', length: 150, default: '' })
+  proyecto!: string;
+
+  @Column({ type: 'varchar', length: 150, default: '' })
+  nombreSolicitante!: string;
+
   // Polígono marcado en el mapa: lista de vértices [latitud, longitud]. Se guarda como JSON; null si no se marcó.
   @Column({
     type: 'text',

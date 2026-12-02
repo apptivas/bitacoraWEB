@@ -73,6 +73,20 @@ describe('correoCodigosAsignados', () => {
     expect(mensaje.indexOf('Elemento: Pozos')).toBeLessThan(recuerda);
   });
 
+  it('incluye el nombre del proyecto y del solicitante, y se omiten en las solicitudes anteriores que no los tienen', () => {
+    const grupos = [
+      { categoria: 'pozo', nombreCategoria: 'Pozos', subcategoriaEtiqueta: null, unidades: [{ numero: 'SOL-0013', codigo: 'EEPG0301' }] },
+    ];
+    const con = correoCodigosAsignados({ detalles: 'Nuevo', grupos, proyecto: 'Alimentador Sur', nombreSolicitante: 'María Loor' });
+    expect(con.mensaje).toContain('Proyecto: Alimentador Sur');
+    expect(con.mensaje).toContain('Solicitante: María Loor');
+    // Aparecen antes del motivo.
+    expect(con.mensaje.indexOf('Proyecto:')).toBeLessThan(con.mensaje.indexOf('Detalles:'));
+    const sin = correoCodigosAsignados({ detalles: 'Nuevo', grupos });
+    expect(sin.mensaje).not.toContain('Proyecto:');
+    expect(sin.mensaje).not.toContain('Solicitante:');
+  });
+
   it('avisa del reporte PDF adjunto solo cuando va adjunto', () => {
     const grupos = [
       { categoria: 'pozo', nombreCategoria: 'Pozos', subcategoriaEtiqueta: null, unidades: [{ numero: 'SOL-0012', codigo: 'EEPG0201' }] },

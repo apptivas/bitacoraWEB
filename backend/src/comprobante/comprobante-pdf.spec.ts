@@ -62,6 +62,21 @@ describe('generarComprobante', () => {
     expect(dos.length).toBeGreaterThan(uno.length);
   });
 
+  it('con el proyecto y el nombre del solicitante genera un PDF válido, más largo que sin ellos', async () => {
+    const base = {
+      numero: 'SOL-0014',
+      fecha: new Date(),
+      solicitante: 'tecnico@elecgalapagos.com.ec',
+      detalles: 'Obra nueva',
+      poligono: null,
+      elementos: [{ categoria: 'Postes', subcategoria: null, cantidad: 1, codigos: ['143533'], especificaciones: '' }],
+    };
+    const sin = await generarComprobante(base);
+    const con = await generarComprobante({ ...base, proyecto: 'Alimentador Sur etapa 2', nombreSolicitante: 'María Fernanda Loor' });
+    expect(con.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(con.length).toBeGreaterThan(sin.length);
+  });
+
   it('con la imagen del área genera un PDF válido, más grande que sin imagen', async () => {
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
     const poligono: [number, number][] = [

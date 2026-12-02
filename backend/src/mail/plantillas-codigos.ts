@@ -41,6 +41,9 @@ export interface GrupoCorreoCodigos {
 export interface DatosCorreoCodigos {
   // true si el reporte PDF de la solicitud va adjunto al correo.
   reporteAdjunto?: boolean;
+  // Nombre del proyecto y de quien solicita. Las solicitudes anteriores no los tienen.
+  proyecto?: string;
+  nombreSolicitante?: string;
   detalles: string;
   // Una solicitud puede pedir varios tipos de elemento.
   grupos: GrupoCorreoCodigos[];
@@ -78,7 +81,7 @@ ${lista}`;
     mensaje: `Tu solicitud ha sido registrada.
 
 Número de solicitud: ${numero}
-Detalles: ${datos.detalles}
+${datos.proyecto ? `Proyecto: ${datos.proyecto}\n` : ''}${datos.nombreSolicitante ? `Solicitante: ${datos.nombreSolicitante}\n` : ''}Detalles: ${datos.detalles}
 
 A continuación se te asignan los códigos de identificación de los materiales solicitados:
 

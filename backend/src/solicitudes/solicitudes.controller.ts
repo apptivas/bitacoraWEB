@@ -30,6 +30,17 @@ function textoRequerido(valor: unknown, nombre: string): string {
   return valor.trim();
 }
 
+// Nombres cortos (proyecto y solicitante): obligatorios y de hasta 150 caracteres.
+const NOMBRE_MAXIMO = 150;
+
+function nombreRequerido(valor: unknown, nombre: string): string {
+  const texto = textoRequerido(valor, nombre);
+  if (texto.length > NOMBRE_MAXIMO) {
+    throw new BadRequestException(`${nombre} no puede pasar de ${NOMBRE_MAXIMO} caracteres.`);
+  }
+  return texto;
+}
+
 // Máximo de tipos de elemento distintos en una misma solicitud.
 const ELEMENTOS_MAXIMOS = 20;
 
@@ -76,6 +87,8 @@ async function validarSolicitud(body: unknown, catalogo: CatalogoService): Promi
   return {
     elementos,
     detalles: textoRequerido(datos.detalles, 'El motivo de la solicitud'),
+    proyecto: nombreRequerido(datos.proyecto, 'El nombre del proyecto'),
+    nombreSolicitante: nombreRequerido(datos.nombreSolicitante, 'El nombre del solicitante'),
     // Polígono marcado en el mapa (latitud y longitud de cada punto). Opcional por ahora.
     poligono: validarPoligono(datos.poligono),
   };

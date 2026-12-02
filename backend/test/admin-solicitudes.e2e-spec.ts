@@ -35,6 +35,7 @@ describe('Panel de administración de solicitudes (e2e)', () => {
 
   const crearSolicitud = (categoria: string, detalles: string) => ({
     detalles,
+    proyecto: 'Proyecto de prueba', nombreSolicitante: 'Técnico de Prueba',
     categoria,
     subcategoria: SUBCATEGORIA_DE[categoria],
     cantidad: 1,

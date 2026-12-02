@@ -38,6 +38,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
 
   const solicitudValida = {
     detalles: 'Poste de hormigón de 12 metros para tramo de media tensión',
+    proyecto: 'Proyecto de prueba', nombreSolicitante: 'Técnico de Prueba',
     cantidad: 10,
     categoria: 'poste',
     subcategoria: '12m,hormigon',
@@ -188,6 +189,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
   it('una solicitud puede pedir varios tipos de elemento y todos comparten el número', async () => {
     const res = await crear(tokenA, {
       detalles: 'Obra nueva',
+      proyecto: 'Proyecto de prueba', nombreSolicitante: 'Técnico de Prueba',
       elementos: [
         { categoria: 'poste', subcategoria: '12m,hormigon', cantidad: 2 },
         { categoria: 'transformador', subcategoria: 'trifasico', cantidad: 1 },
@@ -216,9 +218,10 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
   });
 
   it('rechaza una solicitud sin elementos, con tipos repetidos o con un tipo inválido', async () => {
-    await crear(tokenA, { detalles: 'Obra', elementos: [] }).expect(400);
+    await crear(tokenA, { detalles: 'Obra', proyecto: 'Proyecto de prueba', nombreSolicitante: 'Técnico de Prueba', elementos: [] }).expect(400);
     await crear(tokenA, {
       detalles: 'Obra',
+      proyecto: 'Proyecto de prueba', nombreSolicitante: 'Técnico de Prueba',
       elementos: [
         { categoria: 'poste', subcategoria: '12m,hormigon', cantidad: 1 },
         { categoria: 'poste', subcategoria: '12m,hormigon', cantidad: 2 },
@@ -226,6 +229,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     }).expect(400);
     await crear(tokenA, {
       detalles: 'Obra',
+      proyecto: 'Proyecto de prueba', nombreSolicitante: 'Técnico de Prueba',
       elementos: [
         { categoria: 'poste', subcategoria: '12m,hormigon', cantidad: 1 },
         { categoria: 'otro', subcategoria: null, cantidad: 1 },
@@ -233,11 +237,52 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     }).expect(400);
     await crear(tokenA, {
       detalles: 'Obra',
+      proyecto: 'Proyecto de prueba', nombreSolicitante: 'Técnico de Prueba',
       elementos: [
         { categoria: 'poste', subcategoria: '12m,hormigon', cantidad: 600 },
         { categoria: 'transformador', subcategoria: 'trifasico', cantidad: 600 },
       ],
     }).expect(400);
+  });
+
+  it('el nombre del proyecto y el del solicitante se guardan y salen en los correos y en el reporte', async () => {
+    const res = await crear(tokenA, {
+      ...solicitudValida,
+      cantidad: 1,
+      proyecto: '  Alimentador Sur etapa 2 ',
+      nombreSolicitante: ' María Fernanda Loor ',
+    }).expect(201);
+
+    // Se guardan sin los espacios sobrantes.
+    expect(res.body[0]).toMatchObject({ proyecto: 'Alimentador Sur etapa 2', nombreSolicitante: 'María Fernanda Loor' });
+
+    const numero = res.body[0].numero as string;
+    const alSolicitante = correos.find((c) => c.destinatario === 'tecnico.a@elecgalapagos.com.ec' && c.mensaje.includes(numero));
+    expect(alSolicitante?.mensaje).toContain('Proyecto: Alimentador Sur etapa 2');
+    expect(alSolicitante?.mensaje).toContain('Solicitante: María Fernanda Loor');
+    const alAdministrador = correos.find((c) => c.destinatario === CORREO_ADMINISTRADOR && c.mensaje.includes(numero));
+    expect(alAdministrador?.mensaje).toContain('Proyecto: Alimentador Sur etapa 2');
+    expect(alAdministrador?.mensaje).toContain('Solicitante: María Fernanda Loor (tecnico.a@elecgalapagos.com.ec)');
+
+    // También aparecen en el historial propio.
+    const historial = await request(app.getHttpServer()).get('/solicitudes').set('Authorization', `Bearer ${tokenA}`).expect(200);
+    expect(historial.body.find((s: { numero: string }) => s.numero === numero)).toMatchObject({
+      proyecto: 'Alimentador Sur etapa 2',
+      nombreSolicitante: 'María Fernanda Loor',
+    });
+  });
+
+  it('el nombre del proyecto y el del solicitante son obligatorios y de hasta 150 caracteres', async () => {
+    await crear(tokenA, { ...solicitudValida, proyecto: '' }).expect(400);
+    await crear(tokenA, { ...solicitudValida, proyecto: '   ' }).expect(400);
+    await crear(tokenA, { ...solicitudValida, nombreSolicitante: '' }).expect(400);
+    await crear(tokenA, { ...solicitudValida, nombreSolicitante: 123 }).expect(400);
+    const sinCampos: Record<string, unknown> = { ...solicitudValida };
+    delete sinCampos.proyecto;
+    delete sinCampos.nombreSolicitante;
+    await crear(tokenA, sinCampos).expect(400);
+    await crear(tokenA, { ...solicitudValida, proyecto: 'x'.repeat(151) }).expect(400);
+    await crear(tokenA, { ...solicitudValida, cantidad: 1, proyecto: 'x'.repeat(150) }).expect(201);
   });
 
   it('valida tipo, cantidad y campos obligatorios', async () => {

@@ -31,6 +31,8 @@ test('tras solicitar aparece el botón para descargar el reporte', async ({ page
   await page.locator('label', { hasText: 'Altura' }).locator('select').selectOption('12m');
   await page.locator('label', { hasText: 'Material' }).locator('select').selectOption('madera');
   await page.getByLabel('Cantidad', { exact: true }).fill('1');
+  await page.getByLabel('Nombre del proyecto').fill('Alimentador Sur');
+  await page.getByLabel('Nombre del solicitante').fill('María Loor');
   await page.getByLabel('Motivo', { exact: true }).fill('Reemplazo');
   await page.getByRole('button', { name: 'Enviar solicitud' }).click();
 

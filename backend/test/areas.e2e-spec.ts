@@ -90,14 +90,14 @@ describe('Áreas de trabajo (e2e)', () => {
       .post('/solicitudes')
       .set('Authorization', `Bearer ${tokenA}`)
       .send({
-        categoria: 'poste', subcategoria: '12m,madera', cantidad: 2, detalles: 'Reemplazo',
+        categoria: 'poste', subcategoria: '12m,madera', cantidad: 2, detalles: 'Reemplazo', proyecto: 'Proyecto de prueba', nombreSolicitante: 'Técnico de Prueba',
         poligono: [[-0.74, -90.31], [-0.741, -90.31], [-0.741, -90.312]],
       })
       .expect(201);
     await request(app.getHttpServer())
       .post('/solicitudes')
       .set('Authorization', `Bearer ${tokenA}`)
-      .send({ categoria: 'pozo', subcategoria: 'tapa_metal', cantidad: 1, detalles: 'Nuevo' })
+      .send({ categoria: 'pozo', subcategoria: 'tapa_metal', cantidad: 1, detalles: 'Nuevo', proyecto: 'Proyecto de prueba', nombreSolicitante: 'Técnico de Prueba' })
       .expect(201);
   }, 30000);
 

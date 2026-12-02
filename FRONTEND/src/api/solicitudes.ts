@@ -23,6 +23,9 @@ export interface ElementoSolicitud {
 }
 
 export interface NuevaSolicitud {
+  // Nombre del proyecto para el que se piden los materiales y nombre de la persona que solicita.
+  proyecto: string
+  nombreSolicitante: string
   // Motivo por el que se solicitan los materiales.
   detalles: string
   // Una solicitud puede pedir varios tipos de elemento; todas sus unidades comparten el número de solicitud.
@@ -40,6 +43,9 @@ export interface Solicitud {
   subcategoria: string | null
   cantidad: number
   detalles: string
+  // Vacíos en las solicitudes anteriores a que se pidieran estos datos.
+  proyecto?: string
+  nombreSolicitante?: string
   // Área marcada en el mapa (puntos [latitud, longitud]); null mientras no se marque.
   poligono: [number, number][] | null
   // Código asignado por el departamento de Geomática; null mientras no se asigne.
@@ -130,6 +136,7 @@ export interface AreaDeTrabajo {
   subcategoria: string | null
   unidades: number
   detalles: string
+  proyecto: string
   creadoEn: string
   poligono: [number, number][]
   // Solo llega para administradores.

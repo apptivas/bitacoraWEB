@@ -339,3 +339,9 @@ tr.seleccionada td {
   border: 1px solid var(--borde);
   border-radius: 8px;
 }
+
+.detalle-solicitante {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--azul-oscuro);
+}

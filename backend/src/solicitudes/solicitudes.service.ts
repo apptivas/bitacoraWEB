@@ -24,6 +24,7 @@ export interface AreaDeTrabajo {
   subcategoria: string | null;
   unidades: number;
   detalles: string;
+  proyecto: string;
   creadoEn: Date;
   poligono: [number, number][];
   solicitante?: string;
@@ -43,6 +44,9 @@ export interface ElementoSolicitud {
 
 export interface DatosSolicitud {
   detalles: string;
+  // Nombre del proyecto y de la persona que solicita.
+  proyecto: string;
+  nombreSolicitante: string;
   poligono: Vertice[] | null;
   // Una solicitud puede pedir varios tipos de elemento; todas sus unidades comparten el número de solicitud.
   elementos: ElementoSolicitud[];
@@ -102,6 +106,8 @@ export class SolicitudesService {
               categoria: elemento.categoria,
               subcategoria: elemento.subcategoria,
               detalles: datos.detalles,
+              proyecto: datos.proyecto,
+              nombreSolicitante: datos.nombreSolicitante,
               cantidad: 1,
               solicitante,
               numero,
@@ -128,6 +134,8 @@ export class SolicitudesService {
       const plantilla = correoCodigosAsignados({
         reporteAdjunto: reporte !== null,
         detalles: primera.detalles,
+        proyecto: primera.proyecto,
+        nombreSolicitante: primera.nombreSolicitante,
         grupos: await Promise.all(
           grupos.map(async (grupo) => ({
             categoria: grupo[0].categoria,
@@ -166,7 +174,8 @@ export class SolicitudesService {
         'Nueva solicitud de materiales - Bitácora',
         `Se ha registrado una nueva solicitud de materiales.
 
-Solicitante: ${primera.solicitante}
+Proyecto: ${primera.proyecto}
+Solicitante: ${primera.nombreSolicitante} (${primera.solicitante})
 Elementos:
 ${lineas.join('\n')}
 Motivo: ${primera.detalles}
@@ -281,6 +290,8 @@ Ingresa a Bitácora para revisar esta solicitud.`,
       fecha: base.creadoEn,
       solicitante: base.solicitante,
       detalles: base.detalles,
+      proyecto: base.proyecto,
+      nombreSolicitante: base.nombreSolicitante,
       poligono: base.poligono,
       // Mapa de la zona de trabajo con el área marcada. Si no hay área, o el servicio no responde, el reporte sale sin imagen.
       imagenArea: base.poligono ? await this.imagenArea.generar(base.poligono) : null,
@@ -352,6 +363,7 @@ Ingresa a Bitácora para revisar esta solicitud.`,
         ...resumen,
         unidades: grupo.length,
         detalles: base.detalles,
+        proyecto: base.proyecto,
         creadoEn: base.creadoEn,
         poligono: base.poligono as [number, number][],
         ...(esAdmin ? { solicitante: base.solicitante } : {}),
