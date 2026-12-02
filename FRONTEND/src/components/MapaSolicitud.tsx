@@ -11,6 +11,7 @@ import Polyline from '@arcgis/core/geometry/Polyline'
 import Point from '@arcgis/core/geometry/Point'
 import LabelClass from '@arcgis/core/layers/support/LabelClass'
 import PopupTemplate from '@arcgis/core/PopupTemplate'
+import SimpleRenderer from '@arcgis/core/renderers/SimpleRenderer'
 import PictureMarkerSymbol from '@arcgis/core/symbols/PictureMarkerSymbol'
 import SimpleFillSymbol from '@arcgis/core/symbols/SimpleFillSymbol'
 import SimpleLineSymbol from '@arcgis/core/symbols/SimpleLineSymbol'
@@ -88,6 +89,39 @@ function urlDeCapa(id: number): string {
 
 // Único campo con etiqueta: el código de los postes. Los demás elementos se ven solo con su símbolo.
 const ETIQUETAS: Record<number, string> = { 11: 'CODIGOELEMENTO' }
+
+// Fondo mínimo: la silueta de las islas (capa de provincias) y las manzanas de la ciudad. No aparecen en la leyenda.
+const URL_ISLAS = 'https://gis.elecgalapagos.com.ec/server/rest/services/Hosted/provincias/FeatureServer/0'
+const ID_CAPA_MANZANAS = 18
+
+// Capas de fondo, sin ventana de detalles. Se dibujan a cualquier zoom (el servicio de islas trae escalas que la ocultarían).
+function capasDeFondo(): FeatureLayer[] {
+  const islas = new FeatureLayer({
+    url: URL_ISLAS,
+    title: 'Islas',
+    popupEnabled: false,
+    minScale: 0,
+    maxScale: 0,
+    renderer: new SimpleRenderer({
+      symbol: new SimpleFillSymbol({
+        color: [250, 249, 245, 1],
+        outline: new SimpleLineSymbol({ color: [140, 150, 162, 1], width: 0.8 }),
+      }),
+    }),
+  })
+  const manzanas = new FeatureLayer({
+    url: urlDeCapa(ID_CAPA_MANZANAS),
+    title: 'Manzanas',
+    popupEnabled: false,
+    renderer: new SimpleRenderer({
+      symbol: new SimpleFillSymbol({
+        color: [226, 222, 214, 1],
+        outline: new SimpleLineSymbol({ color: [165, 158, 148, 1], width: 0.6 }),
+      }),
+    }),
+  })
+  return [islas, manzanas]
+}
 
 // Solo se muestran las redes de media y baja tensión (aéreas y subterráneas), los postes y los transformadores.
 const CAPAS_VISIBLES = [6, 7, 8, 9, 11, 5]
@@ -196,7 +230,7 @@ interface Props {
   areas?: AreaDeTrabajo[]
 }
 
-// Mapa para marcar el área donde se usarán los materiales. Sin mapa de fondo: solo las capas de Geomática.
+// Mapa para marcar el área donde se usarán los materiales. Sin mapa de fondo: solo la silueta de las islas, las manzanas y las capas de la red.
 // Las capas de la red son las del servicio, con su simbología; los iconos propios los asigna el administrador.
 export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, areas }: Props) {
   const soloVerRef = useRef(soloVer)
@@ -246,12 +280,13 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       map: mapa,
       center: CENTRO,
       zoom: ZOOM_INICIAL,
-      background: { color: [245, 247, 249, 1] },
+      // Color del mar.
+      background: { color: [222, 234, 244, 1] },
       constraints: { lods: TileInfo.create().lods, maxZoom: ZOOM_MAXIMO },
     })
     const dibujoCapa = new GraphicsLayer({ title: 'Polígono' })
     const areasGrafico = new GraphicsLayer({ title: 'Áreas de trabajo' })
-    mapa.addMany([dibujoCapa, areasGrafico])
+    mapa.addMany([...capasDeFondo(), dibujoCapa, areasGrafico])
     dibujo.current = dibujoCapa
     areasCapa.current = areasGrafico
     vista.current = view

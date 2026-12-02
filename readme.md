@@ -58,7 +58,7 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - Las cuentas con rol de administrador entran al sistema aunque no tengan dominio institucional.
 
 - **Mapa (Galápagos):** el formulario de solicitud incluye un mapa. Cada clic agrega un punto del área donde se usarán los materiales (mínimo 3). Se guarda la latitud y longitud de cada punto en el campo `poligono` (`null` si no se marcó).
-  - Motor: ArcGIS Maps SDK for JavaScript (`@arcgis/core`), como el visor de Geomática. Sin mapa de fondo: solo se dibujan las capas de la red.
+  - Motor: ArcGIS Maps SDK for JavaScript (`@arcgis/core`), como el visor de Geomática. Sin mapa de fondo de calles: solo se ve la silueta de las islas (capa de provincias), las manzanas de la ciudad (capa Manzanas) y, encima, las capas de la red. El mar es el color de fondo.
   - Capas visibles: redes de media y baja tensión (aéreas y subterráneas), postes y transformadores de distribución. El resto de capas del servicio no aparece. Los datos se piden directo al servicio de Geomática ("RED PROVINCIAL 2026"), con su simbología y su escala mínima.
   - Símbolos: no cambian de tamaño con el zoom, así los postes y transformadores conservan su proporción y aspecto en cualquier nivel. Los iconos que asigna el administrador se dibujan a su tamaño real de imagen (constante `PUNTOS_POR_PIXEL` en `MapaSolicitud.tsx`), sin ampliarlos ni deformarlos.
   - Etiquetas: la única etiqueta es el código del poste (`CODIGOELEMENTO`).
