@@ -238,9 +238,10 @@ const CAPAS_VISIBLES = [6, 7, 8, 9, 11, 5]
 // Vista del formulario de solicitud: Santa Cruz.
 const CENTRO: [number, number] = [-90.4, -0.7]
 const ZOOM_INICIAL = 11
-// Vista de la pantalla principal: todo el archipiélago (sin las islas Darwin y Wolf, muy al norte). En una pantalla
-// grande queda en el zoom 9; en una pequeña baja un nivel para que no se corte ninguna isla.
-const EXTENSION_ARCHIPIELAGO = { xmin: -92.05, ymin: -1.5, xmax: -89.15, ymax: 0.7, spatialReference: { wkid: 4326 } }
+// Vista de la pantalla principal: siempre en el zoom 9, centrada en el archipiélago. En una pantalla grande se ven
+// todas las islas (menos Darwin y Wolf, muy al norte); en una pequeña hay que mover el mapa para ver las del borde.
+const CENTRO_ARCHIPIELAGO: [number, number] = [-90.6, -0.4]
+const ZOOM_PRINCIPAL = 9
 const ZOOM_MAXIMO = 19
 // Los símbolos miden lo mismo en cualquier zoom. Una imagen de N píxeles se dibuja a N píxeles (1 píxel = 0,75 puntos).
 const PUNTOS_POR_PIXEL = 0.75
@@ -399,7 +400,8 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     const view = new MapView({
       container: contenedor.current,
       map: mapa,
-      ...(soloVerRef.current ? { extent: EXTENSION_ARCHIPIELAGO } : { center: CENTRO, zoom: ZOOM_INICIAL }),
+      center: soloVerRef.current ? CENTRO_ARCHIPIELAGO : CENTRO,
+      zoom: soloVerRef.current ? ZOOM_PRINCIPAL : ZOOM_INICIAL,
       // Color del mar.
       background: { color: COLOR_MAR },
       constraints: { lods: TileInfo.create().lods, maxZoom: ZOOM_MAXIMO },
@@ -445,7 +447,8 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       alCambiar.current(nuevo)
     })
 
-    reactiveUtils.watch(() => view.zoom, (z) => setZoomActual(Math.round(z)))
+    // initial: lee el zoom real desde el principio (el mapa puede abrir en un zoom distinto al de la constante inicial).
+    reactiveUtils.watch(() => view.zoom, (z) => setZoomActual(Math.round(z)), { initial: true })
     // Al cambiar el zoom, solo se vuelve a dibujar el grosor de las redes.
     reactiveUtils.watch(() => view.zoom, (z) => {
       const grosor = grosorDeRedes(z)
@@ -455,7 +458,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
         if (!CAPAS_DE_REDES.includes(id)) continue
         estilizarRenderer(capaGis, id, iconosRef.current, originales.current.get(id) ?? null, grosor)
       }
-    })
+    }, { initial: true })
     // Un doble clic no debe acercar el mapa: al marcar puntos, dos clics seguidos son dos puntos.
     view.on('double-click', (evento) => evento.stopPropagation())
     // immediate-click responde al soltar el botón, sin esperar la ventana de doble clic: dos clics seguidos son dos puntos.
