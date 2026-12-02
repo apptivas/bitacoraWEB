@@ -13,6 +13,7 @@ import { ContadorCodigoEntity } from '../src/codigos/contador-codigo.entity';
 import { CodigoLiberadoEntity } from '../src/codigos/codigo-liberado.entity';
 import { ManualesModule } from '../src/manuales/manuales.module';
 import { MailService } from '../src/mail/mail.service';
+import { ImagenAreaService } from '../src/mapa/imagen-area.service';
 import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
 import { TurnstileService } from '../src/auth/turnstile.service';
 import { SolicitudEntity } from '../src/solicitudes/solicitud.entity';
@@ -73,6 +74,9 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
           return { messageId: 'prueba' };
         },
       })
+      // Nunca consultar Geomática desde las pruebas.
+      .overrideProvider(ImagenAreaService)
+      .useValue({ generar: async () => null })
       .overrideProvider(TurnstileService)
       .useValue(mockTurnstileService)
       .compile();

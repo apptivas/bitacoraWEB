@@ -1,4 +1,5 @@
 import PDFDocument from 'pdfkit';
+import type { ImagenArea } from '../mapa/imagen-area.service';
 import { Vertice } from '../mapa/poligono';
 
 // Reporte de una solicitud: un PDF por número de solicitud, con todas sus unidades y sus códigos.
@@ -17,6 +18,8 @@ export interface DatosComprobante {
   solicitante: string;
   detalles: string;
   poligono: Vertice[] | null;
+  // Imagen del mapa de la zona de trabajo, para dibujar el área sobre ella. Si falta, el reporte sale sin imagen.
+  imagenArea?: ImagenArea | null;
   // Una solicitud puede pedir varios tipos de elemento.
   elementos: ElementoComprobante[];
 }
@@ -69,6 +72,42 @@ export function generarComprobante(datos: DatosComprobante): Promise<Buffer> {
     titulo('UBICACIÓN');
     if (datos.poligono) {
       campo('Área marcada', `${datos.poligono.length} puntos (latitud, longitud)`);
+      if (datos.imagenArea) {
+        // Mapa de la zona con el área marcada encima, en una página donde quepa completo.
+        const { limites, imagen, ancho: anchoPx, alto: altoPx } = datos.imagenArea;
+        const margenes = documento.page.margins;
+        const ancho = documento.page.width - margenes.left - margenes.right;
+        const alto = (ancho * altoPx) / anchoPx;
+        if (documento.y + alto + 40 > documento.page.height - margenes.bottom) documento.addPage();
+        const x0 = margenes.left;
+        const y0 = documento.y + 6;
+        documento.image(imagen, x0, y0, { width: ancho, height: alto });
+        documento.rect(x0, y0, ancho, alto).lineWidth(0.5).strokeColor('#999999').stroke();
+        // Cada punto se ubica por su latitud y longitud dentro de los límites de la imagen.
+        const puntos = datos.poligono.map(([lat, lon]): [number, number] => [
+          x0 + ((lon - limites.minLon) / (limites.maxLon - limites.minLon)) * ancho,
+          y0 + ((limites.maxLat - lat) / (limites.maxLat - limites.minLat)) * alto,
+        ]);
+        documento.save();
+        documento.rect(x0, y0, ancho, alto).clip();
+        documento.lineWidth(1.8).fillOpacity(0.28).strokeOpacity(1);
+        documento.polygon(...puntos).fillAndStroke('#1b6b3a', '#1b6b3a');
+        documento.fillOpacity(1);
+        puntos.forEach(([x, y], i) => {
+          documento.circle(x, y, 3).fillAndStroke('#ffffff', '#1b6b3a');
+          documento.fillColor('#1b6b3a').font('Helvetica-Bold').fontSize(8).text(String(i + 1), x + 5, y - 10, { lineBreak: false });
+        });
+        documento.restore();
+        documento
+          .fillColor('#555555')
+          .font('Helvetica')
+          .fontSize(8)
+          .text('Área de trabajo marcada, con sus puntos numerados. Fondo: manzanas, redes, postes y transformadores de Geomática.', x0, y0 + alto + 5, {
+            width: ancho,
+          });
+        documento.fillColor('#000000').x = margenes.left;
+        documento.moveDown(0.5);
+      }
       datos.poligono.forEach(([lat, lon], i) => {
         documento.font('Helvetica').fontSize(9).text(`${String(i + 1).padStart(3, ' ')}.   ${lat.toFixed(6)}, ${lon.toFixed(6)}`);
       });

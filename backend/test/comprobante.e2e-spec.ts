@@ -14,6 +14,7 @@ import { OpcionCatalogoEntity } from '../src/catalogo/opcion-catalogo.entity';
 import { CodigoLiberadoEntity } from '../src/codigos/codigo-liberado.entity';
 import { ContadorCodigoEntity } from '../src/codigos/contador-codigo.entity';
 import { MailService } from '../src/mail/mail.service';
+import { ImagenAreaService } from '../src/mapa/imagen-area.service';
 import { SolicitudEntity } from '../src/solicitudes/solicitud.entity';
 import { SolicitudesModule } from '../src/solicitudes/solicitudes.module';
 import { UsuarioEntity } from '../src/usuarios/usuario.entity';
@@ -74,6 +75,9 @@ describe('Reporte PDF de solicitudes (e2e)', () => {
     })
       .overrideProvider(MailService)
       .useValue(mockMailService)
+      // Sin llamar a Geomática: una imagen de un píxel basta para comprobar que el reporte se arma con el mapa.
+      .overrideProvider(ImagenAreaService)
+      .useValue({ generar: async () => ({ imagen: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64'), ancho: 1600, alto: 1000, limites: { minLon: -90.4, maxLon: -90.2, minLat: -0.8, maxLat: -0.6 } }) })
       .overrideProvider(TurnstileService)
       .useValue(mockTurnstileService)
       .compile();

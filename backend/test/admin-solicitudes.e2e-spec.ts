@@ -13,6 +13,7 @@ import { ContadorCodigoEntity } from '../src/codigos/contador-codigo.entity';
 import { CodigoLiberadoEntity } from '../src/codigos/codigo-liberado.entity';
 import { TurnstileService } from '../src/auth/turnstile.service';
 import { MailService } from '../src/mail/mail.service';
+import { ImagenAreaService } from '../src/mapa/imagen-area.service';
 import { SolicitudEntity } from '../src/solicitudes/solicitud.entity';
 import { SolicitudesModule } from '../src/solicitudes/solicitudes.module';
 import { UsuarioEntity } from '../src/usuarios/usuario.entity';
@@ -63,6 +64,9 @@ describe('Panel de administración de solicitudes (e2e)', () => {
     })
       .overrideProvider(MailService)
       .useValue(mockMailService)
+      // Nunca consultar Geomática desde las pruebas.
+      .overrideProvider(ImagenAreaService)
+      .useValue({ generar: async () => null })
       .overrideProvider(TurnstileService)
       .useValue(mockTurnstileService)
       .compile();

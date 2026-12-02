@@ -61,4 +61,29 @@ describe('generarComprobante', () => {
     expect(dos.subarray(0, 5).toString()).toBe('%PDF-');
     expect(dos.length).toBeGreaterThan(uno.length);
   });
+
+  it('con la imagen del área genera un PDF válido, más grande que sin imagen', async () => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+    const poligono: [number, number][] = [
+      [-0.74, -90.31],
+      [-0.741, -90.31],
+      [-0.741, -90.312],
+    ];
+    const base = {
+      numero: 'SOL-0008',
+      fecha: new Date(),
+      solicitante: 'tecnico@elecgalapagos.com.ec',
+      detalles: 'Obra nueva',
+      poligono,
+      elementos: [{ categoria: 'Postes', subcategoria: null, cantidad: 1, codigos: ['143533'], especificaciones: 'Placa.' }],
+    };
+    const sin = await generarComprobante(base);
+    const con = await generarComprobante({
+      ...base,
+      imagenArea: { imagen: png, ancho: 1600, alto: 1000, limites: { minLon: -90.314, maxLon: -90.306, minLat: -0.7425, maxLat: -0.7375 } },
+    });
+    expect(con.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(con.subarray(-10).toString()).toContain('%%EOF');
+    expect(con.length).toBeGreaterThan(sin.length);
+  });
 });

@@ -9,6 +9,7 @@ import { SolicitudEntity } from './solicitud.entity';
 import { MailService } from '../mail/mail.service';
 import { aplicarFiltroCategorias, filtrarPorSubcategoria } from '../comun/filtro-categorias';
 import { CatalogoService } from '../catalogo/catalogo.service';
+import { ImagenAreaService } from '../mapa/imagen-area.service';
 import { Vertice, resumenPoligono } from '../mapa/poligono';
 
 // Destinatario de las notificaciones de nuevas solicitudes.
@@ -66,6 +67,7 @@ export class SolicitudesService {
     private readonly dataSource: DataSource,
     private readonly codigos: CodigosService,
     private readonly catalogo: CatalogoService,
+    private readonly imagenArea: ImagenAreaService,
   ) {}
 
   // Siguiente número de solicitud: uno más que el mayor usado. No depende de los ids de la base,
@@ -280,6 +282,8 @@ Ingresa a Bitácora para revisar esta solicitud.`,
       solicitante: base.solicitante,
       detalles: base.detalles,
       poligono: base.poligono,
+      // Mapa de la zona de trabajo con el área marcada. Si no hay área, o el servicio no responde, el reporte sale sin imagen.
+      imagenArea: base.poligono ? await this.imagenArea.generar(base.poligono) : null,
       elementos: await Promise.all(
         agruparPorTipo(filas).map(async (grupo) => ({
           categoria: await this.catalogo.etiquetaCategoria(grupo[0].categoria),
