@@ -908,21 +908,28 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
               {marcando
                 ? `Haz clic en el mapa para agregar puntos (${puntos}).`
                 : puntos === 0
-                  ? 'Pulsa «Marcar área» y haz clic en el mapa.'
+                  ? 'Pulsa «Marcar» y haz clic en el mapa.'
                   : `Área con ${puntos} ${puntos === 1 ? 'punto' : 'puntos'}${puntos >= 3 ? '. Arrastra los puntos para ajustarla.' : '.'}`}
             </span>
-            <button type="button" aria-pressed={marcando} className={marcando ? 'activo' : ''} onClick={() => setMarcando((v) => !v)}>
-              {marcando ? 'Terminar de marcar' : 'Marcar área'}
+            <button
+              type="button"
+              title={marcando ? 'Terminar de marcar puntos' : 'Marcar puntos del área en el mapa'}
+              aria-pressed={marcando}
+              className={marcando ? 'activo' : ''}
+              onClick={() => setMarcando((v) => !v)}
+            >
+              Marcar
             </button>
             <button
               type="button"
+              title="Deshacer el último punto"
               disabled={puntos === 0}
               onClick={() => onCambiar(puntos > 1 ? (poligono ?? []).slice(0, -1) : null)}
             >
-              Deshacer último punto
+              Deshacer
             </button>
-            <button type="button" disabled={puntos === 0} onClick={() => onCambiar(null)}>
-              Borrar área
+            <button type="button" title="Borrar toda el área" disabled={puntos === 0} onClick={() => onCambiar(null)}>
+              Borrar
             </button>
             <button type="button" className="principal" disabled={puntos < 3} onClick={() => onSolicitar?.()}>
               Solicitar

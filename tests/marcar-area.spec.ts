@@ -30,13 +30,13 @@ test('en el mapa principal se marca el área con los botones y se corrige', asyn
   await prepararInicio(page);
   const herramientas = page.getByRole('toolbar', { name: 'Marcar área de trabajo' });
   await expect(herramientas.getByRole('button', { name: 'Solicitar' })).toBeDisabled();
-  await expect(herramientas.getByRole('button', { name: 'Deshacer último punto' })).toBeDisabled();
+  await expect(herramientas.getByRole('button', { name: 'Deshacer', exact: true })).toBeDisabled();
 
-  // Sin pulsar «Marcar área», los clics no agregan puntos.
+  // Sin pulsar «Marcar», los clics no agregan puntos.
   await marcarPuntos(page, [[0.5, 0.5]]);
-  await expect(herramientas.getByText('Pulsa «Marcar área»')).toBeVisible();
+  await expect(herramientas.getByText('Pulsa «Marcar»')).toBeVisible();
 
-  await herramientas.getByRole('button', { name: 'Marcar área' }).click();
+  await herramientas.getByRole('button', { name: 'Marcar', exact: true }).click();
   await marcarPuntos(page, TRES);
   await expect(herramientas.getByText(/\(3\)/)).toBeVisible();
   await expect(herramientas.getByRole('button', { name: 'Solicitar' })).toBeEnabled();
@@ -45,19 +45,19 @@ test('en el mapa principal se marca el área con los botones y se corrige', asyn
   await marcarPuntos(page, [[0.7, 0.6]]);
   await expect(herramientas.getByText(/\(4\)/)).toBeVisible();
 
-  await herramientas.getByRole('button', { name: 'Deshacer último punto' }).click();
+  await herramientas.getByRole('button', { name: 'Deshacer', exact: true }).click();
   await expect(herramientas.getByText(/\(3\)/)).toBeVisible();
-  await herramientas.getByRole('button', { name: 'Terminar de marcar' }).click();
+  await herramientas.getByRole('button', { name: 'Marcar', exact: true }).click();
   await expect(herramientas.getByText('Área con 3 puntos')).toBeVisible();
 
-  await herramientas.getByRole('button', { name: 'Borrar área' }).click();
-  await expect(herramientas.getByText('Pulsa «Marcar área»')).toBeVisible();
+  await herramientas.getByRole('button', { name: 'Borrar', exact: true }).click();
+  await expect(herramientas.getByText('Pulsa «Marcar»')).toBeVisible();
   await expect(herramientas.getByRole('button', { name: 'Solicitar' })).toBeDisabled();
 });
 
 test('Solicitar lleva al formulario con el área ya marcada en un minimapa sin filtros', async ({ page }) => {
   await prepararInicio(page);
-  await page.getByRole('toolbar', { name: 'Marcar área de trabajo' }).getByRole('button', { name: 'Marcar área' }).click();
+  await page.getByRole('toolbar', { name: 'Marcar área de trabajo' }).getByRole('button', { name: 'Marcar', exact: true }).click();
   await marcarPuntos(page, TRES);
   await page.getByRole('button', { name: 'Solicitar', exact: true }).click();
 
@@ -66,7 +66,7 @@ test('Solicitar lleva al formulario con el área ya marcada en un minimapa sin f
   // El minimapa no tiene filtros de capas ni leyenda, ni deja marcar puntos.
   await expect(page.getByText('Capas de Geomática')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Leyenda' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Deshacer último punto' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Deshacer', exact: true })).toHaveCount(0);
 
   // El área se puede cambiar volviendo al mapa principal, donde sigue marcada.
   await page.getByRole('button', { name: 'Cambiar el área en el mapa principal' }).click();
