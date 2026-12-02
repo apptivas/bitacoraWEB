@@ -41,9 +41,9 @@ const FECHA = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle:
 // Redes de baja y media tensión (aéreas y subterráneas): se dibujan con un grosor que se lee bien.
 const CAPAS_DE_REDES = [6, 7, 8, 9]
 
-// En baja tensión (aérea y subterránea) no se muestran las acometidas (cables del poste a las casas, subtipos 7, 8 y 9)
-// ni las bajantes a las luminarias (subtipos 4, 5 y 6). El servicio las distingue por el campo SUBTIPO.
-const SIN_ACOMETIDAS_NI_BAJANTES = 'SUBTIPO IS NULL OR SUBTIPO NOT IN (4, 5, 6, 7, 8, 9)'
+// En baja tensión (aérea y subterránea) no se muestran las acometidas (cables a las casas, uso "Particular") ni las
+// bajantes a las luminarias (uso "Alumbrado Público"). El servicio las distingue por el uso del tramo (TIPOUSOTRAMO).
+const SIN_ACOMETIDAS_NI_BAJANTES = 'TIPOUSOTRAMO IS NULL OR TIPOUSOTRAMO NOT IN (1, 2)'
 const FILTRO_FIJO: Record<number, string> = { 6: SIN_ACOMETIDAS_NI_BAJANTES, 7: SIN_ACOMETIDAS_NI_BAJANTES }
 
 // Ramales a las casas: tramos de baja tensión que salen de un poste y terminan en el aire. El servicio los marca como
