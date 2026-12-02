@@ -92,8 +92,8 @@ function Icono({ children }: { children: ReactNode }) {
 }
 const IconoMarcar = () => (
   <Icono>
-    <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
-    <circle cx="12" cy="10" r="2.5" />
+    <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z" />
+    <path d="m15 5 4 4" />
   </Icono>
 )
 const IconoDeshacer = () => (
@@ -938,14 +938,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
           )}
         </form>
         {editable && (
-          <div className="herramientas-area" role="toolbar" aria-label="Marcar área de trabajo">
-            <span className="herramientas-estado" role="status">
-              {marcando
-                ? `Haz clic en el mapa para agregar puntos (${puntos}).`
-                : puntos === 0
-                  ? 'Pulsa el marcador y haz clic en el mapa.'
-                  : `Área con ${puntos} ${puntos === 1 ? 'punto' : 'puntos'}${puntos >= 3 ? '. Arrastra los puntos para ajustarla.' : '.'}`}
-            </span>
+          <div className="herramientas-area" role="toolbar" aria-label="Marcar área de trabajo" data-puntos={puntos} data-marcando={marcando}>
             <button
               type="button"
               aria-label="Marcar"

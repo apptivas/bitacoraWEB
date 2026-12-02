@@ -34,24 +34,24 @@ test('en el mapa principal se marca el área con los botones y se corrige', asyn
 
   // Sin pulsar el marcador, los clics no agregan puntos.
   await marcarPuntos(page, [[0.5, 0.5]]);
-  await expect(herramientas.getByText('Pulsa el marcador')).toBeVisible();
+  await expect(herramientas).toHaveAttribute('data-puntos', '0');
 
   await herramientas.getByRole('button', { name: 'Marcar', exact: true }).click();
   await marcarPuntos(page, TRES);
-  await expect(herramientas.getByText(/\(3\)/)).toBeVisible();
+  await expect(herramientas).toHaveAttribute('data-puntos', '3');
   await expect(herramientas.getByRole('button', { name: 'Solicitar' })).toBeEnabled();
 
   // Con el polígono ya formado, se sigue agregando puntos.
   await marcarPuntos(page, [[0.7, 0.6]]);
-  await expect(herramientas.getByText(/\(4\)/)).toBeVisible();
+  await expect(herramientas).toHaveAttribute('data-puntos', '4');
 
   await herramientas.getByRole('button', { name: 'Deshacer', exact: true }).click();
-  await expect(herramientas.getByText(/\(3\)/)).toBeVisible();
+  await expect(herramientas).toHaveAttribute('data-puntos', '3');
   await herramientas.getByRole('button', { name: 'Marcar', exact: true }).click();
-  await expect(herramientas.getByText('Área con 3 puntos')).toBeVisible();
+  await expect(herramientas).toHaveAttribute('data-puntos', '3');
 
   await herramientas.getByRole('button', { name: 'Borrar', exact: true }).click();
-  await expect(herramientas.getByText('Pulsa el marcador')).toBeVisible();
+  await expect(herramientas).toHaveAttribute('data-puntos', '0');
   await expect(herramientas.getByRole('button', { name: 'Solicitar' })).toBeDisabled();
 });
 
@@ -70,7 +70,7 @@ test('Solicitar lleva al formulario con el área ya marcada en un minimapa sin f
 
   // El área se puede cambiar volviendo al mapa principal, donde sigue marcada.
   await page.getByRole('button', { name: 'Cambiar el área en el mapa principal' }).click();
-  await expect(page.getByRole('toolbar', { name: 'Marcar área de trabajo' }).getByText('Área con 3 puntos')).toBeVisible();
+  await expect(page.getByRole('toolbar', { name: 'Marcar área de trabajo' })).toHaveAttribute('data-puntos', '3');
 });
 
 test('sin área marcada, el formulario invita a marcarla en el mapa principal', async ({ page }) => {
