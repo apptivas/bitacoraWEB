@@ -75,7 +75,11 @@ function plantillaDeDetalles(id: number): PopupTemplate | undefined {
     content: [{ type: 'text', text: detalle.campos.map(([campo, etiqueta]) => `<b>${etiqueta}:</b> {${campo}}`).join('<br>') }],
   })
 }
-const GROSOR_REDES_PX = 3
+// Las redes se adaptan al zoom: finas al alejar (1 pt en el zoom 11) y más anchas al acercar (4 pt en el zoom 19).
+function grosorDeRedes(zoom: number): number {
+  const t = Math.min(1, Math.max(0, (zoom - 11) / 8))
+  return 1 + 3 * t
+}
 
 // Vértice del polígono: [latitud, longitud].
 export type Vertice = [number, number]
@@ -190,12 +194,13 @@ function simboloPropio(icono: IconoPersonal): PictureMarkerSymbol {
   return new PictureMarkerSymbol({ url: icono.imagen, width: ancho * PUNTOS_POR_PIXEL, height: alto * PUNTOS_POR_PIXEL })
 }
 
-// Aplica el estilo de una capa: iconos propios y grosor de las redes. Nada cambia con el zoom.
+// Aplica el estilo de una capa: iconos propios (tamaño fijo) y grosor de las redes (según el zoom).
 function estilizarRenderer(
   capa: FeatureLayer,
   id: number,
   iconos: IconoPersonal[],
   original: FeatureLayer['renderer'],
+  grosorRedes: number,
 ) {
   // Sin renderizador original (la capa aún no lo tiene) no se toca nada.
   if (!original) return
@@ -212,7 +217,7 @@ function estilizarRenderer(
       nueva.symbol = simboloPropio(propio)
     } else if (CAPAS_DE_REDES.includes(id) && info.symbol?.type === 'simple-line') {
       // Las redes se ven más anchas, con el mismo color de cada alimentador.
-      nueva.symbol = new SimpleLineSymbol({ color: info.symbol.color, width: GROSOR_REDES_PX, style: info.symbol.style })
+      nueva.symbol = new SimpleLineSymbol({ color: info.symbol.color, width: grosorRedes, style: info.symbol.style })
     } else {
       return info
     }
@@ -243,6 +248,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   const originales = useRef(new Map<number, FeatureLayer['renderer']>())
   // Iconos propios vigentes, para aplicarlos al crear una capa.
   const iconosRef = useRef<IconoPersonal[]>([])
+  const grosorRef = useRef(grosorDeRedes(ZOOM_INICIAL))
   const areasRef = useRef<AreaDeTrabajo[]>([])
   // Mientras el mapa cancela la edición del polígono, sus eventos no deben guardar nada.
   const cancelandoRef = useRef(false)
@@ -315,6 +321,16 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     })
 
     reactiveUtils.watch(() => view.zoom, (z) => setZoomActual(Math.round(z)))
+    // Al cambiar el zoom, solo se vuelve a dibujar el grosor de las redes.
+    reactiveUtils.watch(() => view.zoom, (z) => {
+      const grosor = grosorDeRedes(z)
+      if (Math.abs(grosor - grosorRef.current) < 0.1) return
+      grosorRef.current = grosor
+      for (const [id, capaGis] of capasGis.current) {
+        if (!CAPAS_DE_REDES.includes(id)) continue
+        estilizarRenderer(capaGis, id, iconosRef.current, originales.current.get(id) ?? null, grosor)
+      }
+    })
     // Un doble clic no debe acercar el mapa: al marcar puntos, dos clics seguidos son dos puntos.
     view.on('double-click', (evento) => evento.stopPropagation())
     // immediate-click responde al soltar el botón, sin esperar la ventana de doble clic: dos clics seguidos son dos puntos.
@@ -425,7 +441,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       capaGis.load().then(() => {
         const original = capaGis.renderer ? capaGis.renderer.clone() : null
         originales.current.set(capa.id, original)
-        estilizarRenderer(capaGis, capa.id, iconosRef.current, original)
+        estilizarRenderer(capaGis, capa.id, iconosRef.current, original, grosorRef.current)
       }).catch(() => undefined)
     }
     // Las capas se crean una vez: las listas que llegan después solo añaden las que faltan.
@@ -450,7 +466,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   // Cuando cambian los iconos propios, se aplican a las capas ya cargadas.
   useEffect(() => {
     for (const [id, capaGis] of capasGis.current) {
-      estilizarRenderer(capaGis, id, iconos, originales.current.get(id) ?? null)
+      estilizarRenderer(capaGis, id, iconos, originales.current.get(id) ?? null, grosorRef.current)
     }
     iconosRef.current = iconos
   }, [iconos])
