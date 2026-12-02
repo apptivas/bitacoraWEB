@@ -57,8 +57,8 @@ describe('ImagenAreaService', () => {
     expect(direccion).toContain('layers=show:18,6,7,8,9,11,5');
     expect(direccion).toContain('f=image');
     // Sin acometidas ni bajantes en las redes de baja tensión.
-    expect(direccion).toContain('"6":"TIPOUSOTRAMO IS NULL OR TIPOUSOTRAMO NOT IN (1, 2)"');
-    expect(direccion).toContain('"7":"TIPOUSOTRAMO IS NULL OR TIPOUSOTRAMO NOT IN (1, 2)"');
+    expect(direccion).toContain('"6":"SUBTIPO IS NULL OR SUBTIPO NOT IN (4, 5, 6, 7, 8, 9)"');
+    expect(direccion).toContain('"7":"SUBTIPO IS NULL OR SUBTIPO NOT IN (4, 5, 6, 7, 8, 9)"');
   });
 
   it('oculta los ramales a las casas de las redes de baja tensión', async () => {
@@ -71,7 +71,7 @@ describe('ImagenAreaService', () => {
     const cuerpo = decodeURIComponent(String(fetchSimulado.mock.calls[0][1]?.body).replace(/\+/g, ' '));
     expect(cuerpo).toContain('OBJECTID NOT IN (101,102)');
     // La capa subterránea no tiene ramales: solo lleva el filtro de uso.
-    expect(cuerpo).toContain('"7":"TIPOUSOTRAMO IS NULL OR TIPOUSOTRAMO NOT IN (1, 2)"');
+    expect(cuerpo).toContain('"7":"SUBTIPO IS NULL OR SUBTIPO NOT IN (4, 5, 6, 7, 8, 9)"');
   });
 
   it('si no se pueden calcular los ramales, la imagen se pide igual con la red completa', async () => {
