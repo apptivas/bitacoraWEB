@@ -12,6 +12,7 @@ import Point from '@arcgis/core/geometry/Point'
 import LabelClass from '@arcgis/core/layers/support/LabelClass'
 import PopupTemplate from '@arcgis/core/PopupTemplate'
 import SimpleRenderer from '@arcgis/core/renderers/SimpleRenderer'
+import VectorTileLayer from '@arcgis/core/layers/VectorTileLayer'
 import PictureMarkerSymbol from '@arcgis/core/symbols/PictureMarkerSymbol'
 import SimpleFillSymbol from '@arcgis/core/symbols/SimpleFillSymbol'
 import SimpleLineSymbol from '@arcgis/core/symbols/SimpleLineSymbol'
@@ -94,25 +95,67 @@ function urlDeCapa(id: number): string {
 // Único campo con etiqueta: el código de los postes. Los demás elementos se ven solo con su símbolo.
 const ETIQUETAS: Record<number, string> = { 11: 'CODIGOELEMENTO' }
 
-// Fondo mínimo: la silueta de las islas (capa de provincias) y las manzanas de la ciudad. No aparecen en la leyenda.
+// Fondo mínimo: la costa de las islas y las manzanas de la ciudad. No aparecen en la leyenda.
 const URL_ISLAS = 'https://gis.elecgalapagos.com.ec/server/rest/services/Hosted/provincias/FeatureServer/0'
 const ID_CAPA_MANZANAS = 18
-
-// La costa de la capa de islas es poco precisa: de cerca, postes del muelle y de la orilla quedarían "en el mar".
-// Por eso la silueta solo se ve alejado (escala mayor que este valor, hasta cerca del zoom 16). Al acercar, el fondo
-// pasa a color de tierra y quedan solo las manzanas.
-const ESCALA_SILUETA_MINIMA = 7000
 const COLOR_MAR: [number, number, number, number] = [222, 234, 244, 1]
 const COLOR_TIERRA: [number, number, number, number] = [250, 249, 245, 1]
 
-// Capas de fondo, sin ventana de detalles. La silueta de las islas se oculta de cerca (ver ESCALA_SILUETA_MINIMA).
-function capasDeFondo(): FeatureLayer[] {
-  const islas = new FeatureLayer({
+// Costa precisa: del fondo vectorial de Esri se usan solo la tierra, el agua, la costa y los muelles (sin calles,
+// edificios ni nombres), pintados con los colores del mapa. Se pide directo, sin clave.
+const URL_COSTA_ESRI = 'https://basemaps.arcgis.com/arcgis/rest/services/World_Basemap_v2/VectorTileServer'
+const MAR_CSS = 'rgb(222,234,244)'
+const TIERRA_CSS = 'rgb(250,249,245)'
+const GRIS_COSTA_CSS = 'rgb(140,150,162)'
+
+interface CapaEstilo {
+  id: string
+  type: string
+  'source-layer'?: string
+  paint?: Record<string, unknown>
+  [propiedad: string]: unknown
+}
+
+// Devuelve la capa del estilo de Esri con los colores del mapa, o null si no se necesita.
+function pintarCapaDeCosta(capa: CapaEstilo): CapaEstilo | null {
+  const fuente = capa['source-layer'] ?? ''
+  const esAgua =
+    ['Marine area', 'Water area small scale', 'Water area medium scale', 'Water area large scale'].includes(fuente) ||
+    capa.id === 'Water area/Lake, river or bay'
+  if (capa.id === 'Land/Not ice' || capa.id === 'Port') return { ...capa, paint: { 'fill-color': TIERRA_CSS } }
+  // Las capas con trama (pantanos, playas, hielo) no se usan: solo las de color liso.
+  if (esAgua && capa.type === 'fill' && capa.paint && 'fill-color' in capa.paint) {
+    return { ...capa, paint: { 'fill-color': MAR_CSS, 'fill-outline-color': GRIS_COSTA_CSS } }
+  }
+  if (capa.id === 'Coastline') return { ...capa, paint: { 'line-color': GRIS_COSTA_CSS, 'line-width': 0.8 } }
+  if (capa.id === 'Special area of interest line/Dock or pier') {
+    return { ...capa, paint: { 'line-color': 'rgb(190,184,172)', 'line-width': 2 } }
+  }
+  return null
+}
+
+async function crearCapaDeCosta(): Promise<VectorTileLayer> {
+  const respuesta = await fetch(`${URL_COSTA_ESRI}/resources/styles/root.json`)
+  if (!respuesta.ok) throw new Error('No se pudo leer el estilo del fondo.')
+  const estilo = (await respuesta.json()) as { layers: CapaEstilo[] }
+  const capas = estilo.layers.flatMap((capa) => {
+    const pintada = pintarCapaDeCosta(capa)
+    return pintada ? [pintada] : []
+  })
+  return new VectorTileLayer({
+    title: 'Costa',
+    style: { version: 8, sources: { esri: { type: 'vector', url: URL_COSTA_ESRI } }, layers: capas },
+  })
+}
+
+// Respaldo si el fondo de Esri no responde: la silueta de las islas del servicio de provincias (costa poco precisa).
+function capaDeIslas(): FeatureLayer {
+  return new FeatureLayer({
     url: URL_ISLAS,
     title: 'Islas',
     popupEnabled: false,
     minScale: 0,
-    maxScale: ESCALA_SILUETA_MINIMA,
+    maxScale: 0,
     renderer: new SimpleRenderer({
       symbol: new SimpleFillSymbol({
         color: COLOR_TIERRA,
@@ -120,7 +163,11 @@ function capasDeFondo(): FeatureLayer[] {
       }),
     }),
   })
-  const manzanas = new FeatureLayer({
+}
+
+// Manzanas de la ciudad, sin ventana de detalles.
+function capaDeManzanas(): FeatureLayer {
+  return new FeatureLayer({
     url: urlDeCapa(ID_CAPA_MANZANAS),
     title: 'Manzanas',
     popupEnabled: false,
@@ -131,7 +178,6 @@ function capasDeFondo(): FeatureLayer[] {
       }),
     }),
   })
-  return [islas, manzanas]
 }
 
 // Solo se muestran las redes de media y baja tensión (aéreas y subterráneas), los postes y los transformadores.
@@ -242,7 +288,7 @@ interface Props {
   areas?: AreaDeTrabajo[]
 }
 
-// Mapa para marcar el área donde se usarán los materiales. Sin mapa de fondo: solo la silueta de las islas, las manzanas y las capas de la red.
+// Mapa para marcar el área donde se usarán los materiales. Sin mapa de calles: solo la costa de las islas, las manzanas y las capas de la red.
 // Las capas de la red son las del servicio, con su simbología; los iconos propios los asigna el administrador.
 export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, areas }: Props) {
   const soloVerRef = useRef(soloVer)
@@ -293,13 +339,22 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       map: mapa,
       center: CENTRO,
       zoom: ZOOM_INICIAL,
-      // Color del mar (de cerca pasa a color de tierra).
+      // Color del mar.
       background: { color: COLOR_MAR },
       constraints: { lods: TileInfo.create().lods, maxZoom: ZOOM_MAXIMO },
     })
     const dibujoCapa = new GraphicsLayer({ title: 'Polígono' })
     const areasGrafico = new GraphicsLayer({ title: 'Áreas de trabajo' })
-    mapa.addMany([...capasDeFondo(), dibujoCapa, areasGrafico])
+    mapa.addMany([capaDeManzanas(), dibujoCapa, areasGrafico])
+    // La costa va debajo de todo. Si el fondo de Esri no responde, se usa la silueta de provincias.
+    let activo = true
+    crearCapaDeCosta()
+      .then((costa) => {
+        if (activo) mapa.add(costa, 0)
+      })
+      .catch(() => {
+        if (activo) mapa.add(capaDeIslas(), 0)
+      })
     dibujo.current = dibujoCapa
     areasCapa.current = areasGrafico
     vista.current = view
@@ -328,14 +383,6 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     })
 
     reactiveUtils.watch(() => view.zoom, (z) => setZoomActual(Math.round(z)))
-    // De cerca no se ve la silueta de las islas: el fondo pasa de color de mar a color de tierra.
-    reactiveUtils.watch(
-      () => view.scale < ESCALA_SILUETA_MINIMA,
-      (cerca) => {
-        view.background = { color: cerca ? COLOR_TIERRA : COLOR_MAR }
-      },
-      { initial: true },
-    )
     // Al cambiar el zoom, solo se vuelve a dibujar el grosor de las redes.
     reactiveUtils.watch(() => view.zoom, (z) => {
       const grosor = grosorDeRedes(z)
@@ -373,6 +420,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     })
 
     return () => {
+      activo = false
       sketch.current?.destroy()
       sketch.current = null
       view.destroy()
