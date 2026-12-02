@@ -32,6 +32,10 @@ import type { AreaDeTrabajo } from '../api/solicitudes'
 
 const FECHA = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle: 'short' })
 
+// Redes de baja y media tensión (aéreas y subterráneas): se dibujan con un grosor que se lee bien.
+const CAPAS_DE_REDES = [6, 7, 8, 9]
+const GROSOR_REDES_PX = 3
+
 // Vértice del polígono: [latitud, longitud].
 export type Vertice = [number, number]
 
@@ -95,9 +99,15 @@ function aplicarIconosPersonales(capa: FeatureLayer, id: number, iconos: IconoPe
   copia.uniqueValueInfos = (original.uniqueValueInfos ?? []).map((info) => {
     const valor = String(info.value)
     const propio = iconos.find((i) => i.capa === id && (i.valor === valor || i.valor === '*'))
-    if (!propio) return info
     const nueva = info.clone()
-    nueva.symbol = new PictureMarkerSymbol({ url: propio.imagen, width: propio.ancho, height: propio.alto })
+    if (propio) {
+      nueva.symbol = new PictureMarkerSymbol({ url: propio.imagen, width: propio.ancho, height: propio.alto })
+    } else if (CAPAS_DE_REDES.includes(id) && info.symbol?.type === 'simple-line') {
+      // Las redes se ven más anchas, con el mismo color de cada alimentador.
+      nueva.symbol = new SimpleLineSymbol({ color: info.symbol.color, width: GROSOR_REDES_PX, style: info.symbol.style })
+    } else {
+      return info
+    }
     return nueva
   })
   capa.set({ renderer: copia })
