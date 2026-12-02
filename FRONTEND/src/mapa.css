@@ -298,12 +298,19 @@
 }
 
 /* Buscador de códigos seriales, arriba a la derecha del mapa principal. */
-.busqueda-mapa {
+/* Columna de la esquina superior derecha: el buscador y, debajo, las herramientas del área. */
+.columna-mapa {
   position: absolute;
   top: 12px;
   right: 12px;
   z-index: 700;
   width: min(340px, calc(100% - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.busqueda-mapa {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -390,19 +397,13 @@
   color: #5b6b76;
 }
 
-/* Herramientas para marcar el área en el mapa principal (abajo, al centro). */
+/* Herramientas para marcar el área en el mapa principal (debajo del buscador). */
 .herramientas-area {
-  position: absolute;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 700;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  max-width: calc(100% - 24px);
   padding: 8px;
   background: #fff;
   border: 1px solid var(--borde);
@@ -418,7 +419,8 @@
 }
 
 .herramientas-area button {
-  padding: 7px 12px;
+  flex: 1 1 calc(50% - 6px);
+  padding: 7px 10px;
   border: 1px solid var(--borde);
   border-radius: 8px;
   background: #fff;

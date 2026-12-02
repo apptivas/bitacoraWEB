@@ -870,6 +870,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
         </div>
         {aviso && <p className="mensaje aviso" role="status">{aviso}</p>}
         {leyenda}
+        <div className="columna-mapa">
         <form className="busqueda-mapa" role="search" onSubmit={buscarCodigo}>
           <div className="busqueda-fila">
             <input
@@ -928,6 +929,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
             </button>
           </div>
         )}
+        </div>
         {areaElegida && (
           <aside className="panel-area" aria-label="Detalles del área de trabajo">
             <div className="panel-area-cabecera">
