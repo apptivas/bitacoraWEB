@@ -122,10 +122,13 @@ function pintarCapaDeCosta(capa: CapaEstilo): CapaEstilo | null {
   const esAgua =
     ['Marine area', 'Water area small scale', 'Water area medium scale', 'Water area large scale'].includes(fuente) ||
     capa.id === 'Water area/Lake, river or bay'
-  if (capa.id === 'Land/Not ice' || capa.id === 'Port') return { ...capa, paint: { 'fill-color': TIERRA_CSS } }
+  // El contorno gris va en la tierra: el de los polígonos de agua dibujaría líneas sueltas en el mar.
+  if (capa.id === 'Land/Not ice' || capa.id === 'Port') {
+    return { ...capa, paint: { 'fill-color': TIERRA_CSS, 'fill-outline-color': GRIS_COSTA_CSS } }
+  }
   // Las capas con trama (pantanos, playas, hielo) no se usan: solo las de color liso.
   if (esAgua && capa.type === 'fill' && capa.paint && 'fill-color' in capa.paint) {
-    return { ...capa, paint: { 'fill-color': MAR_CSS, 'fill-outline-color': GRIS_COSTA_CSS } }
+    return { ...capa, paint: { 'fill-color': MAR_CSS } }
   }
   if (capa.id === 'Coastline') return { ...capa, paint: { 'line-color': GRIS_COSTA_CSS, 'line-width': 0.8 } }
   if (capa.id === 'Special area of interest line/Dock or pier') {
@@ -183,8 +186,12 @@ function capaDeManzanas(): FeatureLayer {
 // Solo se muestran las redes de media y baja tensión (aéreas y subterráneas), los postes y los transformadores.
 const CAPAS_VISIBLES = [6, 7, 8, 9, 11, 5]
 
+// Vista del formulario de solicitud: Santa Cruz.
 const CENTRO: [number, number] = [-90.4, -0.7]
 const ZOOM_INICIAL = 11
+// Vista de la pantalla principal: todo el archipiélago (sin las islas Darwin y Wolf, muy al norte). En una pantalla
+// grande queda en el zoom 9; en una pequeña baja un nivel para que no se corte ninguna isla.
+const EXTENSION_ARCHIPIELAGO = { xmin: -92.05, ymin: -1.5, xmax: -89.15, ymax: 0.7, spatialReference: { wkid: 4326 } }
 const ZOOM_MAXIMO = 19
 // Los símbolos miden lo mismo en cualquier zoom. Una imagen de N píxeles se dibuja a N píxeles (1 píxel = 0,75 puntos).
 const PUNTOS_POR_PIXEL = 0.75
@@ -337,8 +344,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     const view = new MapView({
       container: contenedor.current,
       map: mapa,
-      center: CENTRO,
-      zoom: ZOOM_INICIAL,
+      ...(soloVerRef.current ? { extent: EXTENSION_ARCHIPIELAGO } : { center: CENTRO, zoom: ZOOM_INICIAL }),
       // Color del mar.
       background: { color: COLOR_MAR },
       constraints: { lods: TileInfo.create().lods, maxZoom: ZOOM_MAXIMO },
