@@ -54,6 +54,25 @@ describe('correoCodigosAsignados', () => {
     expect(correo.mensaje).not.toContain('Recuerda que');
   });
 
+  it('las especificaciones de marcado van al final, después de todos los códigos, y sin repetirse por categoría', () => {
+    const correo = correoCodigosAsignados({
+      detalles: 'Obra nueva',
+      grupos: [
+        { categoria: 'poste', nombreCategoria: 'Postes', subcategoriaEtiqueta: '12 m', unidades: [{ numero: 'SOL-0011', codigo: '143533' }] },
+        { categoria: 'poste', nombreCategoria: 'Postes', subcategoriaEtiqueta: '9 m', unidades: [{ numero: 'SOL-0011', codigo: '143534' }] },
+        { categoria: 'pozo', nombreCategoria: 'Pozos', subcategoriaEtiqueta: null, unidades: [{ numero: 'SOL-0011', codigo: 'EEPG0101' }] },
+      ],
+    });
+    const mensaje = correo.mensaje;
+    const ultimoCodigo = mensaje.lastIndexOf('EEPG0101');
+    const recuerda = mensaje.indexOf('Recuerda que:');
+    expect(recuerda).toBeGreaterThan(ultimoCodigo);
+    // Los postes tienen un solo bloque de especificaciones aunque haya dos tipos de poste.
+    expect(mensaje.match(/Placa metálica de aluminio/g)).toHaveLength(1);
+    expect(mensaje).toContain('Marcado en el exterior de la tapa');
+    expect(mensaje.indexOf('Elemento: Pozos')).toBeLessThan(recuerda);
+  });
+
   it('con varios tipos de elemento lista cada uno con sus códigos y su número compartido', () => {
     const correo = correoCodigosAsignados({
       detalles: 'Obra nueva',

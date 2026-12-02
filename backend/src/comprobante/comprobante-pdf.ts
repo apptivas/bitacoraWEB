@@ -64,10 +64,6 @@ export function generarComprobante(datos: DatosComprobante): Promise<Buffer> {
       elemento.codigos.forEach((codigo, i) => {
         documento.font('Helvetica').fontSize(10).text(`${String(i + 1).padStart(3, ' ')}.   ${codigo}`);
       });
-      if (elemento.especificaciones) {
-        documento.moveDown(0.3).font('Helvetica-Bold').fontSize(10).text('Especificaciones de marcado:');
-        documento.font('Helvetica').fontSize(10).text(elemento.especificaciones, { align: 'left' });
-      }
     });
 
     titulo('UBICACIÓN');
@@ -78,6 +74,23 @@ export function generarComprobante(datos: DatosComprobante): Promise<Buffer> {
       });
     } else {
       campo('Área marcada', 'Por marcar en el mapa');
+    }
+
+    // Las especificaciones de marcado van al final, para no cortar la lectura de los códigos.
+    // Una vez por categoría, aunque haya varios tipos de la misma.
+    const vistas = new Set<string>();
+    const conEspecificaciones = datos.elementos.filter((e) => {
+      if (!e.especificaciones || vistas.has(e.categoria)) return false;
+      vistas.add(e.categoria);
+      return true;
+    });
+    if (conEspecificaciones.length > 0) {
+      titulo('ESPECIFICACIONES DE MARCADO');
+      conEspecificaciones.forEach((elemento) => {
+        if (datos.elementos.length > 1) documento.font('Helvetica-Bold').fontSize(10).text(`${elemento.categoria}:`);
+        documento.font('Helvetica').fontSize(10).text(elemento.especificaciones, { align: 'left' });
+        documento.moveDown(0.4);
+      });
     }
 
     documento.moveDown(2);

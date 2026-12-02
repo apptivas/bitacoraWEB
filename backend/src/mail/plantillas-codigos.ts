@@ -52,17 +52,24 @@ export function correoCodigosAsignados(datos: DatosCorreoCodigos): CorreoPlantil
     const lista = grupo.unidades
       .map((u, i) => `  ${String(i + 1).padStart(2, ' ')}. ${u.codigo}`)
       .join('\n');
-    const especificaciones = ESPECIFICACIONES[grupo.categoria] ?? '';
     return `Elemento: ${grupo.nombreCategoria}${grupo.subcategoriaEtiqueta ? ` (${grupo.subcategoriaEtiqueta})` : ''}
 Cantidad: ${grupo.unidades.length}
 
 Códigos asignados:
-${lista}
-${especificaciones ? `
-Recuerda que:
-${especificaciones}
-` : ''}`;
+${lista}`;
   });
+
+  // Las especificaciones de marcado van al final, para no cortar la lectura de los códigos.
+  // Una vez por categoría, aunque haya varios tipos de la misma.
+  const vistas = new Set<string>();
+  const especificaciones: string[] = [];
+  for (const grupo of datos.grupos) {
+    const texto = ESPECIFICACIONES[grupo.categoria] ?? '';
+    if (!texto || vistas.has(grupo.categoria)) continue;
+    vistas.add(grupo.categoria);
+    especificaciones.push(datos.grupos.length > 1 ? `${grupo.nombreCategoria}:\n${texto}` : texto);
+  }
+  const recuerda = especificaciones.length > 0 ? `Recuerda que:\n${especificaciones.join('\n\n')}\n\n` : '';
 
   return {
     asunto: 'Solicitud registrada: códigos de identificación asignados',
@@ -75,6 +82,6 @@ A continuación se te asignan los códigos de identificación de los materiales 
 
 ${bloques.join('\n----------------------------------------\n\n')}
 
-Este es un mensaje automático de la Bitácora de elementos de ELECGALAPAGOS S.A.`,
+${recuerda}Este es un mensaje automático de la Bitácora de elementos de ELECGALAPAGOS S.A.`,
   };
 }
