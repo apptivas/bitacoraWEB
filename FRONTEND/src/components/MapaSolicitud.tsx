@@ -75,10 +75,10 @@ function plantillaDeDetalles(id: number): PopupTemplate | undefined {
     content: [{ type: 'text', text: detalle.campos.map(([campo, etiqueta]) => `<b>${etiqueta}:</b> {${campo}}`).join('<br>') }],
   })
 }
-// Las redes se adaptan al zoom: finas al alejar (1 pt en el zoom 11) y más anchas al acercar (4 pt en el zoom 19).
+// Las redes se adaptan al zoom: más anchas al alejar (3 pt en el zoom 11) y más finas al acercar (1 pt en el zoom 19).
 function grosorDeRedes(zoom: number): number {
   const t = Math.min(1, Math.max(0, (zoom - 11) / 8))
-  return 1 + 3 * t
+  return 3 - 2 * t
 }
 
 // Vértice del polígono: [latitud, longitud].
