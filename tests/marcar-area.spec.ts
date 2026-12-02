@@ -32,9 +32,9 @@ test('en el mapa principal se marca el área con los botones y se corrige', asyn
   await expect(herramientas.getByRole('button', { name: 'Solicitar' })).toBeDisabled();
   await expect(herramientas.getByRole('button', { name: 'Deshacer', exact: true })).toBeDisabled();
 
-  // Sin pulsar «Marcar», los clics no agregan puntos.
+  // Sin pulsar el marcador, los clics no agregan puntos.
   await marcarPuntos(page, [[0.5, 0.5]]);
-  await expect(herramientas.getByText('Pulsa «Marcar»')).toBeVisible();
+  await expect(herramientas.getByText('Pulsa el marcador')).toBeVisible();
 
   await herramientas.getByRole('button', { name: 'Marcar', exact: true }).click();
   await marcarPuntos(page, TRES);
@@ -51,7 +51,7 @@ test('en el mapa principal se marca el área con los botones y se corrige', asyn
   await expect(herramientas.getByText('Área con 3 puntos')).toBeVisible();
 
   await herramientas.getByRole('button', { name: 'Borrar', exact: true }).click();
-  await expect(herramientas.getByText('Pulsa «Marcar»')).toBeVisible();
+  await expect(herramientas.getByText('Pulsa el marcador')).toBeVisible();
   await expect(herramientas.getByRole('button', { name: 'Solicitar' })).toBeDisabled();
 });
 

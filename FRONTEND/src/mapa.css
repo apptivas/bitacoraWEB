@@ -400,13 +400,14 @@
 /* Herramientas para marcar el área en el mapa principal (debajo del buscador): botones sueltos y compactos. */
 .herramientas-area {
   align-self: flex-end;
-  width: 104px;
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: 4px;
 }
 
 .herramientas-estado {
+  max-width: 130px;
   padding: 3px 6px;
   background: #fff;
   border: 1px solid var(--borde);
@@ -419,7 +420,11 @@
 }
 
 .herramientas-area button {
-  padding: 3px 6px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
   border: 1px solid var(--borde);
   border-radius: 6px;
   background: #fff;

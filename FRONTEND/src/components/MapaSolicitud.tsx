@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import EsriMap from '@arcgis/core/Map'
 import TileInfo from '@arcgis/core/layers/support/TileInfo'
 import * as reactiveUtils from '@arcgis/core/core/reactiveUtils'
@@ -81,6 +81,41 @@ function grosorDeRedes(zoom: number): number {
   const t = Math.min(1, Math.max(0, (zoom - 11) / 8))
   return 3 - 2 * t
 }
+
+// Iconos de los botones del área (el nombre de cada botón va en su aria-label y su descripción en title).
+function Icono({ children }: { children: ReactNode }) {
+  return (
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {children}
+    </svg>
+  )
+}
+const IconoMarcar = () => (
+  <Icono>
+    <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
+    <circle cx="12" cy="10" r="2.5" />
+  </Icono>
+)
+const IconoDeshacer = () => (
+  <Icono>
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+  </Icono>
+)
+const IconoBorrar = () => (
+  <Icono>
+    <path d="M3 6h18" />
+    <path d="M8 6V4h8v2" />
+    <path d="M6 6l1 14h10l1-14" />
+    <path d="M10 11v6M14 11v6" />
+  </Icono>
+)
+const IconoSolicitar = () => (
+  <Icono>
+    <path d="M22 2 11 13" />
+    <path d="M22 2l-7 20-4-9-9-4z" />
+  </Icono>
+)
 
 // Vértice del polígono: [latitud, longitud].
 export type Vertice = [number, number]
@@ -908,31 +943,40 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
               {marcando
                 ? `Haz clic en el mapa para agregar puntos (${puntos}).`
                 : puntos === 0
-                  ? 'Pulsa «Marcar» y haz clic en el mapa.'
+                  ? 'Pulsa el marcador y haz clic en el mapa.'
                   : `Área con ${puntos} ${puntos === 1 ? 'punto' : 'puntos'}${puntos >= 3 ? '. Arrastra los puntos para ajustarla.' : '.'}`}
             </span>
             <button
               type="button"
-              title={marcando ? 'Terminar de marcar puntos' : 'Marcar puntos del área en el mapa'}
+              aria-label="Marcar"
+              title={marcando ? 'Marcar: terminar de marcar puntos' : 'Marcar: agregar puntos del área en el mapa'}
               aria-pressed={marcando}
               className={marcando ? 'activo' : ''}
               onClick={() => setMarcando((v) => !v)}
             >
-              Marcar
+              <IconoMarcar />
             </button>
             <button
               type="button"
-              title="Deshacer el último punto"
+              aria-label="Deshacer"
+              title="Deshacer: quitar el último punto"
               disabled={puntos === 0}
               onClick={() => onCambiar(puntos > 1 ? (poligono ?? []).slice(0, -1) : null)}
             >
-              Deshacer
+              <IconoDeshacer />
             </button>
-            <button type="button" title="Borrar toda el área" disabled={puntos === 0} onClick={() => onCambiar(null)}>
-              Borrar
+            <button type="button" aria-label="Borrar" title="Borrar: quitar toda el área" disabled={puntos === 0} onClick={() => onCambiar(null)}>
+              <IconoBorrar />
             </button>
-            <button type="button" className="principal" disabled={puntos < 3} onClick={() => onSolicitar?.()}>
-              Solicitar
+            <button
+              type="button"
+              className="principal"
+              aria-label="Solicitar"
+              title="Solicitar: ir al formulario con el área marcada"
+              disabled={puntos < 3}
+              onClick={() => onSolicitar?.()}
+            >
+              <IconoSolicitar />
             </button>
           </div>
         )}
