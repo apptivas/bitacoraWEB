@@ -1,7 +1,7 @@
 import PDFDocument from 'pdfkit';
 import { Vertice } from '../mapa/poligono';
 
-// Comprobante de una solicitud: un PDF por número de solicitud, con todas sus unidades y sus códigos.
+// Reporte de una solicitud: un PDF por número de solicitud, con todas sus unidades y sus códigos.
 // Un tipo de elemento de la solicitud, con sus unidades y códigos.
 export interface ElementoComprobante {
   categoria: string;
@@ -46,7 +46,7 @@ export function generarComprobante(datos: DatosComprobante): Promise<Buffer> {
 
     documento.font('Helvetica-Bold').fontSize(14).fillColor('#0b4f6c').text('ELECGALAPAGOS S.A.');
     documento.font('Helvetica').fontSize(10).fillColor('#000').text('Bitácora de elementos de red eléctrica');
-    documento.moveDown(0.6).font('Helvetica-Bold').fontSize(16).text('COMPROBANTE DE SOLICITUD');
+    documento.moveDown(0.6).font('Helvetica-Bold').fontSize(16).text('REPORTE DE SOLICITUD');
 
     documento.moveDown(0.6);
     campo('Número de solicitud', datos.numero);

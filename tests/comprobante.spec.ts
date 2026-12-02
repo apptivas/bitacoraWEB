@@ -8,7 +8,7 @@ const filas = [
   { id: 3, numero: 'SOL-0006', codigo: 'EEPG2064', cantidad: 1, categoria: 'pozo', subcategoria: 'tapa_metal', solicitante: 'tecnico@elecgalapagos.com.ec', puedeEliminar: false, detalles: 'Nuevo', ubicacion: null, creadoEn: '2026-11-28T10:00:00Z' },
 ];
 
-test('el historial ofrece el comprobante PDF una vez por número de solicitud', async ({ page }) => {
+test('el historial ofrece el reporte PDF una vez por número de solicitud', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('bitacora.token', 'token-simulado'));
   await simularCatalogo(page);
   await page.route(/\/auth\/perfil$/, (ruta) =>
@@ -23,7 +23,7 @@ test('el historial ofrece el comprobante PDF una vez por número de solicitud', 
   await expect(page.getByRole('button', { name: 'Descargar PDF' })).toHaveCount(2);
 });
 
-test('descargar el comprobante entrega un archivo con el número de la solicitud', async ({ page }) => {
+test('descargar el reporte entrega un archivo con el número de la solicitud', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('bitacora.token', 'token-simulado'));
   await simularCatalogo(page);
   await page.route(/\/auth\/perfil$/, (ruta) =>
@@ -39,5 +39,5 @@ test('descargar el comprobante entrega un archivo con el número de la solicitud
   const descarga = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Descargar PDF' }).first().click();
   const archivo = await descarga;
-  expect(archivo.suggestedFilename()).toBe('comprobante-SOL-0005.pdf');
+  expect(archivo.suggestedFilename()).toBe('reporte-SOL-0005.pdf');
 });

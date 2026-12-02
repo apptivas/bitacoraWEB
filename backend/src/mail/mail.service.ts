@@ -7,6 +7,13 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createTransport, Transporter } from 'nodemailer';
 
+// Archivo adjunto de un correo, por ejemplo el reporte PDF de una solicitud.
+export interface AdjuntoCorreo {
+  nombre: string;
+  contenido: Buffer;
+  tipo: string;
+}
+
 @Injectable()
 export class MailService {
   private transporter: Transporter;
@@ -37,6 +44,7 @@ export class MailService {
     destinatario: string,
     asunto: string,
     mensaje: string,
+    adjuntos: AdjuntoCorreo[] = [],
   ) {
     try {
       const resultado = await this.transporter.sendMail({
@@ -44,6 +52,9 @@ export class MailService {
         to: destinatario,
         subject: asunto,
         text: mensaje,
+        ...(adjuntos.length > 0
+          ? { attachments: adjuntos.map((a) => ({ filename: a.nombre, content: a.contenido, contentType: a.tipo })) }
+          : {}),
       });
 
       // Registro de la respuesta del servidor SMTP: direcciones aceptadas y rechazadas.

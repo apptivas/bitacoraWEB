@@ -21,7 +21,7 @@ import { UsuariosModule } from '../src/usuarios/usuarios.module';
 import { mockMailService } from './mock-correo';
 import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
 
-describe('Comprobante PDF de solicitudes (e2e)', () => {
+describe('Reporte PDF de solicitudes (e2e)', () => {
   let app: INestApplication<App>;
   let tokenA: string;
   let tokenB: string;
@@ -112,10 +112,10 @@ describe('Comprobante PDF de solicitudes (e2e)', () => {
     await app.close();
   });
 
-  it('el solicitante descarga su comprobante en PDF', async () => {
+  it('el solicitante descarga el reporte de su solicitud en PDF', async () => {
     const res = await descargar(`/solicitudes/numero/${numero}/comprobante`, tokenA).expect(200);
     expect(res.headers['content-type']).toContain('application/pdf');
-    expect(res.headers['content-disposition']).toContain(`comprobante-${numero}.pdf`);
+    expect(res.headers['content-disposition']).toContain(`reporte-${numero}.pdf`);
     expect((res.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
   });
 

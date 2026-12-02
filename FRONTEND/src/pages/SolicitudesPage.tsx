@@ -63,7 +63,7 @@ function TablaSolicitudes({
   accion?: (s: Solicitud) => ReactNode
 }) {
   const [errorComprobante, setErrorComprobante] = useState<string | null>(null)
-  // Un botón de comprobante por número: se muestra en la primera fila de cada solicitud.
+  // Un botón de reporte por número: se muestra en la primera fila de cada solicitud.
   const primerasIds = new Set<number>()
   const numerosVistos = new Set<string>()
   for (const s of solicitudes ?? []) {
@@ -78,7 +78,7 @@ function TablaSolicitudes({
     try {
       await descargarComprobante(numero)
     } catch (err) {
-      setErrorComprobante(err instanceof Error ? err.message : 'No se pudo descargar el comprobante.')
+      setErrorComprobante(err instanceof Error ? err.message : 'No se pudo descargar el reporte.')
     }
   }
   const columnas = accion ? 11 : 10
@@ -115,7 +115,7 @@ function TablaSolicitudes({
           <th>Motivo</th>
           <th>Categoría</th>
           <th>Ubicación (coordenadas)</th>
-          <th>Comprobante</th>
+          <th>Reporte</th>
           {accion && <th>Acciones</th>}
         </tr>
       </thead>
@@ -194,11 +194,11 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
   const [formulario, setFormulario] = useState<FormularioSolicitud>(() => crearFormulario(inicial))
   const [enviando, setEnviando] = useState(false)
   const [mensaje, setMensaje] = useState<{ tipo: 'error' | 'exito'; texto: string } | null>(null)
-  // Número de la última solicitud registrada, para descargar su comprobante.
+  // Número de la última solicitud registrada, para descargar su reporte.
   const [ultimoNumero, setUltimoNumero] = useState<string | null>(null)
   // Solicitud elegida en el historial, para verla en el mapa.
   const [seleccionadaId, setSeleccionadaId] = useState<number | null>(null)
-  // Al registrar una solicitud, la pantalla baja hasta el mensaje y el botón del comprobante.
+  // Al registrar una solicitud, la pantalla baja hasta el mensaje y el botón del reporte.
   useEffect(() => {
     if (mensaje?.tipo === 'exito' && ultimoNumero) {
       document.querySelector('.mensaje.exito')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -550,7 +550,7 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
                     )
                   }
                 >
-                  Descargar comprobante PDF
+                  Descargar reporte PDF
                 </button>
               )}
 

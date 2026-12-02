@@ -39,6 +39,8 @@ export interface GrupoCorreoCodigos {
 }
 
 export interface DatosCorreoCodigos {
+  // true si el reporte PDF de la solicitud va adjunto al correo.
+  reporteAdjunto?: boolean;
   detalles: string;
   // Una solicitud puede pedir varios tipos de elemento.
   grupos: GrupoCorreoCodigos[];
@@ -80,7 +82,7 @@ Detalles: ${datos.detalles}
 
 A continuación se te asignan los códigos de identificación de los materiales solicitados:
 
-${bloques.join('\n----------------------------------------\n\n')}
+${datos.reporteAdjunto ? 'Adjuntamos el reporte de tu solicitud en formato PDF.\n\n' : ''}${bloques.join('\n----------------------------------------\n\n')}
 
 ${recuerda}Este es un mensaje automático de la Bitácora de elementos de ELECGALAPAGOS S.A.`,
   };

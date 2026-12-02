@@ -25,6 +25,7 @@ interface CorreoEnviado {
   destinatario: string;
   asunto: string;
   mensaje: string;
+  adjuntos: { nombre: string; contenido: Buffer; tipo: string }[];
 }
 
 describe('Solicitudes de códigos y manual (e2e)', () => {
@@ -67,8 +68,8 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
       // Nunca enviar correos reales desde las pruebas.
       .overrideProvider(MailService)
       .useValue({
-        enviarCorreo: async (destinatario: string, asunto: string, mensaje: string) => {
-          correos.push({ destinatario, asunto, mensaje });
+        enviarCorreo: async (destinatario: string, asunto: string, mensaje: string, adjuntos: CorreoEnviado['adjuntos'] = []) => {
+          correos.push({ destinatario, asunto, mensaje, adjuntos });
           return { messageId: 'prueba' };
         },
       })
@@ -198,6 +199,15 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     const aviso = correos.filter((c) => c.destinatario === 'tecnico.a@elecgalapagos.com.ec' && c.mensaje.includes(numero));
     expect(aviso).toHaveLength(1);
     expect(aviso[0].mensaje.match(/Elemento: /g)).toHaveLength(2);
+
+    // El correo lleva el reporte PDF de la solicitud adjunto, y el aviso al administrador no.
+    expect(aviso[0].mensaje).toContain('Adjuntamos el reporte de tu solicitud');
+    expect(aviso[0].adjuntos).toHaveLength(1);
+    expect(aviso[0].adjuntos[0].nombre).toBe(`reporte-${numero}.pdf`);
+    expect(aviso[0].adjuntos[0].tipo).toBe('application/pdf');
+    expect(aviso[0].adjuntos[0].contenido.subarray(0, 5).toString()).toBe('%PDF-');
+    const paraAdmin = correos.find((c) => c.destinatario === CORREO_ADMINISTRADOR && c.mensaje.includes(numero));
+    expect(paraAdmin?.adjuntos).toHaveLength(0);
   });
 
   it('rechaza una solicitud sin elementos, con tipos repetidos o con un tipo inválido', async () => {

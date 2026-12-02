@@ -42,5 +42,23 @@ describe('MailService', () => {
         text: 'Mensaje',
       }),
     );
+    // Sin adjuntos, el correo no lleva la propiedad attachments.
+    expect(sendMail.mock.calls[0][0]).not.toHaveProperty('attachments');
+  });
+
+  it('adjunta los archivos indicados', async () => {
+    const sendMail = jest.fn().mockResolvedValue({ messageId: 'id-456' });
+    (service as unknown as { transporter: { sendMail: typeof sendMail } }).transporter = { sendMail };
+    const contenido = Buffer.from('%PDF-1.4');
+
+    await service.enviarCorreo('destino@example.com', 'Asunto', 'Mensaje', [
+      { nombre: 'reporte-SOL-0001.pdf', contenido, tipo: 'application/pdf' },
+    ]);
+
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attachments: [{ filename: 'reporte-SOL-0001.pdf', content: contenido, contentType: 'application/pdf' }],
+      }),
+    );
   });
 });

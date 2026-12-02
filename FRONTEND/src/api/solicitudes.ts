@@ -103,20 +103,20 @@ export async function eliminarSolicitud(id: number): Promise<void> {
 }
 
 
-// Descarga el comprobante PDF de un número de solicitud (todas sus unidades).
+// Descarga el reporte PDF de un número de solicitud (todas sus unidades).
 export async function descargarComprobante(numero: string): Promise<void> {
   const respuesta = await fetch(`/solicitudes/numero/${encodeURIComponent(numero)}/comprobante`, {
     headers: cabeceras(),
   })
   if (!respuesta.ok) {
     const cuerpo = await respuesta.json().catch(() => null)
-    throw new Error(cuerpo?.message ?? 'No se pudo descargar el comprobante.')
+    throw new Error(cuerpo?.message ?? 'No se pudo descargar el reporte.')
   }
   const blob = await respuesta.blob()
   const url = URL.createObjectURL(blob)
   const enlace = document.createElement('a')
   enlace.href = url
-  enlace.download = `comprobante-${numero}.pdf`
+  enlace.download = `reporte-${numero}.pdf`
   document.body.appendChild(enlace)
   enlace.click()
   enlace.remove()

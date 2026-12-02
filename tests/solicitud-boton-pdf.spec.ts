@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { simularCatalogo } from './catalogo-simulado';
 
 // Después de solicitar aparece el mensaje de registro y el botón para descargar el PDF.
-test('tras solicitar aparece el botón para descargar el comprobante', async ({ page }) => {
+test('tras solicitar aparece el botón para descargar el reporte', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('bitacora.token', 'token-simulado'));
   await simularCatalogo(page);
   await page.route(/\/auth\/perfil$/, (ruta) =>
@@ -35,10 +35,10 @@ test('tras solicitar aparece el botón para descargar el comprobante', async ({ 
   await page.getByRole('button', { name: 'Enviar solicitud' }).click();
 
   await expect(page.getByText('Tu solicitud SOL-0006 ha sido registrada.', { exact: false })).toBeVisible();
-  const boton = page.getByRole('button', { name: 'Descargar comprobante PDF' });
+  const boton = page.getByRole('button', { name: 'Descargar reporte PDF' });
   await expect(boton).toBeVisible();
 
   const descarga = page.waitForEvent('download');
   await boton.click();
-  expect((await descarga).suggestedFilename()).toBe('comprobante-SOL-0006.pdf');
+  expect((await descarga).suggestedFilename()).toBe('reporte-SOL-0006.pdf');
 });

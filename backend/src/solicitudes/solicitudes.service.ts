@@ -118,7 +118,13 @@ export class SolicitudesService {
 
     // Un solo correo al solicitante con todos sus números y códigos, y las especificaciones de cada tipo de elemento.
     if (solicitudes.some((s) => s.codigo)) {
+      // Reporte PDF de la solicitud, adjunto al correo. Si no se pudo generar, el correo sale igual, sin adjunto.
+      const reporte = await this.reportePdf(solicitudes).catch((error: unknown) => {
+        console.error('No se pudo generar el reporte PDF para el correo:', error);
+        return null;
+      });
       const plantilla = correoCodigosAsignados({
+        reporteAdjunto: reporte !== null,
         detalles: primera.detalles,
         grupos: await Promise.all(
           grupos.map(async (grupo) => ({
@@ -134,7 +140,14 @@ export class SolicitudesService {
         ),
       });
       try {
-        await this.mailService.enviarCorreo(primera.solicitante, plantilla.asunto, plantilla.mensaje);
+        await this.mailService.enviarCorreo(
+          primera.solicitante,
+          plantilla.asunto,
+          plantilla.mensaje,
+          reporte
+            ? [{ nombre: `reporte-${primera.numero ?? formatearNumeroSolicitud(primera.id)}.pdf`, contenido: reporte, tipo: 'application/pdf' }]
+            : [],
+        );
       } catch (error) {
         console.error('No se pudo enviar el correo con los códigos:', error);
       }
@@ -257,7 +270,29 @@ Ingresa a Bitácora para revisar esta solicitud.`,
     return filtrarPorSubcategoria(propias, subcategorias, await this.catalogo.mapaGrupos());
   }
 
-  // Comprobante PDF de un número de solicitud: incluye todas sus unidades y sus códigos.
+  // Reporte PDF de una solicitud (todas las filas comparten el número): un bloque por tipo de elemento,
+  // con sus códigos y las especificaciones de marcado. Lo usan el correo y la descarga.
+  private async reportePdf(filas: SolicitudEntity[]): Promise<Buffer> {
+    const base = filas[0];
+    return generarComprobante({
+      numero: base.numero ?? formatearNumeroSolicitud(base.id),
+      fecha: base.creadoEn,
+      solicitante: base.solicitante,
+      detalles: base.detalles,
+      poligono: base.poligono,
+      elementos: await Promise.all(
+        agruparPorTipo(filas).map(async (grupo) => ({
+          categoria: await this.catalogo.etiquetaCategoria(grupo[0].categoria),
+          subcategoria: grupo[0].subcategoria ? await this.catalogo.etiquetaSubcategoria(grupo[0].subcategoria) : null,
+          cantidad: grupo.length,
+          codigos: grupo.map((f) => f.codigo).filter((c): c is string => !!c),
+          especificaciones: especificacionesDe(grupo[0].categoria),
+        })),
+      ),
+    });
+  }
+
+  // Reporte PDF de un número de solicitud: incluye todas sus unidades y sus códigos.
   // Lo puede descargar quien la registró, y también el administrador.
   async comprobantePorNumero(
     numero: string,
@@ -273,24 +308,8 @@ Ingresa a Bitácora para revisar esta solicitud.`,
       throw new ForbiddenException('Solo puedes descargar tus propias solicitudes.');
     }
 
-    const pdf = await generarComprobante({
-      numero,
-      fecha: base.creadoEn,
-      solicitante: base.solicitante,
-      detalles: base.detalles,
-      poligono: base.poligono,
-      // Un bloque por tipo de elemento, con sus códigos y sus especificaciones de marcado.
-      elementos: await Promise.all(
-        agruparPorTipo(filas).map(async (grupo) => ({
-          categoria: await this.catalogo.etiquetaCategoria(grupo[0].categoria),
-          subcategoria: grupo[0].subcategoria ? await this.catalogo.etiquetaSubcategoria(grupo[0].subcategoria) : null,
-          cantidad: grupo.length,
-          codigos: grupo.map((f) => f.codigo).filter((c): c is string => !!c),
-          especificaciones: especificacionesDe(grupo[0].categoria),
-        })),
-      ),
-    });
-    return { nombre: `comprobante-${numero}.pdf`, pdf };
+    const pdf = await this.reportePdf(filas);
+    return { nombre: `reporte-${numero}.pdf`, pdf };
   }
 
   // Áreas de trabajo marcadas: una por número de solicitud (todas sus unidades comparten el área).

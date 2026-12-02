@@ -73,6 +73,14 @@ describe('correoCodigosAsignados', () => {
     expect(mensaje.indexOf('Elemento: Pozos')).toBeLessThan(recuerda);
   });
 
+  it('avisa del reporte PDF adjunto solo cuando va adjunto', () => {
+    const grupos = [
+      { categoria: 'pozo', nombreCategoria: 'Pozos', subcategoriaEtiqueta: null, unidades: [{ numero: 'SOL-0012', codigo: 'EEPG0201' }] },
+    ];
+    expect(correoCodigosAsignados({ detalles: 'Nuevo', grupos, reporteAdjunto: true }).mensaje).toContain('Adjuntamos el reporte de tu solicitud');
+    expect(correoCodigosAsignados({ detalles: 'Nuevo', grupos }).mensaje).not.toContain('Adjuntamos el reporte');
+  });
+
   it('con varios tipos de elemento lista cada uno con sus códigos y su número compartido', () => {
     const correo = correoCodigosAsignados({
       detalles: 'Obra nueva',
