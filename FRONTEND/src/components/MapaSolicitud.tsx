@@ -183,6 +183,55 @@ function capaDeManzanas(): FeatureLayer {
   })
 }
 
+// Búsqueda por código serial: el código del poste y el número del transformador, directo en el servicio de Geomática.
+const CAMPOS_BUSQUEDA = [
+  { capa: 11, campo: 'CODIGOELEMENTO', tipo: 'Poste' },
+  { capa: 5, campo: 'TRAFO', tipo: 'Transformador' },
+]
+const ZOOM_BUSQUEDA = 19
+const MAXIMO_RESULTADOS = 10
+
+interface ResultadoBusqueda {
+  codigo: string
+  tipo: string
+  lon: number
+  lat: number
+}
+
+// Busca un código en las capas de postes y transformadores. Primero exacto; si no hay, por coincidencia parcial (desde 3 letras).
+async function buscarElementos(texto: string): Promise<ResultadoBusqueda[]> {
+  const limpio = texto.trim().toUpperCase().replace(/'/g, "''")
+  const consultar = async (exacto: boolean): Promise<ResultadoBusqueda[]> => {
+    const porCapa = await Promise.all(
+      CAMPOS_BUSQUEDA.map(async ({ capa, campo, tipo }) => {
+        const parametros = new URLSearchParams({
+          where: exacto ? `UPPER(${campo}) = '${limpio}'` : `UPPER(${campo}) LIKE '%${limpio}%'`,
+          outFields: campo,
+          returnGeometry: 'true',
+          outSR: '4326',
+          f: 'json',
+        })
+        const respuesta = await fetch(`${SERVICIO_GIS}/${capa}/query?${parametros.toString()}`)
+        if (!respuesta.ok) throw new Error('El servicio de Geomática no respondió.')
+        const datos = (await respuesta.json()) as {
+          error?: unknown
+          features?: { attributes: Record<string, string | null>; geometry?: { x: number; y: number } }[]
+        }
+        if (datos.error) throw new Error('El servicio de Geomática no pudo hacer la búsqueda.')
+        return (datos.features ?? []).flatMap((e) =>
+          e.geometry && e.attributes[campo]
+            ? [{ codigo: String(e.attributes[campo]), tipo, lon: e.geometry.x, lat: e.geometry.y }]
+            : [],
+        )
+      }),
+    )
+    return porCapa.flat()
+  }
+  const exactos = await consultar(true)
+  if (exactos.length > 0 || limpio.length < 3) return exactos.slice(0, MAXIMO_RESULTADOS)
+  return (await consultar(false)).slice(0, MAXIMO_RESULTADOS)
+}
+
 // Solo se muestran las redes de media y baja tensión (aéreas y subterráneas), los postes y los transformadores.
 const CAPAS_VISIBLES = [6, 7, 8, 9, 11, 5]
 
@@ -303,6 +352,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   const vista = useRef<MapView | null>(null)
   const dibujo = useRef<GraphicsLayer | null>(null)
   const areasCapa = useRef<GraphicsLayer | null>(null)
+  const busquedaCapa = useRef<GraphicsLayer | null>(null)
   const sketch = useRef<SketchViewModel | null>(null)
   const capasGis = useRef(new Map<number, FeatureLayer>())
   const originales = useRef(new Map<number, FeatureLayer['renderer']>())
@@ -327,6 +377,11 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   // Tipos de elemento marcados en la leyenda, con la clave 'capa|valor'. Se llenan al cargar la simbología.
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())
   const [iconos, setIconos] = useState<IconoPersonal[]>([])
+  // Buscador de códigos seriales.
+  const [textoBusqueda, setTextoBusqueda] = useState('')
+  const [resultados, setResultados] = useState<ResultadoBusqueda[]>([])
+  const [mensajeBusqueda, setMensajeBusqueda] = useState<string | null>(null)
+  const [buscando, setBuscando] = useState(false)
 
   // Mantiene las referencias al día después de cada dibujo, sin escribirlas durante el render.
   useEffect(() => {
@@ -351,7 +406,9 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     })
     const dibujoCapa = new GraphicsLayer({ title: 'Polígono' })
     const areasGrafico = new GraphicsLayer({ title: 'Áreas de trabajo' })
-    mapa.addMany([capaDeManzanas(), dibujoCapa, areasGrafico])
+    const busquedaGrafico = new GraphicsLayer({ title: 'Resultado de la búsqueda' })
+    mapa.addMany([capaDeManzanas(), dibujoCapa, areasGrafico, busquedaGrafico])
+    busquedaCapa.current = busquedaGrafico
     // La costa va debajo de todo. Si el fondo de Esri no responde, se usa la silueta de provincias.
     let activo = true
     crearCapaDeCosta()
@@ -653,6 +710,67 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     setActivas((actual) => (actual.includes(id) ? actual.filter((c) => c !== id) : [...actual, id]))
   }
 
+  // Acerca el mapa al elemento encontrado y lo marca con un aro y su código.
+  function irAlElemento(resultado: ResultadoBusqueda) {
+    const view = vista.current
+    const capa = busquedaCapa.current
+    if (!view || !capa) return
+    const punto = new Point({ x: resultado.lon, y: resultado.lat, spatialReference: { wkid: 4326 } })
+    capa.removeAll()
+    capa.add(
+      new Graphic({
+        geometry: punto,
+        symbol: new SimpleMarkerSymbol({
+          style: 'circle',
+          size: 26,
+          color: [255, 255, 255, 0],
+          outline: { color: [214, 40, 40, 1], width: 3 },
+        }),
+      }),
+    )
+    capa.add(
+      new Graphic({
+        geometry: punto,
+        symbol: new TextSymbol({
+          text: resultado.codigo,
+          color: [214, 40, 40, 1],
+          haloColor: [255, 255, 255, 1],
+          haloSize: 2,
+          yoffset: 24,
+          font: { size: 12, weight: 'bold' },
+        }),
+      }),
+    )
+    // La marca queda por encima de las capas de la red.
+    ;(view.map as EsriMap).reorder(capa, (view.map as EsriMap).layers.length - 1)
+    view.goTo({ target: punto, zoom: ZOOM_BUSQUEDA }, { duration: 900 }).catch(() => undefined)
+    setResultados([])
+    setMensajeBusqueda(`${resultado.tipo} ${resultado.codigo}`)
+  }
+
+  function buscarCodigo(evento: React.FormEvent) {
+    evento.preventDefault()
+    const texto = textoBusqueda.trim()
+    if (texto === '') {
+      setMensajeBusqueda('Escribe un código serial.')
+      return
+    }
+    setBuscando(true)
+    setResultados([])
+    setMensajeBusqueda(null)
+    buscarElementos(texto)
+      .then((encontrados) => {
+        if (encontrados.length === 0) setMensajeBusqueda('No se encontró ningún elemento con ese código.')
+        else if (encontrados.length === 1) irAlElemento(encontrados[0])
+        else {
+          setResultados(encontrados)
+          setMensajeBusqueda(`${encontrados.length} coincidencias: elige una.`)
+        }
+      })
+      .catch((err: Error) => setMensajeBusqueda(err.message))
+      .finally(() => setBuscando(false))
+  }
+
   const puntos = poligono?.length ?? 0
 
   const leyenda = (
@@ -712,6 +830,37 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
         </div>
         {aviso && <p className="mensaje aviso" role="status">{aviso}</p>}
         {leyenda}
+        <form className="busqueda-mapa" role="search" onSubmit={buscarCodigo}>
+          <div className="busqueda-fila">
+            <input
+              type="search"
+              aria-label="Buscar código serial"
+              placeholder="Buscar código serial…"
+              maxLength={40}
+              value={textoBusqueda}
+              onChange={(e) => setTextoBusqueda(e.target.value)}
+            />
+            <button type="submit" disabled={buscando}>
+              {buscando ? 'Buscando…' : 'Buscar'}
+            </button>
+          </div>
+          {mensajeBusqueda && (
+            <p className="busqueda-mensaje" role="status">
+              {mensajeBusqueda}
+            </p>
+          )}
+          {resultados.length > 1 && (
+            <ul className="busqueda-lista">
+              {resultados.map((r) => (
+                <li key={`${r.tipo}-${r.codigo}-${r.lon}`}>
+                  <button type="button" onClick={() => irAlElemento(r)}>
+                    <strong>{r.codigo}</strong> <span>{r.tipo}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </form>
         {areaElegida && (
           <aside className="panel-area" aria-label="Detalles del área de trabajo">
             <div className="panel-area-cabecera">
