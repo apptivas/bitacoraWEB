@@ -47,10 +47,13 @@ describe('ImagenAreaService', () => {
 
     expect(resultado?.imagen.subarray(0, 4).toString('hex')).toBe('89504e47');
     expect(resultado?.ancho).toBe(1600);
-    const direccion = decodeURIComponent(String(fetchSimulado.mock.calls[0][0]));
+    const direccion = decodeURIComponent(String(fetchSimulado.mock.calls[0][0]).replace(/\+/g, ' '));
     expect(direccion).toContain('/MapServer/export?');
     expect(direccion).toContain('layers=show:18,6,7,8,9,11,5');
     expect(direccion).toContain('f=image');
+    // Sin acometidas ni bajantes en las redes de baja tensión.
+    expect(direccion).toContain('"6":"TIPOUSOTRAMO IS NULL OR TIPOUSOTRAMO NOT IN (1, 2)"');
+    expect(direccion).toContain('"7":"TIPOUSOTRAMO IS NULL OR TIPOUSOTRAMO NOT IN (1, 2)"');
   });
 
   it('guarda la imagen: el mismo polígono no se pide dos veces', async () => {

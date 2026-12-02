@@ -73,3 +73,32 @@ test('al acercarse, las capas de Geomática se consultan en el servicio', async 
   }
   await expect.poll(() => consultas.length).toBeGreaterThan(0);
 });
+
+// En baja tensión no se muestran las acometidas ni las bajantes a luminarias (uso "Particular" y "Alumbrado Público").
+test('las redes de baja tensión piden sin acometidas ni bajantes, y las de media tensión sin ese filtro', async ({ page }) => {
+  await page.route(/\/mapa\/capas$/, (ruta) =>
+    ruta.fulfill({
+      json: [
+        { id: 6, nombre: 'Tramo BT Aereo', geometria: 'linea' },
+        { id: 8, nombre: 'Tramo MT Aereo', geometria: 'linea' },
+      ],
+    }));
+  const consultas: Record<number, string[]> = { 6: [], 8: [] };
+  page.on('request', (peticion) => {
+    const capa = /FeatureServer\/(6|8)\/query/.exec(peticion.url());
+    if (capa) consultas[Number(capa[1])].push(decodeURIComponent(peticion.url().replace(/\+/g, ' ')));
+  });
+  await page.goto('http://localhost:5173/');
+  const mapa = page.getByRole('application', { name: 'Mapa de Galápagos' });
+  await expect(mapa).toBeVisible();
+  const caja = (await mapa.boundingBox())!;
+  for (let i = 0; i < 16; i++) {
+    await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
+    await page.mouse.wheel(0, -400);
+    await page.waitForTimeout(700);
+  }
+  await expect.poll(() => consultas[6].length).toBeGreaterThan(0);
+  await expect.poll(() => consultas[8].length).toBeGreaterThan(0);
+  expect(consultas[6].every((u) => u.includes('TIPOUSOTRAMO IS NULL OR TIPOUSOTRAMO NOT IN (1, 2)'))).toBe(true);
+  expect(consultas[8].some((u) => u.includes('TIPOUSOTRAMO'))).toBe(false);
+});

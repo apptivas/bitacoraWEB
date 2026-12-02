@@ -25,6 +25,9 @@ const ALTO = 1000;
 const DPI = 192;
 // Capas del servicio de Geomática que se dibujan: manzanas, redes (BT y MT, aéreas y subterráneas), postes y transformadores.
 const CAPAS_IMAGEN = [18, 6, 7, 8, 9, 11, 5];
+// Como en el mapa, en baja tensión (capas 6 y 7) no se dibujan las acometidas (uso "Particular") ni las bajantes a
+// luminarias (uso "Alumbrado Público"), que el servicio distingue por TIPOUSOTRAMO.
+const SIN_ACOMETIDAS_NI_BAJANTES = 'TIPOUSOTRAMO IS NULL OR TIPOUSOTRAMO NOT IN (1, 2)';
 // El polígono ocupa cerca de dos tercios de la imagen. Una zona muy pequeña se amplía hasta este mínimo (unos 130 m).
 const MARGEN = 1.6;
 const AMPLITUD_MINIMA_GRADOS = 0.0012;
@@ -73,6 +76,7 @@ export class ImagenAreaService {
       format: 'png32',
       transparent: 'false',
       layers: `show:${CAPAS_IMAGEN.join(',')}`,
+      layerDefs: JSON.stringify({ 6: SIN_ACOMETIDAS_NI_BAJANTES, 7: SIN_ACOMETIDAS_NI_BAJANTES }),
       f: 'image',
     });
     try {

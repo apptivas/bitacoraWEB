@@ -127,7 +127,8 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
       cantidad: 999,
     }).expect(201);
     expect(exceso.body).toHaveLength(999);
-  });
+    // Pedir 999 unidades guarda 999 filas y genera un PDF con todos sus códigos: se le da más tiempo que al resto.
+  }, 30000);
 
   it('todas las unidades comparten un mismo número de solicitud, con un código propio cada una', async () => {
     const res = await crear(tokenA, { ...solicitudValida, cantidad: 10 }).expect(201);

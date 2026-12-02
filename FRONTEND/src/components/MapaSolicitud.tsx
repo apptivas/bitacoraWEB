@@ -38,6 +38,19 @@ const FECHA = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle:
 // Redes de baja y media tensión (aéreas y subterráneas): se dibujan con un grosor que se lee bien.
 const CAPAS_DE_REDES = [6, 7, 8, 9]
 
+// En baja tensión (aérea y subterránea) no se muestran las acometidas (cables a las casas, uso "Particular") ni las
+// bajantes a las luminarias (uso "Alumbrado Público"). El servicio las distingue por el uso del tramo (TIPOUSOTRAMO).
+const SIN_ACOMETIDAS_NI_BAJANTES = 'TIPOUSOTRAMO IS NULL OR TIPOUSOTRAMO NOT IN (1, 2)'
+const FILTRO_FIJO: Record<number, string> = { 6: SIN_ACOMETIDAS_NI_BAJANTES, 7: SIN_ACOMETIDAS_NI_BAJANTES }
+
+// Une el filtro fijo de una capa con el de los tipos marcados en la leyenda.
+function combinarFiltros(...filtros: (string | null | undefined)[]): string {
+  return filtros
+    .filter((f): f is string => !!f)
+    .map((f) => `(${f})`)
+    .join(' AND ')
+}
+
 // Ventana de detalles al hacer clic en un elemento: el código serial y los datos principales, como en el visor.
 const DETALLES: Record<number, { titulo: string; campos: [string, string][] }> = {
   11: {
@@ -612,6 +625,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
         outFields: ['*'],
         popupTemplate: plantillaDeDetalles(capa.id),
         popupEnabled: DETALLES[capa.id] !== undefined,
+        definitionExpression: combinarFiltros(FILTRO_FIJO[capa.id]),
         visible: activas.includes(capa.id),
         labelingInfo: etiqueta
           ? [
@@ -651,7 +665,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   useEffect(() => {
     for (const [id, capaGis] of capasGis.current) {
       const marcados = (simbologia[id]?.leyenda ?? []).map((item) => item.valor).filter((v) => seleccionados.has(`${id}|${v}`))
-      capaGis.set({ definitionExpression: expresionDeTipos(simbologia[id], marcados) ?? '' })
+      capaGis.set({ definitionExpression: combinarFiltros(FILTRO_FIJO[id], expresionDeTipos(simbologia[id], marcados)) })
     }
   }, [seleccionados, simbologia])
 
