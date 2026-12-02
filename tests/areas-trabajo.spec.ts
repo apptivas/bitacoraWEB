@@ -28,7 +28,9 @@ test('visualiza las áreas de trabajo y muestra el panel de una área', async ({
   // El mapa centra las áreas: un clic en el centro abre el panel del área.
   const mapa = page.getByRole('application', { name: 'Mapa de Galápagos' });
   await expect(mapa).toBeVisible();
-  await page.waitForTimeout(2500);
+  await expect(page.locator('[data-listo="true"]')).toBeAttached();
+  // Espera el encuadre de las áreas (animación) antes de hacer clic.
+  await page.waitForTimeout(1200);
   const caja = (await mapa.boundingBox())!;
   await mapa.click({ position: { x: caja.width / 2, y: caja.height / 2 } });
 
