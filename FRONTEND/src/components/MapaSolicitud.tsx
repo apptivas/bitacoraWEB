@@ -49,9 +49,8 @@ function urlDeCapa(id: number): string {
   return id === ID_CAPA_CALLES ? URL_VIAS : `${SERVICIO_GIS}/${id}`
 }
 
-// Solo los nombres de calle tienen etiqueta: los postes y transformadores se ven únicamente con su icono.
+// Sin etiquetas propias: los nombres de calle son los del fondo de Esri; los elementos se ven solo con su icono.
 const ETIQUETAS: Record<number, { campo: string; escala: number }> = {
-  [ID_CAPA_CALLES]: { campo: 'txt', escala: 6000 },
 }
 
 const URL_FONDO_ESRI = 'https://basemaps.arcgis.com/arcgis/rest/services/World_Basemap_v2/VectorTileServer'
