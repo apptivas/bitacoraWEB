@@ -23,6 +23,8 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
   const [tipoElegido, setTipoElegido] = useState<TipoMaterial | null>(null)
   // Área de una solicitud que se abre desde el historial.
   const [poligonoVer, setPoligonoVer] = useState<[number, number][] | null>(null)
+  // Área de trabajo marcada en el mapa principal: se lleva al formulario de solicitud.
+  const [areaMarcada, setAreaMarcada] = useState<[number, number][] | null>(null)
   const esAdmin = usuario.rol === 'admin'
   // Áreas de trabajo marcadas, para la vista de visualizar áreas.
   const [areas, setAreas] = useState<AreaDeTrabajo[]>([])
@@ -79,7 +81,16 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
 
       <div className="lobby-cuerpo">
         <section className="lobby-contenido">
-          {vista === 'mapa' && <MapaSolicitud soloVer poligono={poligonoVer} onCambiar={() => undefined} />}
+          {vista === 'mapa' && (
+            <MapaSolicitud
+              soloVer
+              // Al ver el área de una solicitud del historial no se edita; en el resto, se marca el área de trabajo.
+              editable={poligonoVer === null}
+              poligono={poligonoVer ?? areaMarcada}
+              onCambiar={setAreaMarcada}
+              onSolicitar={() => setVista('solicitar')}
+            />
+          )}
           {vista === 'areas' && <MapaSolicitud soloVer poligono={null} areas={areas} onCambiar={() => undefined} />}
           {vista === 'catalogo' && (
             <CatalogoPage
@@ -99,7 +110,18 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
               }}
             />
           )}
-          {vista === 'solicitar' && <SolicitudesPage vista="solicitar" inicial={tipoElegido ?? undefined} />}
+          {vista === 'solicitar' && (
+            <SolicitudesPage
+              vista="solicitar"
+              inicial={tipoElegido ?? undefined}
+              areaMarcada={areaMarcada}
+              onMarcarArea={() => {
+                setPoligonoVer(null)
+                setVista('mapa')
+              }}
+              onEnviada={() => setAreaMarcada(null)}
+            />
+          )}
           {vista === 'cuentas' && esAdmin && <UsuariosAdminPage />}
           {vista === 'catalogo-admin' && esAdmin && <CatalogoAdminPage />}
           {vista === 'simbologia' && esAdmin && <SimbologiaAdminPage />}

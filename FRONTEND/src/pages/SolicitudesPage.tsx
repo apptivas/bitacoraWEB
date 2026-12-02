@@ -175,9 +175,15 @@ interface Props {
   esAdmin?: boolean
   // Tipo de material elegido en el catálogo: rellena categoría y subcategoría al abrir el formulario.
   inicial?: { categoria: Categoria; subcategoria: string | null }
+  // Área de trabajo marcada en el mapa principal (vértices [latitud, longitud]). Se envía con la solicitud.
+  areaMarcada?: [number, number][] | null
+  // Lleva al mapa principal para marcar o cambiar el área.
+  onMarcarArea?: () => void
+  // Se avisa cuando la solicitud se registró, para limpiar el área marcada.
+  onEnviada?: () => void
 }
 
-export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVerEnMapa }: Props) {
+export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVerEnMapa, areaMarcada, onMarcarArea, onEnviada }: Props) {
   const { listo: catalogoListo } = useCatalogo()
   const [formulario, setFormulario] = useState<NuevaSolicitud>(() => ({
     ...FORMULARIO_VACIO,
@@ -324,8 +330,9 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
 
     setEnviando(true)
     try {
-      const registradas = await crearSolicitud(formulario)
+      const registradas = await crearSolicitud({ ...formulario, poligono: areaMarcada ?? null })
       setFormulario(FORMULARIO_VACIO)
+      onEnviada?.()
       // Todas las unidades comparten el número de la solicitud.
       const numero = registradas[0]?.numero ?? ''
       const codigos = registradas.map((s) => s.codigo ?? 'pendiente').join(', ')
@@ -490,11 +497,23 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
               </label>
 
               <div className="tarjeta-lista">
-                <h3>Área en el mapa</h3>
-                <MapaSolicitud
-                  poligono={formulario.poligono ?? null}
-                  onCambiar={(poligono) => actualizar('poligono', poligono)}
-                />
+                <h3>Área de trabajo</h3>
+                {areaMarcada && areaMarcada.length >= 3 ? (
+                  <>
+                    <p className="sub">Área marcada en el mapa principal: {areaMarcada.length} puntos.</p>
+                    <MapaSolicitud poligono={areaMarcada} onCambiar={() => undefined} />
+                    <button type="button" className="boton-secundario" onClick={() => onMarcarArea?.()}>
+                      Cambiar el área en el mapa principal
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p className="sub">Todavía no marcaste un área de trabajo. Se marca en el mapa principal.</p>
+                    <button type="button" className="boton-secundario" onClick={() => onMarcarArea?.()}>
+                      Marcar el área en el mapa principal
+                    </button>
+                  </>
+                )}
               </div>
 
               {mensaje && (

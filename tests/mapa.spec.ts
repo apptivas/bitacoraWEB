@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { simularCatalogo } from './catalogo-simulado';
 
-// El formulario de solicitud marca un polígono con clics en el mapa. Se simula la API del backend.
+// Pruebas del mapa. Se simula la API del backend.
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('bitacora.token', 'token-simulado'));
   await simularCatalogo(page);
@@ -42,35 +42,13 @@ test.beforeEach(async ({ page }) => {
     }));
 });
 
-test('el formulario marca un área con clics en el mapa', async ({ page }) => {
-  await page.goto('http://localhost:5173/');
-  await page.getByRole('button', { name: 'SOLICITUDES' }).click();
-  await page.getByText('Solicitar elementos', { exact: true }).click();
-
-  const mapa = page.getByRole('application', { name: 'Mapa de Galápagos' });
-  await expect(mapa).toBeVisible();
-  await expect(page.locator('[data-listo="true"]')).toBeAttached();
-  await expect(page.getByText('Haz clic en el mapa para marcar el área', { exact: false })).toBeVisible();
-
-  const caja = await mapa.boundingBox();
-  if (!caja) throw new Error('El mapa no tiene tamaño');
-  await mapa.click({ position: { x: caja.width * 0.3, y: caja.height * 0.3 } });
-  await mapa.click({ position: { x: caja.width * 0.6, y: caja.height * 0.3 } });
-  await mapa.click({ position: { x: caja.width * 0.45, y: caja.height * 0.6 } });
-
-  await expect(page.getByText('3 puntos marcados.')).toBeVisible();
-  await page.getByRole('button', { name: 'Deshacer último punto' }).click();
-  await expect(page.getByText('2 puntos marcados.')).toBeVisible();
-  await page.getByRole('button', { name: 'Borrar área' }).click();
-  await expect(page.getByText('Haz clic en el mapa para marcar el área', { exact: false })).toBeVisible();
-});
-
 test('las capas de Geomática se pueden encender y apagar', async ({ page }) => {
   await page.goto('http://localhost:5173/');
-  await page.getByRole('button', { name: 'SOLICITUDES' }).click();
-  await page.getByText('Solicitar elementos', { exact: true }).click();
+  // Las capas se encienden y apagan desde la leyenda del mapa principal.
+  await page.getByRole('button', { name: 'Leyenda' }).click();
+  const leyenda = page.getByRole('region', { name: 'Leyenda del mapa' });
 
-  const poste = page.getByLabel('Poste', { exact: true });
+  const poste = leyenda.getByLabel('Poste', { exact: true });
   await expect(poste).toBeVisible();
   // Todas las capas vienen marcadas al abrir.
   await expect(poste).toBeChecked();

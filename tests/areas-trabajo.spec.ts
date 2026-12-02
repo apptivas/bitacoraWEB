@@ -29,12 +29,14 @@ test('visualiza las áreas de trabajo y muestra el panel de una área', async ({
   const mapa = page.getByRole('application', { name: 'Mapa de Galápagos' });
   await expect(mapa).toBeVisible();
   await expect(page.locator('[data-listo="true"]')).toBeAttached();
-  // Espera el encuadre de las áreas (animación) antes de hacer clic.
-  await page.waitForTimeout(1200);
   const caja = (await mapa.boundingBox())!;
-  await mapa.click({ position: { x: caja.width / 2, y: caja.height / 2 } });
-
   const panel = page.getByRole('complementary', { name: 'Detalles del área de trabajo' });
+  // El encuadre de las áreas es una animación: se repite el clic hasta que el panel aparece.
+  for (let intento = 0; intento < 6 && !(await panel.isVisible()); intento++) {
+    await page.waitForTimeout(1200);
+    await mapa.click({ position: { x: caja.width / 2, y: caja.height / 2 } });
+    await page.waitForTimeout(300);
+  }
   await expect(panel).toBeVisible();
   await expect(panel).toContainText('SOL-0001');
   await expect(panel).toContainText('Puerto Villamil');

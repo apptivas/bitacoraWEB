@@ -389,3 +389,59 @@
 .busqueda-lista span {
   color: #5b6b76;
 }
+
+/* Herramientas para marcar el área en el mapa principal (abajo, al centro). */
+.herramientas-area {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 700;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: calc(100% - 24px);
+  padding: 8px;
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  box-shadow: 0 6px 16px -10px rgba(7, 58, 80, 0.5);
+}
+
+.herramientas-estado {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: 13px;
+  color: var(--azul-oscuro);
+}
+
+.herramientas-area button {
+  padding: 7px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--azul-oscuro);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.herramientas-area button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.herramientas-area button.activo {
+  background: #1b6b3a;
+  border-color: #1b6b3a;
+  color: #fff;
+}
+
+.herramientas-area button.principal {
+  background: var(--azul-oscuro);
+  border-color: var(--azul-oscuro);
+  color: #fff;
+}

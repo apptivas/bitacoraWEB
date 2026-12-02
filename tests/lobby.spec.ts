@@ -14,8 +14,10 @@ test('la pantalla principal muestra el mapa y la barra lateral a la derecha', as
   await page.goto('http://localhost:5173/');
   const mapa = page.getByRole('application', { name: 'Mapa de Galápagos' });
   await expect(mapa).toBeVisible();
-  // Sin herramientas de dibujo en la pantalla principal.
-  await expect(page.getByRole('button', { name: 'Borrar área' })).toHaveCount(0);
+  // La pantalla principal trae las herramientas para marcar el área de trabajo.
+  const herramientas = page.getByRole('toolbar', { name: 'Marcar área de trabajo' });
+  await expect(herramientas.getByRole('button', { name: 'Marcar área' })).toBeVisible();
+  await expect(herramientas.getByRole('button', { name: 'Borrar área' })).toBeVisible();
 
   const caja = await mapa.boundingBox();
   const barra = await page.locator('.menu-lateral').boundingBox();

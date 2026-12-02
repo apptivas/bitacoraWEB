@@ -343,12 +343,19 @@ interface Props {
   soloVer?: boolean
   // Áreas de trabajo a dibujar (solo en la vista de visualizar áreas).
   areas?: AreaDeTrabajo[]
+  // Mapa principal con herramientas para marcar el área (botones, puntos movibles y botón Solicitar). Va con soloVer.
+  editable?: boolean
+  // Botón Solicitar de las herramientas: lleva al formulario con el área ya marcada.
+  onSolicitar?: () => void
 }
 
 // Mapa para marcar el área donde se usarán los materiales. Sin mapa de calles: solo la costa de las islas, las manzanas y las capas de la red.
 // Las capas de la red son las del servicio, con su simbología; los iconos propios los asigna el administrador.
-export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, areas }: Props) {
+export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, areas, editable = false, onSolicitar }: Props) {
   const soloVerRef = useRef(soloVer)
+  // Si el mapa deja marcar y mover los puntos del área, y si está en modo de marcar (cada clic agrega un punto).
+  const puedeEditarRef = useRef(editable)
+  const marcandoRef = useRef(false)
   const contenedor = useRef<HTMLDivElement>(null)
   const vista = useRef<MapView | null>(null)
   const dibujo = useRef<GraphicsLayer | null>(null)
@@ -374,6 +381,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   const [simbologia, setSimbologia] = useState<Record<number, SimbologiaCapa>>({})
   const [areaElegida, setAreaElegida] = useState<AreaDeTrabajo | null>(null)
   const [leyendaAbierta, setLeyendaAbierta] = useState(false)
+  const [marcando, setMarcando] = useState(false)
   const [zoomActual, setZoomActual] = useState(ZOOM_INICIAL)
   // Tipos de elemento marcados en la leyenda, con la clave 'capa|valor'. Se llenan al cargar la simbología.
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())
@@ -434,7 +442,10 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       defaultUpdateOptions: { tool: 'reshape' },
     })
     sketch.current.on('update', (evento) => {
-      if (evento.state !== 'complete' || soloVerRef.current || cancelandoRef.current) return
+      // Se guarda al soltar un punto (o al terminar la edición), para que los puntos y el contador se actualicen en el acto.
+      const tipo = evento.toolEventInfo?.type
+      const soltado = tipo === 'reshape-stop' || tipo === 'move-stop'
+      if ((evento.state !== 'complete' && !soltado) || !puedeEditarRef.current || cancelandoRef.current) return
       const geometria = evento.graphics[0]?.geometry as Polygon | undefined
       if (!geometria) return
       const geografica = geometria.spatialReference.isWGS84
@@ -463,7 +474,9 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     view.on('double-click', (evento) => evento.stopPropagation())
     // immediate-click responde al soltar el botón, sin esperar la ventana de doble clic: dos clics seguidos son dos puntos.
     view.on('immediate-click', (evento) => {
-      if (soloVerRef.current) {
+      if (!marcandoRef.current) {
+        // El minimapa de la solicitud no responde a clics.
+        if (!soloVerRef.current) return
         view.hitTest(evento).then((resultado) => {
           // Un clic en cualquier otra parte del mapa quita la marca del elemento buscado.
           const marca = busquedaCapa.current
@@ -506,7 +519,14 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
 
   useEffect(() => {
     soloVerRef.current = soloVer
-  }, [soloVer])
+    puedeEditarRef.current = editable
+  }, [soloVer, editable])
+
+  // Al marcar puntos no se abren las ventanas de detalles de los elementos.
+  useEffect(() => {
+    marcandoRef.current = marcando
+    vista.current?.set({ popupEnabled: !marcando })
+  }, [marcando])
 
   // Simbología del visor, una sola vez.
   useEffect(() => {
@@ -546,7 +566,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   // Crea una capa del servicio por cada capa de la lista, con sus etiquetas.
   useEffect(() => {
     const view = vista.current
-    if (!view || capas.length === 0) return
+    if (!view || capas.length === 0 || !soloVerRef.current) return
     const ordenadas = [...capas].sort((a, b) => ordenDeCapa(a.geometria) - ordenDeCapa(b.geometria))
     for (const capa of ordenadas) {
       if (capasGis.current.has(capa.id)) continue
@@ -637,7 +657,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
         symbol: new SimpleFillSymbol({ color: [27, 107, 58, 0.2], outline: new SimpleLineSymbol({ color: verde, width: 2 }) }),
       })
       grupo.add(area)
-      if (!soloVerRef.current) sketch.current?.update(area, { tool: 'reshape' })
+      if (puedeEditarRef.current) sketch.current?.update(area, { tool: 'reshape' })
     } else if (puntos.length === 2) {
       grupo.add(
         new Graphic({
@@ -698,14 +718,23 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     }
   }, [areas, soloVer])
 
-  // En la pantalla principal, el área de una solicitud se centra en el mapa.
+  // Encuadra un área en el mapa.
+  function encuadrarArea(puntos: Vertice[]) {
+    const geometria = new Polyline({ paths: [puntos.map(([lat, lon]) => [lon, lat])], spatialReference: { wkid: 4326 } })
+    vista.current?.goTo(geometria, { duration: 500 }).catch(() => undefined)
+  }
+
+  // El área de una solicitud (en el historial) o la del minimapa se centra en el mapa. Mientras se marca, el mapa no se mueve solo.
   useEffect(() => {
-    const view = vista.current
-    if (!soloVer || !view || !poligono || poligono.length < 2) return
-    const anillo = poligono.map(([lat, lon]) => [lon, lat])
-    const geometria = new Polyline({ paths: [anillo], spatialReference: { wkid: 4326 } })
-    view.goTo(geometria, { duration: 500 }).catch(() => undefined)
-  }, [poligono, soloVer])
+    if (editable || !poligono || poligono.length < 2) return
+    encuadrarArea(poligono)
+  }, [poligono, editable])
+
+  // Al volver al mapa principal con un área ya marcada, se encuadra una vez.
+  useEffect(() => {
+    if (editable && poligono && poligono.length >= 3) encuadrarArea(poligono)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   function alternarTipo(capa: number, valor: string) {
     const clave = `${capa}|${valor}`
@@ -872,6 +901,33 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
             </ul>
           )}
         </form>
+        {editable && (
+          <div className="herramientas-area" role="toolbar" aria-label="Marcar área de trabajo">
+            <span className="herramientas-estado" role="status">
+              {marcando
+                ? `Haz clic en el mapa para agregar puntos (${puntos}).`
+                : puntos === 0
+                  ? 'Pulsa «Marcar área» y haz clic en el mapa.'
+                  : `Área con ${puntos} ${puntos === 1 ? 'punto' : 'puntos'}${puntos >= 3 ? '. Arrastra los puntos para ajustarla.' : '.'}`}
+            </span>
+            <button type="button" aria-pressed={marcando} className={marcando ? 'activo' : ''} onClick={() => setMarcando((v) => !v)}>
+              {marcando ? 'Terminar de marcar' : 'Marcar área'}
+            </button>
+            <button
+              type="button"
+              disabled={puntos === 0}
+              onClick={() => onCambiar(puntos > 1 ? (poligono ?? []).slice(0, -1) : null)}
+            >
+              Deshacer último punto
+            </button>
+            <button type="button" disabled={puntos === 0} onClick={() => onCambiar(null)}>
+              Borrar área
+            </button>
+            <button type="button" className="principal" disabled={puntos < 3} onClick={() => onSolicitar?.()}>
+              Solicitar
+            </button>
+          </div>
+        )}
         {areaElegida && (
           <aside className="panel-area" aria-label="Detalles del área de trabajo">
             <div className="panel-area-cabecera">
@@ -906,40 +962,11 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     )
   }
 
+  // Minimapa del formulario de solicitud: solo muestra el área marcada en el mapa principal, sin barra ni filtros.
   return (
     <div className="mapa-solicitud">
-      <div className="mapa-barra">
-        <span>
-          {puntos === 0
-            ? 'Haz clic en el mapa para marcar el área (mínimo 3 puntos).'
-            : `${puntos} ${puntos === 1 ? 'punto' : 'puntos'} marcados.`}
-        </span>
-        <button
-          type="button"
-          className="boton-texto"
-          disabled={puntos === 0}
-          onClick={() => onCambiar(puntos > 1 ? (poligono ?? []).slice(0, -1) : null)}
-        >
-          Deshacer último punto
-        </button>
-        <button type="button" className="boton-texto" disabled={puntos === 0} onClick={() => onCambiar(null)}>
-          Borrar área
-        </button>
-      </div>
-
-      <div ref={contenedor} className="mapa-contenedor" role="application" aria-label="Mapa de Galápagos" />
-
+      <div ref={contenedor} className="mapa-contenedor" role="application" aria-label="Mapa del área de trabajo" />
       {aviso && <p className="mensaje aviso" role="status">{aviso}</p>}
-
-      <fieldset className="mapa-capas">
-        <legend>Capas de Geomática</legend>
-        {capas.map((capa) => (
-          <label key={capa.id}>
-            <input type="checkbox" checked={activas.includes(capa.id)} onChange={() => alternarCapa(capa.id)} />
-            {capa.nombre}
-          </label>
-        ))}
-      </fieldset>
     </div>
   )
 }
