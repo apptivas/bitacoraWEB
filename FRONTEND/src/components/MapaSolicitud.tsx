@@ -11,6 +11,7 @@ import Polygon from '@arcgis/core/geometry/Polygon'
 import Polyline from '@arcgis/core/geometry/Polyline'
 import Point from '@arcgis/core/geometry/Point'
 import LabelClass from '@arcgis/core/layers/support/LabelClass'
+import PopupTemplate from '@arcgis/core/PopupTemplate'
 import PictureMarkerSymbol from '@arcgis/core/symbols/PictureMarkerSymbol'
 import SimpleFillSymbol from '@arcgis/core/symbols/SimpleFillSymbol'
 import SimpleLineSymbol from '@arcgis/core/symbols/SimpleLineSymbol'
@@ -27,6 +28,7 @@ import {
   type Simbolo,
   type SimbologiaCapa,
 } from '../api/mapa'
+import '@arcgis/core/assets/esri/themes/light/main.css'
 import '../mapa.css'
 import type { AreaDeTrabajo } from '../api/solicitudes'
 
@@ -34,6 +36,45 @@ const FECHA = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle:
 
 // Redes de baja y media tensión (aéreas y subterráneas): se dibujan con un grosor que se lee bien.
 const CAPAS_DE_REDES = [6, 7, 8, 9]
+
+// Ventana de detalles al hacer clic en un elemento: el código serial y los datos principales, como en el visor.
+const DETALLES: Record<number, { titulo: string; campos: [string, string][] }> = {
+  11: {
+    titulo: 'Poste {CODIGOELEMENTO}',
+    campos: [
+      ['CODIGOELEMENTO', 'Código serial'],
+      ['SUBTIPO', 'Tipo'],
+      ['CODIGOESTRUCTURA', 'Código de estructura'],
+      ['PARROQUIA', 'Parroquia'],
+      ['PROPIEDAD', 'Propiedad'],
+    ],
+  },
+  5: {
+    titulo: 'Transformador {TRAFO}',
+    campos: [
+      ['TRAFO', 'Número de transformador'],
+      ['CODIGOESTRUCTURA', 'Código de estructura'],
+      ['POTENCIAKVA', 'Potencia (kVA)'],
+      ['VOLTAJE', 'Voltaje'],
+      ['FASECONEXION', 'Fase'],
+      ['ALIMENTADORID', 'Alimentador'],
+      ['PARROQUIA', 'Parroquia'],
+    ],
+  },
+  6: { titulo: 'Red de baja tensión', campos: [['ALIMENTADORID', 'Alimentador']] },
+  7: { titulo: 'Red de baja tensión', campos: [['ALIMENTADORID', 'Alimentador']] },
+  8: { titulo: 'Red de media tensión', campos: [['ALIMENTADORID', 'Alimentador']] },
+  9: { titulo: 'Red de media tensión', campos: [['ALIMENTADORID', 'Alimentador']] },
+}
+
+function plantillaDeDetalles(id: number): PopupTemplate | undefined {
+  const detalle = DETALLES[id]
+  if (!detalle) return undefined
+  return new PopupTemplate({
+    title: detalle.titulo,
+    content: [{ type: 'text', text: detalle.campos.map(([campo, etiqueta]) => `<b>${etiqueta}:</b> {${campo}}`).join('<br>') }],
+  })
+}
 const GROSOR_REDES_PX = 3
 
 // Vértice del polígono: [latitud, longitud].
@@ -331,6 +372,8 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
         url: urlDeCapa(capa.id),
         title: capa.nombre,
         outFields: ['*'],
+        popupTemplate: plantillaDeDetalles(capa.id),
+        popupEnabled: DETALLES[capa.id] !== undefined,
         visible: activas.includes(capa.id),
         labelingInfo: etiqueta
           ? [
