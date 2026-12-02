@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import {
   categoriasCatalogo,
   etiquetaCategoria,
@@ -45,78 +45,101 @@ function crearFormulario(inicial?: { categoria: Categoria; subcategoria: string 
   return { detalles: '', elementos: [inicial ? lineaNueva(inicial.categoria, inicial.subcategoria) : lineaNueva()] }
 }
 
-// Formato de las tablas del historial: código, cantidad, fecha, motivo, categoría y ubicación.
-// La tabla siempre se muestra con sus columnas, aunque no tenga registros todavía.
+// Las unidades de una misma solicitud (mismo número) se muestran juntas en una sola fila.
+interface GrupoSolicitud {
+  clave: string
+  numero: string | null
+  filas: Solicitud[]
+}
+
+function agruparSolicitudes(solicitudes: Solicitud[]): GrupoSolicitud[] {
+  const grupos = new Map<string, GrupoSolicitud>()
+  for (const s of solicitudes) {
+    const clave = s.numero ?? `#${s.id}`
+    const grupo = grupos.get(clave)
+    if (grupo) grupo.filas.push(s)
+    else grupos.set(clave, { clave, numero: s.numero, filas: [s] })
+  }
+  return [...grupos.values()]
+}
+
+// Nombre de un tipo de elemento, por ejemplo "Postes · 12 m · Madera".
+function nombreDeTipo(s: Solicitud): string {
+  if (!s.categoria) return '—'
+  return `${etiquetaCategoria(s.categoria)}${s.subcategoria ? ` · ${etiquetaSubcategoria(s.subcategoria)}` : ''}`
+}
+
+// Resumen de una solicitud: cada tipo de elemento con su cantidad de unidades.
+function resumenDeTipos(filas: Solicitud[]): { nombre: string; unidades: number }[] {
+  const tipos = new Map<string, { nombre: string; unidades: number }>()
+  for (const s of filas) {
+    const clave = `${s.categoria}|${s.subcategoria ?? ''}`
+    const tipo = tipos.get(clave)
+    if (tipo) tipo.unidades += s.cantidad
+    else tipos.set(clave, { nombre: nombreDeTipo(s), unidades: s.cantidad })
+  }
+  return [...tipos.values()]
+}
+
+// Historial: una fila por solicitud, con el resumen de sus elementos. El botón "Ver a detalle" despliega
+// cada unidad con su código. La tabla siempre se muestra con sus columnas, aunque no tenga registros todavía.
 function TablaSolicitudes({
   solicitudes,
   mensajeVacio,
   accion,
   seleccionada,
   onSeleccionar,
+  expandirTodo = false,
 }: {
   solicitudes: Solicitud[] | null
   mensajeVacio: string
-  // Fila elegida (solo en el historial propio).
+  // Solicitud elegida (solo en el historial propio): el id de cualquiera de sus unidades.
   seleccionada?: number | null
   onSeleccionar?: (s: Solicitud) => void
-  // Columna extra de acciones (solo para administradores en el historial del sistema).
+  // Acciones de cada unidad, dentro del detalle (solo para administradores en el historial del sistema).
   accion?: (s: Solicitud) => ReactNode
+  // Muestra el detalle de todas las solicitudes (por ejemplo, mientras se busca un código).
+  expandirTodo?: boolean
 }) {
-  const [errorComprobante, setErrorComprobante] = useState<string | null>(null)
-  // Un botón de reporte por número: se muestra en la primera fila de cada solicitud.
-  const primerasIds = new Set<number>()
-  const numerosVistos = new Set<string>()
-  for (const s of solicitudes ?? []) {
-    const clave = s.numero ?? `#${s.id}`
-    if (!numerosVistos.has(clave)) {
-      numerosVistos.add(clave)
-      primerasIds.add(s.id)
-    }
-  }
+  const [errorReporte, setErrorReporte] = useState<string | null>(null)
+  // Solicitudes con el detalle abierto.
+  const [abiertas, setAbiertas] = useState<Set<string>>(new Set())
+
   async function descargarDesde(numero: string) {
-    setErrorComprobante(null)
+    setErrorReporte(null)
     try {
       await descargarComprobante(numero)
     } catch (err) {
-      setErrorComprobante(err instanceof Error ? err.message : 'No se pudo descargar el reporte.')
+      setErrorReporte(err instanceof Error ? err.message : 'No se pudo descargar el reporte.')
     }
   }
-  const columnas = accion ? 11 : 10
 
-  // Las unidades de una misma solicitud (mismo número) se pintan del mismo color.
-  // Solo se colorean los números que aparecen más de una vez. Los colores se alternan entre
-  // solicitudes consecutivas, así cada grupo se distingue del que está justo encima o debajo.
-  const cuantas = new Map<string, number>()
-  for (const s of solicitudes ?? []) {
-    if (s.numero) cuantas.set(s.numero, (cuantas.get(s.numero) ?? 0) + 1)
+  function alternarDetalle(clave: string) {
+    setAbiertas((actual) => {
+      const nuevo = new Set(actual)
+      if (nuevo.has(clave)) nuevo.delete(clave)
+      else nuevo.add(clave)
+      return nuevo
+    })
   }
-  const indicePorNumero = new Map<string, number>()
-  for (const s of solicitudes ?? []) {
-    if (s.numero && (cuantas.get(s.numero) ?? 0) > 1 && !indicePorNumero.has(s.numero)) {
-      indicePorNumero.set(s.numero, indicePorNumero.size)
-    }
-  }
-  const claseGrupo = (numero: string | null): string => {
-    if (!numero) return ''
-    const indice = indicePorNumero.get(numero)
-    return indice === undefined ? '' : `grupo-solicitud grupo-${indice % 2}`
-  }
+
+  const grupos = agruparSolicitudes(solicitudes ?? [])
+  const columnas = 8
 
   return (
     <>
-    {errorComprobante && <p className="mensaje error" role="alert">{errorComprobante}</p>}
+    {errorReporte && <p className="mensaje error" role="alert">{errorReporte}</p>}
     <table>
       <thead>
         <tr>
           <th>Nº solicitud</th>
-          <th>Código</th>
+          <th>Elementos</th>
           <th className="numero">Cantidad</th>
           <th>Fecha de la solicitud</th>
           <th>Motivo</th>
-          <th>Categoría</th>
           <th>Ubicación (coordenadas)</th>
           <th>Reporte</th>
-          {accion && <th>Acciones</th>}
+          <th>Detalle</th>
         </tr>
       </thead>
       <tbody>
@@ -126,35 +149,78 @@ function TablaSolicitudes({
         {solicitudes?.length === 0 && (
           <tr><td colSpan={columnas} className="vacio-texto">{mensajeVacio}</td></tr>
         )}
-        {solicitudes?.map((s) => (
-          <tr
-            key={s.id}
-            className={`${claseGrupo(s.numero)} ${seleccionada === s.id ? 'seleccionada' : ''}`}
-            onClick={onSeleccionar ? () => onSeleccionar(s) : undefined}
-          >
-            <td>{s.numero ?? `#${s.id}`}</td>
-            <td>{s.codigo ?? <span className="sub">Pendiente</span>}</td>
-            <td className="numero">{s.cantidad}</td>
-            <td>{FECHA.format(new Date(s.creadoEn))}</td>
-            <td>{s.detalles || '—'}</td>
-            <td>
-              {s.categoria
-                ? `${etiquetaCategoria(s.categoria)}${
-                    s.subcategoria ? ` · ${etiquetaSubcategoria(s.subcategoria)}` : ''
-                  }`
-                : '—'}
-            </td>
-            <td>{s.poligono?.length ? `${s.poligono.length} puntos` : <span className="sub">Por marcar en el mapa</span>}</td>
-            <td>
-              {s.numero && primerasIds.has(s.id) ? (
-                <button type="button" className="boton-texto" onClick={() => void descargarDesde(s.numero as string)}>
-                  Descargar PDF
-                </button>
-              ) : null}
-            </td>
-            {accion && <td className="acciones">{accion(s)}</td>}
-          </tr>
-        ))}
+        {grupos.map((grupo) => {
+          const primera = grupo.filas[0]
+          const abierto = expandirTodo || abiertas.has(grupo.clave)
+          const idDetalle = `detalle-${grupo.clave.replace(/[^A-Za-z0-9-]/g, '')}`
+          const total = grupo.filas.reduce((suma, fila) => suma + fila.cantidad, 0)
+          const ordenadas = [...grupo.filas].sort((a, b) => nombreDeTipo(a).localeCompare(nombreDeTipo(b)) || a.id - b.id)
+          return (
+            <Fragment key={grupo.clave}>
+              <tr
+                className={grupo.filas.some((fila) => fila.id === seleccionada) ? 'seleccionada' : ''}
+                onClick={onSeleccionar ? () => onSeleccionar(primera) : undefined}
+              >
+                <td>{grupo.numero ?? `#${primera.id}`}</td>
+                <td>
+                  <ul className="resumen-tipos">
+                    {resumenDeTipos(grupo.filas).map((tipo) => (
+                      <li key={tipo.nombre}>
+                        {tipo.nombre} <span className="unidades-tipo">× {tipo.unidades}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </td>
+                <td className="numero">{total}</td>
+                <td>{FECHA.format(new Date(primera.creadoEn))}</td>
+                <td>{primera.detalles || '—'}</td>
+                <td>{primera.poligono?.length ? `${primera.poligono.length} puntos` : <span className="sub">Por marcar en el mapa</span>}</td>
+                <td>
+                  {grupo.numero ? (
+                    <button type="button" className="boton-texto" onClick={(e) => { e.stopPropagation(); void descargarDesde(grupo.numero as string) }}>
+                      Descargar PDF
+                    </button>
+                  ) : null}
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className="boton-detalle"
+                    aria-expanded={abierto}
+                    aria-controls={idDetalle}
+                    onClick={(e) => { e.stopPropagation(); alternarDetalle(grupo.clave) }}
+                  >
+                    {abierto ? 'Ocultar detalle' : 'Ver a detalle'}
+                  </button>
+                </td>
+              </tr>
+              {abierto && (
+                <tr className="detalle-solicitud" id={idDetalle}>
+                  <td colSpan={columnas}>
+                    <table className="tabla-detalle">
+                      <thead>
+                        <tr>
+                          <th>Código</th>
+                          <th>Elemento</th>
+                          {accion && <th>Acciones</th>}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {ordenadas.map((fila) => (
+                          <tr key={fila.id}>
+                            <td>{fila.codigo ?? <span className="sub">Pendiente</span>}</td>
+                            <td>{nombreDeTipo(fila)}</td>
+                            {accion && <td className="acciones">{accion(fila)}</td>}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </td>
+                </tr>
+              )}
+            </Fragment>
+          )
+        })}
       </tbody>
     </table>
     </>
@@ -632,6 +698,7 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
                     : 'Ningún código coincide con la búsqueda.'
                 }
                 accion={esAdmin ? accionEliminar : undefined}
+                expandirTodo={busquedaCodigo.trim() !== ''}
               />
             </div>
           )}

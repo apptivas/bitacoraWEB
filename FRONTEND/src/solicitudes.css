@@ -292,3 +292,50 @@ tr.seleccionada td {
 .boton-contorno:hover {
   background: #eef3f6;
 }
+
+/* Historial: una fila por solicitud, con el resumen de sus elementos y un detalle desplegable. */
+.resumen-tipos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.unidades-tipo {
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--azul-oscuro);
+}
+
+.boton-detalle {
+  padding: 5px 10px;
+  border: 1px solid var(--azul);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--azul);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.boton-detalle[aria-expanded='true'] {
+  background: var(--azul);
+  color: #fff;
+}
+
+.detalle-solicitud > td {
+  padding: 0 12px 14px;
+  background: #f4f8fa;
+}
+
+.tabla-detalle {
+  width: 100%;
+  margin-top: 8px;
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+}

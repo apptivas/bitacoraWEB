@@ -19,9 +19,15 @@ test('el administrador busca un código serial en el historial del sistema', asy
   await page.getByRole('button', { name: 'CONSULTAS' }).click();
   await page.getByText('Historial de solicitudes', { exact: true }).click();
 
+  // Las dos unidades forman una sola solicitud: los códigos aparecen al abrir el detalle.
+  await expect(page.getByRole('cell', { name: 'SOL-0005' })).toHaveCount(1);
+  await expect(page.getByText('EEPG2062')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ver a detalle' }).click();
   await expect(page.getByText('EEPG2062')).toBeVisible();
   await expect(page.getByText('EEPG2063')).toBeVisible();
 
+  // Al buscar, el detalle se abre solo y queda únicamente la unidad que coincide.
+  await page.getByRole('button', { name: 'Ocultar detalle' }).click();
   await page.getByLabel('Buscar por código serial').fill('2063');
   await expect(page.getByText('EEPG2063')).toBeVisible();
   await expect(page.getByText('EEPG2062')).toHaveCount(0);
