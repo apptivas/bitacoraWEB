@@ -179,6 +179,52 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     );
   });
 
+  it('una solicitud puede pedir varios tipos de elemento y todos comparten el número', async () => {
+    const res = await crear(tokenA, {
+      detalles: 'Obra nueva',
+      elementos: [
+        { categoria: 'poste', subcategoria: '12m,hormigon', cantidad: 2 },
+        { categoria: 'transformador', subcategoria: 'trifasico', cantidad: 1 },
+      ],
+    }).expect(201);
+
+    expect(res.body).toHaveLength(3);
+    expect(new Set(res.body.map((s: { numero: string }) => s.numero)).size).toBe(1);
+    expect(res.body.map((s: { categoria: string }) => s.categoria)).toEqual(['poste', 'poste', 'transformador']);
+    expect(res.body.every((s: { codigo: string | null }) => !!s.codigo)).toBe(true);
+
+    // Un solo correo al solicitante con los códigos de los dos tipos.
+    const numero = res.body[0].numero as string;
+    const aviso = correos.filter((c) => c.destinatario === 'tecnico.a@elecgalapagos.com.ec' && c.mensaje.includes(numero));
+    expect(aviso).toHaveLength(1);
+    expect(aviso[0].mensaje.match(/Elemento: /g)).toHaveLength(2);
+  });
+
+  it('rechaza una solicitud sin elementos, con tipos repetidos o con un tipo inválido', async () => {
+    await crear(tokenA, { detalles: 'Obra', elementos: [] }).expect(400);
+    await crear(tokenA, {
+      detalles: 'Obra',
+      elementos: [
+        { categoria: 'poste', subcategoria: '12m,hormigon', cantidad: 1 },
+        { categoria: 'poste', subcategoria: '12m,hormigon', cantidad: 2 },
+      ],
+    }).expect(400);
+    await crear(tokenA, {
+      detalles: 'Obra',
+      elementos: [
+        { categoria: 'poste', subcategoria: '12m,hormigon', cantidad: 1 },
+        { categoria: 'otro', subcategoria: null, cantidad: 1 },
+      ],
+    }).expect(400);
+    await crear(tokenA, {
+      detalles: 'Obra',
+      elementos: [
+        { categoria: 'poste', subcategoria: '12m,hormigon', cantidad: 600 },
+        { categoria: 'transformador', subcategoria: 'trifasico', cantidad: 600 },
+      ],
+    }).expect(400);
+  });
+
   it('valida tipo, cantidad y campos obligatorios', async () => {
     await crear(tokenA, { ...solicitudValida, detalles: '' }).expect(400);
     await crear(tokenA, { ...solicitudValida, cantidad: 0 }).expect(400);

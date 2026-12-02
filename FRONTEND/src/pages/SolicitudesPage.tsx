@@ -14,7 +14,7 @@ import {
   eliminarSolicitud,
   listarSolicitudes,
   listarSolicitudesDelSistema,
-  type NuevaSolicitud,
+  type ElementoSolicitud,
   type Solicitud,
 } from '../api/solicitudes'
 import { descargarManualEtiquetado } from '../api/manuales'
@@ -25,11 +25,24 @@ import '../solicitudes.css'
 const CANTIDAD_MAXIMA = 1000
 const FECHA = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle: 'short' })
 
-const FORMULARIO_VACIO: NuevaSolicitud = {
-  categoria: 'poste',
-  subcategoria: null,
-  detalles: '',
-  cantidad: 1,
+// Una línea del formulario: un tipo de elemento y su cantidad. La clave identifica la línea al agregar y quitar.
+interface LineaElemento extends ElementoSolicitud {
+  clave: number
+}
+
+interface FormularioSolicitud {
+  detalles: string
+  elementos: LineaElemento[]
+}
+
+let ultimaClave = 0
+function lineaNueva(categoria: Categoria = 'poste', subcategoria: string | null = null): LineaElemento {
+  return { clave: ++ultimaClave, categoria, subcategoria, cantidad: 1 }
+}
+
+// Formulario vacío, con una sola línea (la del tipo elegido en el catálogo, si lo hay).
+function crearFormulario(inicial?: { categoria: Categoria; subcategoria: string | null }): FormularioSolicitud {
+  return { detalles: '', elementos: [inicial ? lineaNueva(inicial.categoria, inicial.subcategoria) : lineaNueva()] }
 }
 
 // Formato de las tablas del historial: código, cantidad, fecha, motivo, categoría y ubicación.
@@ -178,10 +191,7 @@ interface Props {
 
 export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVerEnMapa, areaMarcada, onMarcarArea, onEnviada }: Props) {
   const { listo: catalogoListo } = useCatalogo()
-  const [formulario, setFormulario] = useState<NuevaSolicitud>(() => ({
-    ...FORMULARIO_VACIO,
-    ...(inicial ? { categoria: inicial.categoria, subcategoria: inicial.subcategoria } : {}),
-  }))
+  const [formulario, setFormulario] = useState<FormularioSolicitud>(() => crearFormulario(inicial))
   const [enviando, setEnviando] = useState(false)
   const [mensaje, setMensaje] = useState<{ tipo: 'error' | 'exito'; texto: string } | null>(null)
   // Número de la última solicitud registrada, para descargar su comprobante.
@@ -300,8 +310,28 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
     }
   }, [vista, recargar, categorias, subcategorias])
 
-  function actualizar<K extends keyof NuevaSolicitud>(campo: K, valor: NuevaSolicitud[K]) {
+  function actualizar<K extends keyof FormularioSolicitud>(campo: K, valor: FormularioSolicitud[K]) {
     setFormulario((actual) => ({ ...actual, [campo]: valor }))
+  }
+
+  // Cambia una línea de elementos sin tocar las demás.
+  function cambiarLinea(clave: number, cambios: Partial<ElementoSolicitud>) {
+    setFormulario((actual) => ({
+      ...actual,
+      elementos: actual.elementos.map((l) => (l.clave === clave ? { ...l, ...cambios } : l)),
+    }))
+  }
+
+  // Agrega otra línea para pedir otro tipo de elemento en la misma solicitud.
+  function agregarLinea() {
+    setFormulario((actual) => ({ ...actual, elementos: [...actual.elementos, lineaNueva()] }))
+  }
+
+  // Quita la línea de un tipo de elemento. Siempre queda al menos una.
+  function quitarLinea(clave: number) {
+    setFormulario((actual) =>
+      actual.elementos.length > 1 ? { ...actual, elementos: actual.elementos.filter((l) => l.clave !== clave) } : actual,
+    )
   }
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
@@ -312,15 +342,19 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
       setMensaje({ tipo: 'error', texto: 'Escribe el motivo de la solicitud.' })
       return
     }
-    if (!Number.isInteger(formulario.cantidad) || formulario.cantidad < 1 || formulario.cantidad > CANTIDAD_MAXIMA) {
-      setMensaje({ tipo: 'error', texto: `La cantidad debe ser un número entero entre 1 y ${CANTIDAD_MAXIMA}.` })
+    if (formulario.elementos.some((l) => !Number.isInteger(l.cantidad) || l.cantidad < 1 || l.cantidad > CANTIDAD_MAXIMA)) {
+      setMensaje({ tipo: 'error', texto: `La cantidad de cada elemento debe ser un número entero entre 1 y ${CANTIDAD_MAXIMA}.` })
       return
     }
 
     setEnviando(true)
     try {
-      const registradas = await crearSolicitud({ ...formulario, poligono: areaMarcada ?? null })
-      setFormulario(FORMULARIO_VACIO)
+      const registradas = await crearSolicitud({
+        detalles: formulario.detalles,
+        elementos: formulario.elementos.map(({ categoria, subcategoria, cantidad }) => ({ categoria, subcategoria, cantidad })),
+        poligono: areaMarcada ?? null,
+      })
+      setFormulario(crearFormulario())
       onEnviada?.()
       // Todas las unidades comparten el número de la solicitud.
       const numero = registradas[0]?.numero ?? ''
@@ -402,52 +436,72 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
             <form className="tarjeta-form" onSubmit={enviar} noValidate>
               <h3>Nueva solicitud</h3>
 
-              <div className="fila">
-                <label>
-                  Categoría
-                  <select
-                    value={formulario.categoria}
-                    onChange={(e) => {
-                      const nueva = e.target.value as Categoria
-                      setFormulario((actual) => ({ ...actual, categoria: nueva, subcategoria: null }))
-                    }}
-                  >
-                    {categoriasCatalogo().filter((c) => c.activa).map((c) => (
-                      <option key={c.clave} value={c.clave}>{c.etiqueta}</option>
-                    ))}
-                  </select>
-                </label>
-
-                {gruposDeCategoria(formulario.categoria)
-                  .map((g) => (
-                    <label key={g.id}>
-                      {g.etiqueta}
-                      <select
-                        required
-                        value={valorDeGrupo(formulario.subcategoria, String(g.id))}
-                        onChange={(e) =>
-                          actualizar('subcategoria', cambiarGrupo(formulario.subcategoria, String(g.id), e.target.value))
-                        }
+              <div className="elementos-solicitados">
+                {formulario.elementos.map((linea, indice) => (
+                  <div key={linea.clave} className="elemento-linea" role="group" aria-label={`Elemento ${indice + 1}`}>
+                    <div className="elemento-cabecera">
+                      <h4>Elemento {indice + 1}</h4>
+                      <button
+                        type="button"
+                        className="boton-texto"
+                        aria-label={`Quitar el elemento ${indice + 1}`}
+                        title={formulario.elementos.length > 1 ? 'Quitar este tipo de elemento' : 'Debe quedar al menos un elemento'}
+                        disabled={formulario.elementos.length === 1}
+                        onClick={() => quitarLinea(linea.clave)}
                       >
-                        <option value="" disabled>Elige una opción</option>
-                        {g.opciones.map((o) => (
-                          <option key={o.valor} value={o.valor}>{o.etiqueta}</option>
-                        ))}
-                      </select>
-                    </label>
-                  ))}
-              </div>
+                        Quitar
+                      </button>
+                    </div>
 
-              <label>
-                Cantidad
-                <input
-                  type="number"
-                  min={1}
-                  max={CANTIDAD_MAXIMA}
-                  value={formulario.cantidad}
-                  onChange={(e) => actualizar('cantidad', Number(e.target.value))}
-                />
-              </label>
+                    <div className="fila">
+                      <label>
+                        Categoría
+                        <select
+                          value={linea.categoria}
+                          onChange={(e) => cambiarLinea(linea.clave, { categoria: e.target.value as Categoria, subcategoria: null })}
+                        >
+                          {categoriasCatalogo().filter((c) => c.activa).map((c) => (
+                            <option key={c.clave} value={c.clave}>{c.etiqueta}</option>
+                          ))}
+                        </select>
+                      </label>
+
+                      {gruposDeCategoria(linea.categoria).map((g) => (
+                        <label key={g.id}>
+                          {g.etiqueta}
+                          <select
+                            required
+                            value={valorDeGrupo(linea.subcategoria, String(g.id))}
+                            onChange={(e) =>
+                              cambiarLinea(linea.clave, { subcategoria: cambiarGrupo(linea.subcategoria, String(g.id), e.target.value) })
+                            }
+                          >
+                            <option value="" disabled>Elige una opción</option>
+                            {g.opciones.map((o) => (
+                              <option key={o.valor} value={o.valor}>{o.etiqueta}</option>
+                            ))}
+                          </select>
+                        </label>
+                      ))}
+                    </div>
+
+                    <label>
+                      Cantidad
+                      <input
+                        type="number"
+                        min={1}
+                        max={CANTIDAD_MAXIMA}
+                        value={linea.cantidad}
+                        onChange={(e) => cambiarLinea(linea.clave, { cantidad: Number(e.target.value) })}
+                      />
+                    </label>
+                  </div>
+                ))}
+
+                <button type="button" className="boton-contorno" onClick={agregarLinea}>
+                  + Agregar otro elemento
+                </button>
+              </div>
 
               <label>
                 Motivo
@@ -466,14 +520,14 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
                   <>
                     <p className="sub">Área marcada en el mapa principal: {areaMarcada.length} puntos.</p>
                     <MapaSolicitud poligono={areaMarcada} onCambiar={() => undefined} />
-                    <button type="button" className="boton-secundario" onClick={() => onMarcarArea?.()}>
+                    <button type="button" className="boton-contorno" onClick={() => onMarcarArea?.()}>
                       Cambiar el área en el mapa principal
                     </button>
                   </>
                 ) : (
                   <>
                     <p className="sub">Todavía no marcaste un área de trabajo. Se marca en el mapa principal.</p>
-                    <button type="button" className="boton-secundario" onClick={() => onMarcarArea?.()}>
+                    <button type="button" className="boton-contorno" onClick={() => onMarcarArea?.()}>
                       Marcar el área en el mapa principal
                     </button>
                   </>
@@ -489,7 +543,7 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
               {ultimoNumero && mensaje?.tipo === 'exito' && (
                 <button
                   type="button"
-                  className="boton-secundario"
+                  className="boton-contorno"
                   onClick={() =>
                     void descargarComprobante(ultimoNumero).catch((err: Error) =>
                       setMensaje({ tipo: 'error', texto: err.message }),

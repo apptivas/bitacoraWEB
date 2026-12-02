@@ -19,7 +19,7 @@ import type { PeticionAutenticada } from '../auth/tipos';
 import { CatalogoService } from '../catalogo/catalogo.service';
 import { listaDeQuery } from '../comun/filtro-categorias';
 import { validarPoligono } from '../mapa/poligono';
-import { DatosSolicitud, SolicitudesService } from './solicitudes.service';
+import { DatosSolicitud, ElementoSolicitud, SolicitudesService } from './solicitudes.service';
 
 const CANTIDAD_MAXIMA = 1000;
 
@@ -30,22 +30,52 @@ function textoRequerido(valor: unknown, nombre: string): string {
   return valor.trim();
 }
 
-async function validarSolicitud(body: unknown, catalogo: CatalogoService): Promise<DatosSolicitud> {
-  const datos = (body ?? {}) as Record<string, unknown>;
+// Máximo de tipos de elemento distintos en una misma solicitud.
+const ELEMENTOS_MAXIMOS = 20;
 
+async function validarElemento(crudo: unknown, catalogo: CatalogoService): Promise<ElementoSolicitud> {
+  const datos = (crudo ?? {}) as Record<string, unknown>;
   const cantidad = datos.cantidad;
   if (!Number.isInteger(cantidad) || (cantidad as number) < 1 || (cantidad as number) > CANTIDAD_MAXIMA) {
     throw new BadRequestException(`La cantidad debe ser un entero entre 1 y ${CANTIDAD_MAXIMA}.`);
   }
-
   const categoria = typeof datos.categoria === 'string' ? datos.categoria : '';
   const subcategoria = await catalogo.validarSubcategoria(categoria, datos.subcategoria);
+  return { categoria, subcategoria, cantidad: cantidad as number };
+}
+
+// Una solicitud puede pedir varios tipos de elemento ("elementos"). Los campos categoria, subcategoria y cantidad
+// sueltos equivalen a una solicitud de un solo tipo.
+async function validarSolicitud(body: unknown, catalogo: CatalogoService): Promise<DatosSolicitud> {
+  const datos = (body ?? {}) as Record<string, unknown>;
+
+  const crudos: unknown[] = Array.isArray(datos.elementos) ? datos.elementos : datos.elementos === undefined ? [datos] : [];
+  if (crudos.length === 0) {
+    throw new BadRequestException('Agrega al menos un elemento a la solicitud.');
+  }
+  if (crudos.length > ELEMENTOS_MAXIMOS) {
+    throw new BadRequestException(`Una solicitud admite hasta ${ELEMENTOS_MAXIMOS} tipos de elemento.`);
+  }
+
+  const elementos: ElementoSolicitud[] = [];
+  const vistos = new Set<string>();
+  for (const crudo of crudos) {
+    const elemento = await validarElemento(crudo, catalogo);
+    const clave = `${elemento.categoria}|${elemento.subcategoria ?? ''}`;
+    if (vistos.has(clave)) {
+      throw new BadRequestException('No repitas el mismo tipo de elemento: ajusta su cantidad.');
+    }
+    vistos.add(clave);
+    elementos.push(elemento);
+  }
+  const total = elementos.reduce((suma, e) => suma + e.cantidad, 0);
+  if (total > CANTIDAD_MAXIMA) {
+    throw new BadRequestException(`Una solicitud no puede pasar de ${CANTIDAD_MAXIMA} unidades en total.`);
+  }
 
   return {
-    categoria,
-    subcategoria,
+    elementos,
     detalles: textoRequerido(datos.detalles, 'El motivo de la solicitud'),
-    cantidad: cantidad as number,
     // Polígono marcado en el mapa (latitud y longitud de cada punto). Opcional por ahora.
     poligono: validarPoligono(datos.poligono),
   };

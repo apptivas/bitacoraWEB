@@ -3,11 +3,15 @@ import { correoCodigosAsignados } from './plantillas-codigos';
 describe('correoCodigosAsignados', () => {
   it('muestra la subcategoría con la etiqueta que resuelve el catálogo', () => {
     const correo = correoCodigosAsignados({
-      categoria: 'poste',
-      nombreCategoria: 'Postes',
-      subcategoriaEtiqueta: '12 m · Madera',
       detalles: 'Reemplazo',
-      unidades: [{ numero: 'SOL-0001', codigo: '143533' }],
+      grupos: [
+        {
+          categoria: 'poste',
+          nombreCategoria: 'Postes',
+          subcategoriaEtiqueta: '12 m · Madera',
+          unidades: [{ numero: 'SOL-0001', codigo: '143533' }],
+        },
+      ],
     });
     expect(correo.mensaje).toContain('Elemento: Postes (12 m · Madera)');
     expect(correo.mensaje).not.toContain('12m,madera');
@@ -15,13 +19,17 @@ describe('correoCodigosAsignados', () => {
 
   it('lista el número compartido y la lista de códigos', () => {
     const correo = correoCodigosAsignados({
-      categoria: 'transformador',
-      nombreCategoria: 'Transformadores',
-      subcategoriaEtiqueta: 'Trifásico',
       detalles: 'Reemplazo',
-      unidades: [
-        { numero: 'SOL-0005', codigo: 'EEPG2062' },
-        { numero: 'SOL-0005', codigo: 'EEPG2063' },
+      grupos: [
+        {
+          categoria: 'transformador',
+          nombreCategoria: 'Transformadores',
+          subcategoriaEtiqueta: 'Trifásico',
+          unidades: [
+            { numero: 'SOL-0005', codigo: 'EEPG2062' },
+            { numero: 'SOL-0005', codigo: 'EEPG2063' },
+          ],
+        },
       ],
     });
     expect(correo.mensaje).toContain('Número de solicitud: SOL-0005');
@@ -32,13 +40,45 @@ describe('correoCodigosAsignados', () => {
 
   it('una categoría nueva no muestra la sección de especificaciones vacía', () => {
     const correo = correoCodigosAsignados({
-      categoria: 'caja_revision',
-      nombreCategoria: 'Cajas de revisión',
-      subcategoriaEtiqueta: null,
       detalles: 'Nueva',
-      unidades: [{ numero: 'SOL-0009', codigo: 'EEPG5001' }],
+      grupos: [
+        {
+          categoria: 'caja_revision',
+          nombreCategoria: 'Cajas de revisión',
+          subcategoriaEtiqueta: null,
+          unidades: [{ numero: 'SOL-0009', codigo: 'EEPG5001' }],
+        },
+      ],
     });
     expect(correo.mensaje).toContain('Elemento: Cajas de revisión');
     expect(correo.mensaje).not.toContain('Recuerda que');
+  });
+
+  it('con varios tipos de elemento lista cada uno con sus códigos y su número compartido', () => {
+    const correo = correoCodigosAsignados({
+      detalles: 'Obra nueva',
+      grupos: [
+        {
+          categoria: 'poste',
+          nombreCategoria: 'Postes',
+          subcategoriaEtiqueta: '12 m · Madera',
+          unidades: [{ numero: 'SOL-0010', codigo: '143533' }],
+        },
+        {
+          categoria: 'pozo',
+          nombreCategoria: 'Pozos',
+          subcategoriaEtiqueta: null,
+          unidades: [
+            { numero: 'SOL-0010', codigo: 'EEPG0101' },
+            { numero: 'SOL-0010', codigo: 'EEPG0102' },
+          ],
+        },
+      ],
+    });
+    expect(correo.mensaje).toContain('Número de solicitud: SOL-0010');
+    expect(correo.mensaje).toContain('Elemento: Postes (12 m · Madera)');
+    expect(correo.mensaje).toContain('Elemento: Pozos');
+    expect(correo.mensaje).toContain('143533');
+    expect(correo.mensaje).toContain('EEPG0102');
   });
 });

@@ -33,12 +33,28 @@ export function formatearNumeroSolicitud(id: number): string {
   return `SOL-${String(id).padStart(4, '0')}`;
 }
 
-export interface DatosSolicitud {
-  detalles: string;
-  cantidad: number;
-  poligono: Vertice[] | null;
+// Un tipo de elemento pedido y cuántas unidades.
+export interface ElementoSolicitud {
   categoria: string;
   subcategoria: string | null;
+  cantidad: number;
+}
+
+export interface DatosSolicitud {
+  detalles: string;
+  poligono: Vertice[] | null;
+  // Una solicitud puede pedir varios tipos de elemento; todas sus unidades comparten el número de solicitud.
+  elementos: ElementoSolicitud[];
+}
+
+// Agrupa filas por tipo de elemento (categoría y subcategoría), en el orden en que aparecen.
+function agruparPorTipo(filas: SolicitudEntity[]): SolicitudEntity[][] {
+  const grupos = new Map<string, SolicitudEntity[]>();
+  for (const fila of filas) {
+    const clave = `${fila.categoria}|${fila.subcategoria ?? ''}`;
+    grupos.set(clave, [...(grupos.get(clave) ?? []), fila]);
+  }
+  return [...grupos.values()];
 }
 
 @Injectable()
@@ -64,44 +80,58 @@ export class SolicitudesService {
     return formatearNumeroSolicitud((fila?.maximo ?? 0) + 1);
   }
 
+  // Nombre visible de un tipo de elemento, por ejemplo "Postes · 12 m · Madera".
+  private async etiquetaDeTipo(categoria: string, subcategoria: string | null): Promise<string> {
+    const nombre = await this.catalogo.etiquetaCategoria(categoria);
+    return subcategoria ? `${nombre} · ${await this.catalogo.etiquetaSubcategoria(subcategoria)}` : nombre;
+  }
+
   // Cada unidad pedida es una fila propia (cantidad 1) con su código, pero todas comparten
-  // el mismo número de solicitud. Se crean en una sola transacción.
+  // el mismo número de solicitud, aunque sean de distintos tipos. Se crean en una sola transacción.
   async crear(solicitante: string, datos: DatosSolicitud): Promise<SolicitudEntity[]> {
     const solicitudes = await this.dataSource.transaction(async (manager) => {
       const repositorioTx = manager.getRepository(SolicitudEntity);
       const creadas: SolicitudEntity[] = [];
       const numero = await this.siguienteNumero(manager);
-      for (let i = 0; i < datos.cantidad; i++) {
-        const guardada = await repositorioTx.save(
-          repositorioTx.create({
-            ...datos,
-            cantidad: 1,
-            solicitante,
-            numero,
-            poligono: datos.poligono,
-          }),
-        );
-        await this.codigos.asignarParaSolicitud(manager, guardada);
-        creadas.push(guardada);
+      for (const elemento of datos.elementos) {
+        for (let i = 0; i < elemento.cantidad; i++) {
+          const guardada = await repositorioTx.save(
+            repositorioTx.create({
+              categoria: elemento.categoria,
+              subcategoria: elemento.subcategoria,
+              detalles: datos.detalles,
+              cantidad: 1,
+              solicitante,
+              numero,
+              poligono: datos.poligono,
+            }),
+          );
+          await this.codigos.asignarParaSolicitud(manager, guardada);
+          creadas.push(guardada);
+        }
       }
       return creadas;
     });
 
     const primera = solicitudes[0];
-    const unidades = solicitudes
-      .filter((s) => s.codigo)
-      .map((s) => ({ numero: s.numero ?? formatearNumeroSolicitud(s.id), codigo: s.codigo as string }));
+    const grupos = agruparPorTipo(solicitudes);
 
-    // Un solo correo al solicitante con todos sus números y códigos, y las especificaciones de su elemento.
-    if (unidades.length > 0) {
+    // Un solo correo al solicitante con todos sus números y códigos, y las especificaciones de cada tipo de elemento.
+    if (solicitudes.some((s) => s.codigo)) {
       const plantilla = correoCodigosAsignados({
-        nombreCategoria: await this.catalogo.etiquetaCategoria(primera.categoria),
-        subcategoriaEtiqueta: primera.subcategoria
-          ? await this.catalogo.etiquetaSubcategoria(primera.subcategoria)
-          : null,
-        categoria: primera.categoria,
         detalles: primera.detalles,
-        unidades,
+        grupos: await Promise.all(
+          grupos.map(async (grupo) => ({
+            categoria: grupo[0].categoria,
+            nombreCategoria: await this.catalogo.etiquetaCategoria(grupo[0].categoria),
+            subcategoriaEtiqueta: grupo[0].subcategoria
+              ? await this.catalogo.etiquetaSubcategoria(grupo[0].subcategoria)
+              : null,
+            unidades: grupo
+              .filter((s) => s.codigo)
+              .map((s) => ({ numero: s.numero ?? formatearNumeroSolicitud(s.id), codigo: s.codigo as string })),
+          })),
+        ),
       });
       try {
         await this.mailService.enviarCorreo(primera.solicitante, plantilla.asunto, plantilla.mensaje);
@@ -112,6 +142,9 @@ export class SolicitudesService {
 
     // Si el correo falla, las solicitudes ya quedaron guardadas: solo se registra el error.
     const numero = primera.numero ?? formatearNumeroSolicitud(primera.id);
+    const lineas = await Promise.all(
+      grupos.map(async (grupo) => `  - ${await this.etiquetaDeTipo(grupo[0].categoria, grupo[0].subcategoria)}: ${grupo.length}`),
+    );
     try {
       await this.mailService.enviarCorreo(
         CORREO_ADMINISTRADOR,
@@ -119,9 +152,10 @@ export class SolicitudesService {
         `Se ha registrado una nueva solicitud de materiales.
 
 Solicitante: ${primera.solicitante}
-Categoría: ${await this.catalogo.etiquetaCategoria(primera.categoria)}${primera.subcategoria ? ` · ${await this.catalogo.etiquetaSubcategoria(primera.subcategoria)}` : ''}
+Elementos:
+${lineas.join('\n')}
 Motivo: ${primera.detalles}
-Cantidad: ${solicitudes.length}
+Cantidad total: ${solicitudes.length}
 Ubicación: ${resumenPoligono(primera.poligono)}
 
 Número de solicitud: ${numero}
@@ -243,13 +277,18 @@ Ingresa a Bitácora para revisar esta solicitud.`,
       numero,
       fecha: base.creadoEn,
       solicitante: base.solicitante,
-      categoria: await this.catalogo.etiquetaCategoria(base.categoria),
-      subcategoria: base.subcategoria ? await this.catalogo.etiquetaSubcategoria(base.subcategoria) : null,
-      cantidad: filas.length,
       detalles: base.detalles,
       poligono: base.poligono,
-      codigos: filas.map((f) => f.codigo).filter((c): c is string => !!c),
-      especificaciones: especificacionesDe(base.categoria),
+      // Un bloque por tipo de elemento, con sus códigos y sus especificaciones de marcado.
+      elementos: await Promise.all(
+        agruparPorTipo(filas).map(async (grupo) => ({
+          categoria: await this.catalogo.etiquetaCategoria(grupo[0].categoria),
+          subcategoria: grupo[0].subcategoria ? await this.catalogo.etiquetaSubcategoria(grupo[0].subcategoria) : null,
+          cantidad: grupo.length,
+          codigos: grupo.map((f) => f.codigo).filter((c): c is string => !!c),
+          especificaciones: especificacionesDe(grupo[0].categoria),
+        })),
+      ),
     });
     return { nombre: `comprobante-${numero}.pdf`, pdf };
   }
@@ -269,10 +308,25 @@ Ingresa a Bitácora para revisar esta solicitud.`,
     const areas: AreaDeTrabajo[] = [];
     for (const [numero, grupo] of porNumero) {
       const base = grupo[0];
+      const tipos = agruparPorTipo(grupo);
+      // Con un solo tipo se muestra como siempre; con varios, la lista de tipos con sus cantidades.
+      const resumen =
+        tipos.length === 1
+          ? {
+              categoria: await this.catalogo.etiquetaCategoria(base.categoria),
+              subcategoria: base.subcategoria ? await this.catalogo.etiquetaSubcategoria(base.subcategoria) : null,
+            }
+          : {
+              categoria: (
+                await Promise.all(
+                  tipos.map(async (t) => `${await this.etiquetaDeTipo(t[0].categoria, t[0].subcategoria)} (${t.length})`),
+                )
+              ).join(', '),
+              subcategoria: null,
+            };
       areas.push({
         numero,
-        categoria: await this.catalogo.etiquetaCategoria(base.categoria),
-        subcategoria: base.subcategoria ? await this.catalogo.etiquetaSubcategoria(base.subcategoria) : null,
+        ...resumen,
         unidades: grupo.length,
         detalles: base.detalles,
         creadoEn: base.creadoEn,

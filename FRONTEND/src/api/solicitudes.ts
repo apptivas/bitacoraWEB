@@ -15,21 +15,31 @@ function consultaFiltros(filtros?: FiltroCategoriasSolicitudes): string {
   return texto ? `?${texto}` : ''
 }
 
-export interface NuevaSolicitud {
-  // Categoría y subcategoría del elemento (mismo catálogo que el inventario).
+// Un tipo de elemento pedido y cuántas unidades (mismo catálogo que el inventario).
+export interface ElementoSolicitud {
   categoria: Categoria
   subcategoria: string | null
+  cantidad: number
+}
+
+export interface NuevaSolicitud {
   // Motivo por el que se solicitan los materiales.
   detalles: string
-  cantidad: number
+  // Una solicitud puede pedir varios tipos de elemento; todas sus unidades comparten el número de solicitud.
+  elementos: ElementoSolicitud[]
   // Área marcada en el mapa: puntos [latitud, longitud]. Opcional.
   poligono?: [number, number][] | null
 }
 
-export interface Solicitud extends NuevaSolicitud {
+// Una solicitud registrada: una fila por unidad, con su código.
+export interface Solicitud {
   id: number
   // Número visible de la solicitud, por ejemplo "SOL-0001". Puede faltar en solicitudes anteriores.
   numero: string | null
+  categoria: Categoria
+  subcategoria: string | null
+  cantidad: number
+  detalles: string
   // Área marcada en el mapa (puntos [latitud, longitud]); null mientras no se marque.
   poligono: [number, number][] | null
   // Código asignado por el departamento de Geomática; null mientras no se asigne.

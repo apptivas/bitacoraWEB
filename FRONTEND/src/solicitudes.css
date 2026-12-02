@@ -248,3 +248,47 @@ tr.seleccionada td {
 .ver-mapa {
   margin: 4px 0 12px;
 }
+
+/* Varios tipos de elemento en una misma solicitud: una tarjeta por tipo, con su botón para quitarla. */
+.elementos-solicitados {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.elemento-linea {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+}
+
+.elemento-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.elemento-cabecera h4 {
+  margin: 0;
+  color: var(--azul-oscuro);
+}
+
+/* Botón con contorno para acciones secundarias sobre fondo claro (el .boton-secundario es para la barra azul). */
+.boton-contorno {
+  align-self: flex-start;
+  padding: 8px 14px;
+  border: 1px solid var(--azul);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--azul);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.boton-contorno:hover {
+  background: #eef3f6;
+}

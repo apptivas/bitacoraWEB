@@ -2,17 +2,23 @@ import PDFDocument from 'pdfkit';
 import { Vertice } from '../mapa/poligono';
 
 // Comprobante de una solicitud: un PDF por número de solicitud, con todas sus unidades y sus códigos.
+// Un tipo de elemento de la solicitud, con sus unidades y códigos.
+export interface ElementoComprobante {
+  categoria: string;
+  subcategoria: string | null;
+  cantidad: number;
+  codigos: string[];
+  especificaciones: string;
+}
+
 export interface DatosComprobante {
   numero: string;
   fecha: Date;
   solicitante: string;
-  categoria: string;
-  subcategoria: string | null;
-  cantidad: number;
   detalles: string;
   poligono: Vertice[] | null;
-  codigos: string[];
-  especificaciones: string;
+  // Una solicitud puede pedir varios tipos de elemento.
+  elementos: ElementoComprobante[];
 }
 
 const FECHA = new Intl.DateTimeFormat('es-EC', { dateStyle: 'long', timeStyle: 'short' });
@@ -47,11 +53,22 @@ export function generarComprobante(datos: DatosComprobante): Promise<Buffer> {
     campo('Fecha de solicitud', FECHA.format(datos.fecha));
     campo('Solicitante', datos.solicitante);
 
-    titulo('DATOS DEL ELEMENTO');
-    campo('Categoría', datos.categoria);
-    campo('Subcategoría', datos.subcategoria ?? 'Sin subcategoría');
-    campo('Cantidad', String(datos.cantidad));
     campo('Motivo', datos.detalles);
+
+    datos.elementos.forEach((elemento, indice) => {
+      titulo(datos.elementos.length > 1 ? `ELEMENTO ${indice + 1} DE ${datos.elementos.length}` : 'DATOS DEL ELEMENTO');
+      campo('Categoría', elemento.categoria);
+      campo('Subcategoría', elemento.subcategoria ?? 'Sin subcategoría');
+      campo('Cantidad', String(elemento.cantidad));
+      documento.moveDown(0.3).font('Helvetica-Bold').fontSize(10).text('Códigos asignados:');
+      elemento.codigos.forEach((codigo, i) => {
+        documento.font('Helvetica').fontSize(10).text(`${String(i + 1).padStart(3, ' ')}.   ${codigo}`);
+      });
+      if (elemento.especificaciones) {
+        documento.moveDown(0.3).font('Helvetica-Bold').fontSize(10).text('Especificaciones de marcado:');
+        documento.font('Helvetica').fontSize(10).text(elemento.especificaciones, { align: 'left' });
+      }
+    });
 
     titulo('UBICACIÓN');
     if (datos.poligono) {
@@ -61,16 +78,6 @@ export function generarComprobante(datos: DatosComprobante): Promise<Buffer> {
       });
     } else {
       campo('Área marcada', 'Por marcar en el mapa');
-    }
-
-    titulo('CÓDIGOS ASIGNADOS');
-    datos.codigos.forEach((codigo, i) => {
-      documento.font('Helvetica').fontSize(10).text(`${String(i + 1).padStart(3, ' ')}.   ${codigo}`);
-    });
-
-    if (datos.especificaciones) {
-      titulo('ESPECIFICACIONES DE MARCADO');
-      documento.font('Helvetica').fontSize(10).text(datos.especificaciones, { align: 'left' });
     }
 
     documento.moveDown(2);

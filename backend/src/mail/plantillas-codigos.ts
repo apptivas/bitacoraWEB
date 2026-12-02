@@ -28,42 +28,52 @@ export function especificacionesDe(categoria: string): string {
   return ESPECIFICACIONES[categoria] ?? '';
 }
 
-export interface DatosCorreoCodigos {
+// Los códigos asignados a un tipo de elemento de la solicitud.
+export interface GrupoCorreoCodigos {
   categoria: string;
   // Nombres visibles, resueltos por el catálogo.
   nombreCategoria: string;
   subcategoriaEtiqueta: string | null;
-  detalles: string;
-  // Cada unidad tiene su propio número de solicitud y su código.
+  // Cada unidad tiene su propio código; todas comparten el número de solicitud.
   unidades: { numero: string; codigo: string }[];
 }
 
-// Correo al solicitante con los números y códigos de cada unidad, y las especificaciones de su tipo de elemento.
+export interface DatosCorreoCodigos {
+  detalles: string;
+  // Una solicitud puede pedir varios tipos de elemento.
+  grupos: GrupoCorreoCodigos[];
+}
+
+// Correo al solicitante con el número de su solicitud y los códigos de cada tipo de elemento,
+// con las especificaciones de marcado de cada tipo.
 export function correoCodigosAsignados(datos: DatosCorreoCodigos): CorreoPlantilla {
-  const numero = datos.unidades[0]?.numero ?? '';
-  const lista = datos.unidades
-    .map((u, i) => `  ${String(i + 1).padStart(2, ' ')}. ${u.codigo}`)
-    .join('\n');
-  const especificaciones = ESPECIFICACIONES[datos.categoria] ?? '';
+  const numero = datos.grupos[0]?.unidades[0]?.numero ?? '';
+  const bloques = datos.grupos.map((grupo) => {
+    const lista = grupo.unidades
+      .map((u, i) => `  ${String(i + 1).padStart(2, ' ')}. ${u.codigo}`)
+      .join('\n');
+    const especificaciones = ESPECIFICACIONES[grupo.categoria] ?? '';
+    return `Elemento: ${grupo.nombreCategoria}${grupo.subcategoriaEtiqueta ? ` (${grupo.subcategoriaEtiqueta})` : ''}
+Cantidad: ${grupo.unidades.length}
+
+Códigos asignados:
+${lista}
+${especificaciones ? `
+Recuerda que:
+${especificaciones}
+` : ''}`;
+  });
 
   return {
     asunto: 'Solicitud registrada: códigos de identificación asignados',
     mensaje: `Tu solicitud ha sido registrada.
 
 Número de solicitud: ${numero}
+Detalles: ${datos.detalles}
 
 A continuación se te asignan los códigos de identificación de los materiales solicitados:
 
-Elemento: ${datos.nombreCategoria}${datos.subcategoriaEtiqueta ? ` (${datos.subcategoriaEtiqueta})` : ''}
-Detalles: ${datos.detalles}
-Cantidad: ${datos.unidades.length}
-
-Códigos asignados:
-${lista}
-
-${especificaciones ? `Recuerda que:
-${especificaciones}
-` : ''}
+${bloques.join('\n----------------------------------------\n\n')}
 
 Este es un mensaje automático de la Bitácora de elementos de ELECGALAPAGOS S.A.`,
   };
