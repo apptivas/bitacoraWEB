@@ -280,8 +280,15 @@ async function buscarElementos(texto: string): Promise<ResultadoBusqueda[]> {
   return (await consultar(false)).slice(0, MAXIMO_RESULTADOS)
 }
 
-// Solo se muestran las redes de media y baja tensión (aéreas y subterráneas), los postes y los transformadores.
-const CAPAS_VISIBLES = [6, 7, 8, 9, 11, 5]
+// Solo se muestran las redes de media y baja tensión (aéreas y subterráneas), los postes, los transformadores y los
+// pozos (la capa Estructura Subterránea, que también trae cámaras).
+const CAPAS_VISIBLES = [6, 7, 8, 9, 11, 5, 15]
+
+// Pozos: el servicio los dibuja desde 1:1.500 (zoom 19) y con un icono de unos 10 puntos. Aquí se ven desde el zoom 18
+// (1:2.256 queda por debajo de 1:2.500) y con un icono más grande, para que se distingan.
+const ID_POZOS = 15
+const ESCALA_MINIMA_POZOS = 2500
+const TAMANO_ICONO_POZO = 18
 
 // Vista del formulario de solicitud: Santa Cruz.
 const CENTRO: [number, number] = [-90.4, -0.7]
@@ -361,6 +368,15 @@ function simboloPropio(icono: IconoPersonal): PictureMarkerSymbol {
   return new PictureMarkerSymbol({ url: icono.imagen, width: ancho * PUNTOS_POR_PIXEL, height: alto * PUNTOS_POR_PIXEL })
 }
 
+// Copia de un icono más grande, con la misma proporción: su lado mayor pasa a medir `lado` puntos (nunca se reduce).
+function agrandarIcono(icono: PictureMarkerSymbol, lado: number): PictureMarkerSymbol {
+  const copia = icono.clone()
+  const factor = Math.max(1, lado / Math.max(icono.width, icono.height, 1))
+  copia.width = icono.width * factor
+  copia.height = icono.height * factor
+  return copia
+}
+
 // Aplica el estilo de una capa: iconos propios (tamaño fijo) y grosor de las redes (según el zoom).
 function estilizarRenderer(
   capa: FeatureLayer,
@@ -391,6 +407,8 @@ function estilizarRenderer(
     } else if (CAPAS_DE_REDES.includes(id) && info.symbol?.type === 'simple-line') {
       // Las redes se ven más anchas, con el mismo color de cada alimentador.
       nueva.symbol = new SimpleLineSymbol({ color: info.symbol.color, width: grosorRedes, style: info.symbol.style })
+    } else if (id === ID_POZOS && info.symbol?.type === 'picture-marker') {
+      nueva.symbol = agrandarIcono(info.symbol, TAMANO_ICONO_POZO)
     } else {
       return info
     }
@@ -630,7 +648,10 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   useEffect(() => {
     const view = vista.current
     if (!view || capas.length === 0 || !soloVerRef.current) return
-    const ordenadas = [...capas].sort((a, b) => ordenDeCapa(a.geometria) - ordenDeCapa(b.geometria))
+    // Los pozos van debajo de los postes y transformadores: son más grandes y no deben taparlos.
+    const ordenadas = [...capas].sort(
+      (a, b) => ordenDeCapa(a.geometria) - ordenDeCapa(b.geometria) || Number(b.id === ID_POZOS) - Number(a.id === ID_POZOS),
+    )
     for (const capa of ordenadas) {
       if (capasGis.current.has(capa.id)) continue
       const etiqueta = ETIQUETAS[capa.id]
@@ -642,6 +663,8 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
         popupEnabled: DETALLES[capa.id] !== undefined,
         definitionExpression: combinarFiltros(FILTRO_FIJO[capa.id]),
         visible: activas.includes(capa.id),
+        // Los pozos se ven desde el zoom 18, no solo desde el 19 como en el servicio.
+        ...(capa.id === ID_POZOS ? { minScale: ESCALA_MINIMA_POZOS, maxScale: 0 } : {}),
         labelingInfo: etiqueta
           ? [
               new LabelClass({

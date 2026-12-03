@@ -96,8 +96,8 @@ test('la leyenda de las redes tiene "Sin alimentador" y su filtro pide los tramo
 });
 
 // La leyenda no muestra las capas que se quitaron del sistema (punto de carga, luminarias, seccionadores, puestos de
-// protección y puntos misceláneos), aunque el servidor las enviara.
-test('la leyenda solo lista postes, transformadores y redes, sin las capas quitadas', async ({ page }) => {
+// protección, puntos misceláneos y estructuras a nivel), aunque el servidor las enviara. Sí muestra los pozos.
+test('la leyenda solo lista postes, transformadores, pozos y redes, sin las capas quitadas', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('bitacora.token', 'token-simulado'));
   await simularCatalogo(page);
   await page.route(/\/auth\/perfil$/, (ruta) => ruta.fulfill({ json: { correo: 'tecnico@elecgalapagos.com.ec', rol: 'usuario' } }));
@@ -114,6 +114,8 @@ test('la leyenda solo lista postes, transformadores y redes, sin las capas quita
         { id: 6, nombre: 'Tramo BT Aéreo', geometria: 'linea' },
         { id: 11, nombre: 'Poste', geometria: 'punto' },
         { id: 12, nombre: 'Puntos Misceláneos', geometria: 'punto' },
+        { id: 14, nombre: 'Estructura a Nivel', geometria: 'punto' },
+        { id: 15, nombre: 'Estructura Subterránea', geometria: 'punto' },
       ],
     }));
   await page.route(/\/mapa\/simbologia$/, (ruta) => ruta.fulfill({ json: {} }));
@@ -122,10 +124,10 @@ test('la leyenda solo lista postes, transformadores y redes, sin las capas quita
   await page.goto('http://localhost:5173/');
   await page.getByRole('button', { name: 'Leyenda' }).click();
   const leyenda = page.getByRole('region', { name: 'Leyenda del mapa' });
-  for (const nombre of ['Poste', 'Puesto Transformación Distribución', 'Tramo BT Aéreo']) {
+  for (const nombre of ['Poste', 'Puesto Transformación Distribución', 'Tramo BT Aéreo', 'Estructura Subterránea']) {
     await expect(leyenda.getByLabel(nombre, { exact: true })).toBeVisible();
   }
-  for (const quitada of ['Punto de Carga', 'Luminaria', 'Seccionador Cuchilla', 'Seccionador Fusible', 'Puesto Protección Dinámico', 'Puntos Misceláneos']) {
+  for (const quitada of ['Punto de Carga', 'Luminaria', 'Seccionador Cuchilla', 'Seccionador Fusible', 'Puesto Protección Dinámico', 'Puntos Misceláneos', 'Estructura a Nivel']) {
     await expect(leyenda.getByText(quitada)).toHaveCount(0);
   }
 });

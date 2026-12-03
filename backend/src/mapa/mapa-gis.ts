@@ -17,8 +17,9 @@ export interface CapaGis {
 }
 
 // Capas del servicio de Geomática que usa el sistema, con su tipo de geometría. No se incluyen (se quitaron a propósito)
-// las capas 0 Punto de Carga, 1 Luminaria, 2 Seccionador Cuchilla, 3 Seccionador Fusible, 4 Puesto Protección Dinámico
-// y 12 Puntos Misceláneos: no se muestran en el mapa, ni en la leyenda, ni en la administración de simbología.
+// las capas 0 Punto de Carga, 1 Luminaria, 2 Seccionador Cuchilla, 3 Seccionador Fusible, 4 Puesto Protección Dinámico,
+// 12 Puntos Misceláneos y 14 Estructura a Nivel: no se muestran en el mapa, ni en la leyenda, ni en la administración de
+// simbología.
 export const CAPAS_GIS: readonly CapaGis[] = [
   { id: 5, nombre: 'Puesto Transformación Distribución', geometria: 'punto' },
   { id: 6, nombre: 'Tramo BT Aéreo', geometria: 'linea' },
@@ -27,7 +28,6 @@ export const CAPAS_GIS: readonly CapaGis[] = [
   { id: 9, nombre: 'Tramo MT Subterráneo', geometria: 'linea' },
   { id: 11, nombre: 'Poste', geometria: 'punto' },
   { id: 13, nombre: 'Subestación', geometria: 'punto' },
-  { id: 14, nombre: 'Estructura a Nivel', geometria: 'punto' },
   { id: 15, nombre: 'Estructura Subterránea', geometria: 'punto' },
   { id: 16, nombre: 'Predios', geometria: 'poligono' },
   { id: 17, nombre: 'Calles', geometria: 'linea' },

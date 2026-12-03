@@ -176,3 +176,33 @@ test('la ventana de detalles se abre en un poste y no en una línea de red', asy
   await expect(ventana).toContainText('Poste 113152', { timeout: 10000 });
   await expect(ventana).toContainText('Código serial: 113152');
 });
+
+// Los pozos (capa Estructura Subterránea) se ven desde el zoom 18. El servicio de Geomática los dibuja solo desde
+// 1:1.500 (zoom 19), así que el mapa cambia ese límite.
+test('los pozos se consultan desde el zoom 18, no antes', async ({ page }) => {
+  await page.route(/\/mapa\/capas$/, (ruta) =>
+    ruta.fulfill({ json: [{ id: 15, nombre: 'Estructura Subterránea', geometria: 'punto' }] }));
+  const consultas: string[] = [];
+  page.on('request', (peticion) => {
+    if (peticion.url().includes('FeatureServer/15/query')) consultas.push(peticion.url());
+  });
+  await page.goto('http://localhost:5173/');
+  await expect(page.locator('[data-listo="true"]')).toBeAttached();
+
+  const zoom = page.getByText(/^Zoom \d+/).first();
+  const acercar = page.getByRole('button', { name: /Zoom in|Acercar|^\+$/i }).first();
+  // Se acerca de a un nivel hasta el zoom 17.
+  for (let intento = 0; intento < 14 && !(await zoom.textContent())?.startsWith('Zoom 17'); intento++) {
+    await acercar.click();
+    await page.waitForTimeout(700);
+  }
+  await expect(zoom).toContainText('Zoom 17');
+  await page.waitForTimeout(3000);
+  // Con el zoom 17 los pozos todavía no se piden.
+  expect(consultas).toHaveLength(0);
+
+  // Con el zoom 18 ya se piden.
+  await acercar.click();
+  await expect(zoom).toContainText('Zoom 18');
+  await expect.poll(() => consultas.length, { timeout: 15000 }).toBeGreaterThan(0);
+});
