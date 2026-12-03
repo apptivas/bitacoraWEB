@@ -76,18 +76,26 @@ test('crear cuenta: se pide el correo, llega el código y con él se elige la co
   await expect(codigo).toHaveValue('1234'); // solo acepta números
 
   // Validaciones del formulario, sin llamar al servidor.
-  await page.getByLabel('Contraseña', { exact: true }).fill('clave-segura-1');
+  await page.getByLabel('Contraseña', { exact: true }).fill('ClaveSegura1');
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText('El código tiene 6 dígitos.');
   await codigo.fill('123456');
   await page.getByLabel('Contraseña', { exact: true }).fill('corta');
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('al menos 8 caracteres');
+  await expect(page.getByRole('alert')).toHaveText('La contraseña debe tener de 8 a 16 caracteres, solo letras y números.');
+  // Con símbolos tampoco se acepta.
+  await page.getByLabel('Contraseña', { exact: true }).fill('clave-segura-1');
+  await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('solo letras y números');
+  // Al crear la cuenta la contraseña no pasa de 16 caracteres (al iniciar sesión no se limita).
+  const clave = page.getByLabel('Contraseña', { exact: true });
+  await expect(clave).toHaveAttribute('maxlength', '16');
+  await expect(page.getByText('De 8 a 16 caracteres, solo letras y números (puedes usar mayúsculas).')).toBeVisible();
   expect(llamadas.confirmar).toHaveLength(0);
 
   // Un código equivocado muestra el mensaje del servidor y no deja entrar.
   await codigo.fill('999999');
-  await page.getByLabel('Contraseña', { exact: true }).fill('clave-segura-1');
+  await page.getByLabel('Contraseña', { exact: true }).fill('ClaveSegura1');
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText('El código no es válido o ya venció. Pide uno nuevo.');
   await expect(page.getByRole('navigation', { name: 'Secciones' })).toHaveCount(0);
@@ -99,7 +107,7 @@ test('crear cuenta: se pide el correo, llega el código y con él se elige la co
   expect(llamadas.confirmar.at(-1)).toEqual({
     correo: 'tecnico@elecgalapagos.com.ec',
     codigo: '123456',
-    clave: 'clave-segura-1',
+    clave: 'ClaveSegura1',
   });
 });
 

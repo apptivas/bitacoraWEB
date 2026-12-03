@@ -6,6 +6,7 @@ import { App } from 'supertest/types';
 import { Repository } from 'typeorm';
 import { ArregloEntity } from '../src/arreglos/arreglo.entity';
 import { AuthModule } from '../src/auth/auth.module';
+import { generarHash } from '../src/auth/clave';
 import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
 import { UsuariosService } from '../src/usuarios/usuarios.service';
@@ -48,7 +49,7 @@ describe('Autenticación (e2e)', () => {
   });
 
   const correo = 'tecnico@elecgalapagos.com.ec';
-  const clave = 'clave-segura-1';
+  const clave = 'ClaveSegura1';
 
   // Crear una cuenta tiene dos pasos: el código de verificación llega al correo y solo con él se elige la contraseña.
   it('crea la cuenta en dos pasos: el correo recibe un código y con él se elige la contraseña', async () => {
@@ -148,7 +149,7 @@ describe('Autenticación (e2e)', () => {
     const codigo = codigoDeVerificacionEnviadoA(nuevo);
     await confirmarRegistroDePrueba(app, nuevo, codigo, clave).expect(201);
     // La cuenta ya está habilitada: el mismo código no cambia su contraseña.
-    await confirmarRegistroDePrueba(app, nuevo, codigo, 'otra-clave-3').expect(400);
+    await confirmarRegistroDePrueba(app, nuevo, codigo, 'OtraClave3').expect(400);
     await request(app.getHttpServer()).post('/auth/login').send({ correo: nuevo, clave }).expect(200);
   });
 
@@ -158,6 +159,41 @@ describe('Autenticación (e2e)', () => {
     const codigo = codigoDeVerificacionEnviadoA(nuevo);
     await confirmarRegistroDePrueba(app, nuevo, codigo, '123').expect(400);
     await confirmarRegistroDePrueba(app, nuevo, codigo, clave).expect(201);
+  });
+
+  it('la contraseña nueva debe tener de 8 a 16 letras y números: rechaza símbolos, espacios y largos fuera de rango', async () => {
+    const nuevo = 'reglas@elecgalapagos.com.ec';
+    await solicitarRegistroDePrueba(app, nuevo).expect(200);
+    const codigo = codigoDeVerificacionEnviadoA(nuevo);
+
+    const mensaje = 'La contraseña debe tener de 8 a 16 caracteres, solo letras y números.';
+    for (const invalida of ['Abc1234', 'Abcdefgh123456789', 'clave-segura-1', 'Clave Segura1', 'Clave_Segura1', 'Contraseña1']) {
+      const res = await confirmarRegistroDePrueba(app, nuevo, codigo, invalida).expect(400);
+      expect(res.body.message).toBe(mensaje);
+    }
+    // Rechazar la contraseña no gasta el código: con una válida, con mayúsculas y números, se habilita.
+    const ok = await confirmarRegistroDePrueba(app, nuevo, codigo, 'MAYUSCULAS2026').expect(201);
+    expect(ok.body.usuario.correo).toBe(nuevo);
+    await request(app.getHttpServer()).post('/auth/login').send({ correo: nuevo, clave: 'MAYUSCULAS2026' }).expect(200);
+  });
+
+  it('acepta contraseñas de exactamente 8 y de exactamente 16 caracteres', async () => {
+    for (const [correoLimite, claveLimite] of [
+      ['ocho@elecgalapagos.com.ec', 'Abcdef12'],
+      ['dieciseis@elecgalapagos.com.ec', 'Abcdefgh12345678'],
+    ]) {
+      await solicitarRegistroDePrueba(app, correoLimite).expect(200);
+      await confirmarRegistroDePrueba(app, correoLimite, codigoDeVerificacionEnviadoA(correoLimite), claveLimite).expect(201);
+      await request(app.getHttpServer()).post('/auth/login').send({ correo: correoLimite, clave: claveLimite }).expect(200);
+    }
+  });
+
+  it('al iniciar sesión no se aplican las reglas: una cuenta con una contraseña anterior sigue entrando', async () => {
+    // Cuenta creada antes de las reglas, con símbolos y más de 16 caracteres.
+    const antigua = 'antigua@elecgalapagos.com.ec';
+    const claveAntigua = 'una-clave-muy-larga-con-simbolos!';
+    await usuarios.save(usuarios.create({ correo: antigua, claveHash: await generarHash(claveAntigua), rol: 'usuario' }));
+    await request(app.getHttpServer()).post('/auth/login').send({ correo: antigua, clave: claveAntigua }).expect(200);
   });
 
   it('valida los datos del paso 2', async () => {

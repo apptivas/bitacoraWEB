@@ -9,9 +9,9 @@ import {
 } from '../api/auth'
 import { cargarTurnstile } from '../api/turnstile'
 import RecuperarClave from '../components/RecuperarClave'
+import { AYUDA_CLAVE_NUEVA, claveNuevaValida, LONGITUD_MAXIMA_CLAVE, MENSAJE_CLAVE_INVALIDA } from '../api/reglasClave'
 
 const DOMINIO = '@elecgalapagos.com.ec'
-const LONGITUD_MINIMA_CLAVE = 8
 
 type Modo = 'ingresar' | 'crear' | 'recuperar'
 // Crear cuenta: primero se escribe el correo (y llega un código), después se escribe el código y se elige la contraseña.
@@ -146,8 +146,8 @@ export default function LoginPage({ onSesionIniciada }: Props) {
         setError('El código tiene 6 dígitos.')
         return
       }
-      if (clave.length < LONGITUD_MINIMA_CLAVE) {
-        setError(`La contraseña debe tener al menos ${LONGITUD_MINIMA_CLAVE} caracteres.`)
+      if (!claveNuevaValida(clave)) {
+        setError(MENSAJE_CLAVE_INVALIDA)
         return
       }
       setCargando(true)
@@ -180,6 +180,28 @@ export default function LoginPage({ onSesionIniciada }: Props) {
           <p className="subtitulo">Red eléctrica · Elecgalapagos</p>
         </header>
 
+        {/* Las pestañas siempre se ven: también son la salida de la pantalla de recuperar la contraseña. */}
+        <div className="pestanas" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={modo === 'ingresar'}
+            className={modo === 'ingresar' ? 'activa' : ''}
+            onClick={() => cambiarModo('ingresar')}
+          >
+            Iniciar sesión
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={esCrear}
+            className={esCrear ? 'activa' : ''}
+            onClick={() => cambiarModo('crear')}
+          >
+            Crear cuenta
+          </button>
+        </div>
+
         {modo === 'recuperar' ? (
           <RecuperarClave
             correoInicial={correo}
@@ -187,34 +209,13 @@ export default function LoginPage({ onSesionIniciada }: Props) {
               setModo('ingresar')
               setError(null)
               // Tras cambiar la contraseña, el correo queda escrito y la contraseña en blanco para entrar con la nueva.
-              if (correoCambiado) setCorreo(correoCambiado)
+              setCorreo(correoCambiado)
               setClave('')
-              setAviso(mensaje ?? null)
+              setAviso(mensaje)
             }}
           />
         ) : (
           <>
-            <div className="pestanas" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={!esCrear}
-                className={!esCrear ? 'activa' : ''}
-                onClick={() => cambiarModo('ingresar')}
-              >
-                Iniciar sesión
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={esCrear}
-                className={esCrear ? 'activa' : ''}
-                onClick={() => cambiarModo('crear')}
-              >
-                Crear cuenta
-              </button>
-            </div>
-
             <form onSubmit={enviar} className="formulario" noValidate>
               {configuracion && !configuracion.dominioRestringido && (
                 <p className="mensaje aviso">
@@ -267,6 +268,8 @@ export default function LoginPage({ onSesionIniciada }: Props) {
                   <input
                     type="password"
                     autoComplete={esCrear ? 'new-password' : 'current-password'}
+                    // Al iniciar sesión no se limita: las cuentas anteriores pueden tener otra contraseña.
+                    maxLength={esCrear ? LONGITUD_MAXIMA_CLAVE : undefined}
                     placeholder="ingresar contraseña"
                     value={clave}
                     onChange={(e) => setClave(e.target.value)}
@@ -274,6 +277,7 @@ export default function LoginPage({ onSesionIniciada }: Props) {
                   />
                 </label>
               )}
+              {pidiendoCodigo && <p className="recuperar-ayuda">{AYUDA_CLAVE_NUEVA}</p>}
 
               {pidiendoCorreo && <div ref={contenedorTurnstile} className="turnstile" />}
 

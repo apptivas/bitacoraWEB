@@ -51,8 +51,8 @@ describe('Recuperar la contraseña (e2e)', () => {
     correosDePrueba.length = 0;
   });
 
-  const claveInicial = 'clave-inicial-1';
-  const claveNueva = 'clave-nueva-2';
+  const claveInicial = 'ClaveInicial1';
+  const claveNueva = 'ClaveNueva2';
   let contador = 0;
 
   // Crea una cuenta nueva (cada prueba usa la suya) y deja vacía la lista de correos.
@@ -131,7 +131,7 @@ describe('Recuperar la contraseña (e2e)', () => {
     await pedirCodigo(correo).expect(200);
     const codigo = codigoEnviadoA(correo);
     await restablecer(correo, codigo, claveNueva).expect(200);
-    await restablecer(correo, codigo, 'otra-clave-3').expect(400);
+    await restablecer(correo, codigo, 'OtraClave3').expect(400);
     await iniciarSesion(correo, claveNueva).expect(200);
   });
 
@@ -193,8 +193,11 @@ describe('Recuperar la contraseña (e2e)', () => {
 
     await restablecer(correo, '12ab56', claveNueva).expect(400);
     await restablecer(correo, '12345', claveNueva).expect(400);
-    // Contraseña demasiado corta: no gasta el código.
+    // Contraseña que no cumple las reglas (de 8 a 16 letras y números): no gasta el código.
     await restablecer(correo, codigo, 'corta').expect(400);
+    await restablecer(correo, codigo, 'Abcdefgh123456789').expect(400);
+    const conSimbolos = await restablecer(correo, codigo, 'clave-nueva-2').expect(400);
+    expect(conSimbolos.body.message).toBe('La contraseña debe tener de 8 a 16 caracteres, solo letras y números.');
     await request(app.getHttpServer()).post('/auth/restablecer').send({ correo }).expect(400);
     await restablecer(correo, codigo, claveNueva).expect(200);
   });

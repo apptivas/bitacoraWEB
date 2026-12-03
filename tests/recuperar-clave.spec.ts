@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // "¿Olvidaste tu contraseña?" lleva a la recuperación en dos pasos: el código por correo y la contraseña nueva.
+const MENSAJE_CLAVE = 'La contraseña debe tener de 8 a 16 caracteres, solo letras y números.';
+
 interface Llamadas {
   recuperar: { correo: string }[];
   restablecer: { correo: string; codigo: string; clave: string }[];
@@ -43,13 +45,14 @@ test('recuperar la contraseña: pide el código, lo escribe y vuelve a iniciar s
   // Paso 2: código y contraseña nueva.
   await expect(page.getByText('te enviamos un código de 6 dígitos')).toBeVisible();
   const codigo = page.getByLabel('Código de 6 dígitos');
+  await expect(codigo).toHaveAttribute('placeholder', 'ingresar código que se envió al correo');
   await codigo.fill('12ab34');
   await expect(codigo).toHaveValue('1234'); // solo acepta números
 
   // Validaciones del formulario, sin llamar al servidor.
   await codigo.fill('1234');
-  await page.getByLabel('Nueva contraseña', { exact: true }).fill('clave-nueva-2');
-  await page.getByLabel('Repite la nueva contraseña').fill('clave-nueva-2');
+  await page.getByLabel('Nueva contraseña', { exact: true }).fill('ClaveNueva2');
+  await page.getByLabel('Repite la nueva contraseña').fill('ClaveNueva2');
   await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
   await expect(page.getByRole('alert')).toHaveText('El código tiene 6 dígitos.');
 
@@ -57,17 +60,28 @@ test('recuperar la contraseña: pide el código, lo escribe y vuelve a iniciar s
   await page.getByLabel('Nueva contraseña', { exact: true }).fill('corta');
   await page.getByLabel('Repite la nueva contraseña').fill('corta');
   await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
-  await expect(page.getByRole('alert')).toContainText('al menos 8 caracteres');
+  await expect(page.getByRole('alert')).toHaveText(MENSAJE_CLAVE);
 
+  // Con símbolos o espacios tampoco se acepta, y ninguna contraseña nueva pasa de 16 caracteres.
   await page.getByLabel('Nueva contraseña', { exact: true }).fill('clave-nueva-2');
-  await page.getByLabel('Repite la nueva contraseña').fill('otra-clave-distinta');
+  await page.getByLabel('Repite la nueva contraseña').fill('clave-nueva-2');
+  await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
+  await expect(page.getByRole('alert')).toHaveText(MENSAJE_CLAVE);
+  const nueva = page.getByLabel('Nueva contraseña', { exact: true });
+  await expect(nueva).toHaveAttribute('maxlength', '16');
+  await nueva.fill('');
+  await nueva.pressSequentially('Abcdefgh1234567890');
+  await expect(nueva).toHaveValue('Abcdefgh12345678');
+
+  await page.getByLabel('Nueva contraseña', { exact: true }).fill('ClaveNueva2');
+  await page.getByLabel('Repite la nueva contraseña').fill('OtraDistinta1');
   await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
   await expect(page.getByRole('alert')).toHaveText('Las contraseñas no coinciden.');
   expect(llamadas.restablecer).toHaveLength(0);
 
   // Un código equivocado muestra el mensaje del servidor.
   await codigo.fill('999999');
-  await page.getByLabel('Repite la nueva contraseña').fill('clave-nueva-2');
+  await page.getByLabel('Repite la nueva contraseña').fill('ClaveNueva2');
   await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
   await expect(page.getByRole('alert')).toHaveText('El código no es válido o ya venció. Pide uno nuevo.');
 
@@ -81,29 +95,35 @@ test('recuperar la contraseña: pide el código, lo escribe y vuelve a iniciar s
   expect(llamadas.restablecer.at(-1)).toEqual({
     correo: 'tecnico@elecgalapagos.com.ec',
     codigo: '123456',
-    clave: 'clave-nueva-2',
+    clave: 'ClaveNueva2',
   });
 });
 
-test('se puede pedir otro código, usar otro correo o volver a iniciar sesión', async ({ page }) => {
+test('la pantalla no ofrece pedir otro código, usar otro correo ni volver; las pestañas llevan de vuelta', async ({ page }) => {
   const llamadas = await prepararLogin(page);
   await page.getByRole('button', { name: '¿Olvidaste tu contraseña?' }).click();
+
+  // Paso 1: solo el correo y el botón para enviar el código.
+  await expect(page.getByRole('button', { name: 'Volver a iniciar sesión' })).toHaveCount(0);
   await page.getByLabel('Correo de tu cuenta').fill('a@elecgalapagos.com.ec');
-  await page.getByRole('button', { name: 'Enviar código' }).click();
+  await page.getByRole('button', { name: 'Enviar código', exact: true }).click();
+
+  // Paso 2: tampoco hay botones para pedir otro código ni para cambiar el correo.
   await expect(page.getByLabel('Código de 6 dígitos')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Enviar otro código' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Usar otro correo' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Volver a iniciar sesión' })).toHaveCount(0);
+  expect(llamadas.recuperar).toHaveLength(1);
 
-  await page.getByRole('button', { name: 'Enviar otro código' }).click();
-  await expect.poll(() => llamadas.recuperar.length).toBe(2);
-
-  await page.getByRole('button', { name: 'Usar otro correo' }).click();
-  await expect(page.getByLabel('Correo de tu cuenta')).toBeVisible();
-  await page.getByLabel('Correo de tu cuenta').fill('b@elecgalapagos.com.ec');
-  await page.getByRole('button', { name: 'Enviar código' }).click();
-  expect(llamadas.recuperar.at(-1)).toEqual({ correo: 'b@elecgalapagos.com.ec' });
-
-  await page.getByRole('button', { name: 'Volver a iniciar sesión' }).click();
-  await expect(page.getByRole('tab', { name: 'Iniciar sesión' })).toBeVisible();
+  // La salida son las pestañas, que siguen a la vista: ninguna aparece como seleccionada mientras se recupera.
+  await expect(page.getByRole('tab', { name: 'Iniciar sesión' })).toHaveAttribute('aria-selected', 'false');
+  await page.getByRole('tab', { name: 'Iniciar sesión' }).click();
+  await expect(page.getByRole('tab', { name: 'Iniciar sesión' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('button', { name: 'Ingresar' })).toBeVisible();
+
+  // Y desde ahí se puede volver a empezar la recuperación.
+  await page.getByRole('button', { name: '¿Olvidaste tu contraseña?' }).click();
+  await expect(page.getByLabel('Correo de tu cuenta')).toBeVisible();
 });
 
 test('pedir el código sin escribir el correo muestra un aviso y no llama al servidor', async ({ page }) => {

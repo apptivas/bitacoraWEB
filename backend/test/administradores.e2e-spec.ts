@@ -52,11 +52,11 @@ describe('Administrador principal y gestión de administradores (e2e)', () => {
     app = moduleRef.createNestApplication();
     await app.init();
 
-    const principal = await registrarCuentaDePrueba(app, PRINCIPAL, 'clave-segura-1');
+    const principal = await registrarCuentaDePrueba(app, PRINCIPAL, 'ClaveSegura1');
     expect(principal.body.usuario.rol).toBe('admin');
     tokenAdmin = principal.body.token;
 
-    const empleado = await registrarCuentaDePrueba(app, 'empleado@elecgalapagos.com.ec', 'clave-segura-1');
+    const empleado = await registrarCuentaDePrueba(app, 'empleado@elecgalapagos.com.ec', 'ClaveSegura1');
     expect(empleado.body.usuario.rol).toBe('usuario');
     tokenUsuario = empleado.body.token;
   }, 30000);
@@ -72,7 +72,7 @@ describe('Administrador principal y gestión de administradores (e2e)', () => {
   it('la cuenta principal entra aunque su dominio no sea institucional', async () => {
     const login = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo: PRINCIPAL, clave: 'clave-segura-1' })
+      .send({ correo: PRINCIPAL, clave: 'ClaveSegura1' })
       .expect(200);
     expect(login.body.usuario.rol).toBe('admin');
   });
@@ -105,7 +105,7 @@ describe('Administrador principal y gestión de administradores (e2e)', () => {
 
     const login = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo: 'empleado@elecgalapagos.com.ec', clave: 'clave-segura-1' })
+      .send({ correo: 'empleado@elecgalapagos.com.ec', clave: 'ClaveSegura1' })
       .expect(200);
     expect(login.body.usuario.rol).toBe('admin');
     tokenOtroAdmin = login.body.token;

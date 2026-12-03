@@ -9,6 +9,17 @@ const scrypt = promisify(scryptCb) as (
 
 const LONGITUD_HASH = 64;
 
+// Reglas de una contraseña nueva (al crear la cuenta o al recuperarla): de 8 a 16 caracteres, solo letras y números
+// (se permiten mayúsculas, minúsculas y dígitos). Al iniciar sesión no se aplican, para que entren las cuentas que ya
+// tenían una contraseña distinta.
+export const LONGITUD_MINIMA_CLAVE = 8;
+export const LONGITUD_MAXIMA_CLAVE = 16;
+export const MENSAJE_CLAVE_INVALIDA = `La contraseña debe tener de ${LONGITUD_MINIMA_CLAVE} a ${LONGITUD_MAXIMA_CLAVE} caracteres, solo letras y números.`;
+
+export function claveNuevaValida(clave: string): boolean {
+  return new RegExp(`^[A-Za-z0-9]{${LONGITUD_MINIMA_CLAVE},${LONGITUD_MAXIMA_CLAVE}}$`).test(clave);
+}
+
 // Formato guardado: "scrypt$<sal en hex>$<hash en hex>"
 export async function generarHash(clave: string): Promise<string> {
   const sal = randomBytes(16);

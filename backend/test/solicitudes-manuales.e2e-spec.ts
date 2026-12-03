@@ -83,18 +83,18 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     app = moduleRef.createNestApplication();
     await app.init();
 
-    tokenA = await registrar('tecnico.a@elecgalapagos.com.ec', 'clave-segura-1');
-    tokenB = await registrar('tecnico.b@elecgalapagos.com.ec', 'clave-segura-2');
+    tokenA = await registrar('tecnico.a@elecgalapagos.com.ec', 'ClaveSegura1');
+    tokenB = await registrar('tecnico.b@elecgalapagos.com.ec', 'ClaveSegura2');
 
     // Un administrador se crea en la base de datos, como en la pantalla real.
-    await registrar('admin@elecgalapagos.com.ec', 'clave-segura-3');
+    await registrar('admin@elecgalapagos.com.ec', 'ClaveSegura3');
     await moduleRef
       .get<DataSource>(getDataSourceToken())
       .getRepository(UsuarioEntity)
       .update({ correo: 'admin@elecgalapagos.com.ec' }, { rol: 'admin' });
     const login = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo: 'admin@elecgalapagos.com.ec', clave: 'clave-segura-3' })
+      .send({ correo: 'admin@elecgalapagos.com.ec', clave: 'ClaveSegura3' })
       .expect(200);
     tokenAdmin = login.body.token as string;
   });

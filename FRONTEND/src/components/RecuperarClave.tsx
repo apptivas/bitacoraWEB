@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { restablecerClave, solicitarRecuperacion } from '../api/auth'
-
-const LONGITUD_MINIMA_CLAVE = 8
+import { AYUDA_CLAVE_NUEVA, claveNuevaValida, LONGITUD_MAXIMA_CLAVE, MENSAJE_CLAVE_INVALIDA } from '../api/reglasClave'
 
 interface Props {
   correoInicial: string
-  // Vuelve a "Iniciar sesión". Con un aviso y el correo cuando la contraseña ya se cambió.
-  onVolver: (aviso?: string, correo?: string) => void
+  // Vuelve a "Iniciar sesión" cuando la contraseña ya se cambió, con un aviso y el correo.
+  onVolver: (aviso: string, correo: string) => void
 }
 
 // Recuperar la contraseña en dos pasos: se pide un código de 6 dígitos al correo y con él se elige la contraseña nueva.
@@ -48,8 +47,8 @@ export default function RecuperarClave({ correoInicial, onVolver }: Props) {
       setError('El código tiene 6 dígitos.')
       return
     }
-    if (clave.length < LONGITUD_MINIMA_CLAVE) {
-      setError(`La contraseña debe tener al menos ${LONGITUD_MINIMA_CLAVE} caracteres.`)
+    if (!claveNuevaValida(clave)) {
+      setError(MENSAJE_CLAVE_INVALIDA)
       return
     }
     if (clave !== repetida) {
@@ -107,7 +106,7 @@ export default function RecuperarClave({ correoInicial, onVolver }: Props) {
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
-              placeholder="123456"
+              placeholder="ingresar código que se envió al correo"
               value={codigo}
               onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))}
               required
@@ -119,18 +118,21 @@ export default function RecuperarClave({ correoInicial, onVolver }: Props) {
             <input
               type="password"
               autoComplete="new-password"
-              placeholder="Mínimo 8 caracteres"
+              maxLength={LONGITUD_MAXIMA_CLAVE}
+              placeholder="De 8 a 16 letras y números"
               value={clave}
               onChange={(e) => setClave(e.target.value)}
               required
             />
           </label>
+          <p className="recuperar-ayuda">{AYUDA_CLAVE_NUEVA}</p>
 
           <label>
             Repite la nueva contraseña
             <input
               type="password"
               autoComplete="new-password"
+              maxLength={LONGITUD_MAXIMA_CLAVE}
               value={repetida}
               onChange={(e) => setRepetida(e.target.value)}
               required
@@ -142,27 +144,8 @@ export default function RecuperarClave({ correoInicial, onVolver }: Props) {
           <button type="submit" className="boton-principal" disabled={cargando}>
             {cargando ? 'Guardando…' : 'Cambiar contraseña'}
           </button>
-
-          <button type="button" className="enlace" disabled={cargando} onClick={() => void pedirCodigo()}>
-            Enviar otro código
-          </button>
-          <button
-            type="button"
-            className="enlace"
-            onClick={() => {
-              setPaso('correo')
-              setError(null)
-              setAviso(null)
-            }}
-          >
-            Usar otro correo
-          </button>
         </form>
       )}
-
-      <button type="button" className="enlace" onClick={() => onVolver()}>
-        Volver a iniciar sesión
-      </button>
     </div>
   )
 }

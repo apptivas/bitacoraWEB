@@ -58,7 +58,7 @@ npx playwright show-report
 ## Autenticación
 
 - Usuarios en la tabla `usuarios` (`UsuarioEntity`). El correo es el identificador y se guarda en minúsculas, sin espacios.
-- Contraseñas con scrypt (`src/auth/clave.ts`), formato `scrypt$<sal>$<hash>`.
+- Contraseñas con scrypt (`src/auth/clave.ts`), formato `scrypt$<sal>$<hash>`. Una contraseña **nueva** (crear cuenta y recuperar) debe tener de 8 a 16 caracteres, solo letras y números (`claveNuevaValida`, con el mismo criterio en `FRONTEND/src/api/reglasClave.ts`); al iniciar sesión no se aplica la regla. Las contraseñas de prueba de los tests deben cumplirla (por ejemplo `ClaveSegura1`).
 - Tokens JWT firmados con `JWT_SECRET` (variable de entorno). Si no existe, se usa un valor de desarrollo fijo en `auth.module.ts`; cambiarlo antes de producción.
 - `JwtAuthGuard` protege las rutas; el usuario queda en `req.usuario`.
 - Frontend: el token se guarda en `localStorage` (clave `bitacora.token`). Vite reenvía `/auth`, `/solicitudes` y `/manuales` al backend en el puerto 3000 (`vite.config.ts`), así que no hay CORS en desarrollo. Cada ruta nueva de la API debe agregarse también a ese proxy; si no, el frontend recibe el HTML de la app en lugar de JSON.

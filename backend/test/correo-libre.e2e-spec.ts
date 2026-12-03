@@ -63,12 +63,12 @@ describe('Registro con correo libre (e2e)', () => {
     const config = await request(app.getHttpServer()).get('/auth/configuracion').expect(200);
     expect(config.body.dominioRestringido).toBe(false);
 
-    const res = await registrarCuentaDePrueba(app, 'Prueba.Externa@gmail.com', 'clave-segura-1');
+    const res = await registrarCuentaDePrueba(app, 'Prueba.Externa@gmail.com', 'ClaveSegura1');
     expect(res.body.usuario.correo).toBe('prueba.externa@gmail.com');
 
     await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo: 'prueba.externa@gmail.com', clave: 'clave-segura-1' })
+      .send({ correo: 'prueba.externa@gmail.com', clave: 'ClaveSegura1' })
       .expect(200);
   });
 
@@ -79,14 +79,14 @@ describe('Registro con correo libre (e2e)', () => {
 
   it('al restaurar la restricción, bloquea el ingreso y los tokens de cuentas externas', async () => {
     process.env.PERMITIR_CUALQUIER_CORREO = 'true';
-    const externa = await registrarCuentaDePrueba(app, 'visitante@gmail.com', 'clave-segura-1');
-    await registrarCuentaDePrueba(app, 'empleado@elecgalapagos.com.ec', 'clave-segura-1');
+    const externa = await registrarCuentaDePrueba(app, 'visitante@gmail.com', 'ClaveSegura1');
+    await registrarCuentaDePrueba(app, 'empleado@elecgalapagos.com.ec', 'ClaveSegura1');
 
     delete process.env.PERMITIR_CUALQUIER_CORREO;
 
     const login = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo: 'visitante@gmail.com', clave: 'clave-segura-1' })
+      .send({ correo: 'visitante@gmail.com', clave: 'ClaveSegura1' })
       .expect(403);
     expect(login.body.message).toContain('@elecgalapagos.com.ec');
 
@@ -102,7 +102,7 @@ describe('Registro con correo libre (e2e)', () => {
 
     const login = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo: 'empleado@elecgalapagos.com.ec', clave: 'clave-segura-1' })
+      .send({ correo: 'empleado@elecgalapagos.com.ec', clave: 'ClaveSegura1' })
       .expect(200);
 
     await request(app.getHttpServer())

@@ -12,10 +12,9 @@ import { MailService } from '../mail/mail.service';
 import { bienvenida, claveActualizada, codigoRecuperacion, codigoVerificacion } from '../mail/plantillas-correo';
 import { UsuariosService } from '../usuarios/usuarios.service';
 import { RolUsuario, UsuarioEntity } from '../usuarios/usuario.entity';
-import { generarHash, verificarClave } from './clave';
+import { claveNuevaValida, generarHash, MENSAJE_CLAVE_INVALIDA, verificarClave } from './clave';
 
 export const DOMINIO_CORREO = '@elecgalapagos.com.ec';
-export const LONGITUD_MINIMA_CLAVE = 8;
 
 // Interruptor temporal para pruebas: con PERMITIR_CUALQUIER_CORREO=true en backend/.env
 // se aceptan correos de cualquier dominio. Quitarlo (o ponerlo en false) restaura la restricción.
@@ -116,8 +115,8 @@ export class AuthService {
     if (!/^\d{6}$/.test(codigoLimpio)) {
       throw new BadRequestException(MENSAJE_CODIGO_INVALIDO);
     }
-    if (clave.length < LONGITUD_MINIMA_CLAVE) {
-      throw new BadRequestException(`La contraseña debe tener al menos ${LONGITUD_MINIMA_CLAVE} caracteres.`);
+    if (!claveNuevaValida(clave)) {
+      throw new BadRequestException(MENSAJE_CLAVE_INVALIDA);
     }
 
     const usuario = await this.usuarios.buscarPorCorreo(correoNormalizado);
@@ -190,8 +189,8 @@ export class AuthService {
     if (!/^\d{6}$/.test(codigoLimpio)) {
       throw new BadRequestException(MENSAJE_CODIGO_INVALIDO);
     }
-    if (clave.length < LONGITUD_MINIMA_CLAVE) {
-      throw new BadRequestException(`La contraseña debe tener al menos ${LONGITUD_MINIMA_CLAVE} caracteres.`);
+    if (!claveNuevaValida(clave)) {
+      throw new BadRequestException(MENSAJE_CLAVE_INVALIDA);
     }
 
     const usuario = await this.usuarios.buscarPorCorreo(correoNormalizado);

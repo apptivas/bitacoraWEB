@@ -31,7 +31,7 @@ describe('Reporte PDF de solicitudes (e2e)', () => {
   let numero: string;
 
   const registrar = async (correo: string) => {
-    const res = await registrarCuentaDePrueba(app, correo, 'clave-segura-1');
+    const res = await registrarCuentaDePrueba(app, correo, 'ClaveSegura1');
     return res.body.token as string;
   };
 
@@ -92,7 +92,7 @@ describe('Reporte PDF de solicitudes (e2e)', () => {
       .update({ correo: 'admin@elecgalapagos.com.ec' }, { rol: 'admin' });
     const login = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo: 'admin@elecgalapagos.com.ec', clave: 'clave-segura-1' })
+      .send({ correo: 'admin@elecgalapagos.com.ec', clave: 'ClaveSegura1' })
       .expect(200);
     tokenAdmin = login.body.token as string;
 
