@@ -33,6 +33,7 @@ import {
 import '@arcgis/core/assets/esri/themes/light/main.css'
 import '../mapa.css'
 import type { AreaDeTrabajo } from '../api/solicitudes'
+import { ladoDeIconoDePozo } from '../api/tamanoIconos'
 
 const FECHA = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -284,11 +285,11 @@ async function buscarElementos(texto: string): Promise<ResultadoBusqueda[]> {
 // pozos (la capa Estructura Subterránea, que también trae cámaras).
 const CAPAS_VISIBLES = [6, 7, 8, 9, 11, 5, 15]
 
-// Pozos: el servicio los dibuja desde 1:1.500 (zoom 19) y con un icono de unos 10 puntos. Aquí se ven desde el zoom 18
-// (1:2.256 queda por debajo de 1:2.500) y con un icono más grande, para que se distingan.
+// Pozos: el servicio los dibuja desde 1:1.500 (zoom 19). Aquí se ven desde el zoom 18 (1:2.256 queda por debajo de
+// 1:2.500), con un icono un poco más chico que el de los postes (ver ladoDeIconoDePozo).
 const ID_POZOS = 15
+const ID_POSTES = 11
 const ESCALA_MINIMA_POZOS = 2500
-const TAMANO_ICONO_POZO = 18
 
 // Vista del formulario de solicitud: Santa Cruz.
 const CENTRO: [number, number] = [-90.4, -0.7]
@@ -368,10 +369,10 @@ function simboloPropio(icono: IconoPersonal): PictureMarkerSymbol {
   return new PictureMarkerSymbol({ url: icono.imagen, width: ancho * PUNTOS_POR_PIXEL, height: alto * PUNTOS_POR_PIXEL })
 }
 
-// Copia de un icono más grande, con la misma proporción: su lado mayor pasa a medir `lado` puntos (nunca se reduce).
-function agrandarIcono(icono: PictureMarkerSymbol, lado: number): PictureMarkerSymbol {
+// Copia de un icono con otro tamaño, con la misma proporción: su lado mayor pasa a medir `lado` puntos.
+function conLadoMayor(icono: PictureMarkerSymbol, lado: number): PictureMarkerSymbol {
   const copia = icono.clone()
-  const factor = Math.max(1, lado / Math.max(icono.width, icono.height, 1))
+  const factor = lado / Math.max(icono.width, icono.height, 1)
   copia.width = icono.width * factor
   copia.height = icono.height * factor
   return copia
@@ -408,7 +409,14 @@ function estilizarRenderer(
       // Las redes se ven más anchas, con el mismo color de cada alimentador.
       nueva.symbol = new SimpleLineSymbol({ color: info.symbol.color, width: grosorRedes, style: info.symbol.style })
     } else if (id === ID_POZOS && info.symbol?.type === 'picture-marker') {
-      nueva.symbol = agrandarIcono(info.symbol, TAMANO_ICONO_POZO)
+      // Un poco más chico que los postes: sigue el tamaño de su icono propio, si lo tienen.
+      const ladosDePostes = iconos
+        .filter((i) => i.capa === ID_POSTES)
+        .map((i) => {
+          const real = dimensionesPng(i.imagen)
+          return Math.max(real?.ancho ?? i.ancho, real?.alto ?? i.alto) * PUNTOS_POR_PIXEL
+        })
+      nueva.symbol = conLadoMayor(info.symbol, ladoDeIconoDePozo(ladosDePostes))
     } else {
       return info
     }
