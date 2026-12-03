@@ -135,10 +135,10 @@ export class SolicitudesController {
     return this.solicitudes.listarTodas(categorias, subcategorias);
   }
 
-  // Áreas de trabajo marcadas en el mapa: las propias del usuario (el administrador ve todas).
+  // Áreas de trabajo marcadas en el mapa: las de todo el sistema, para cualquier usuario con sesión.
   @Get('areas')
-  areas(@Req() req: PeticionAutenticada) {
-    return this.solicitudes.areasDeTrabajo(req.usuario!.sub, req.usuario?.rol === 'admin');
+  areas() {
+    return this.solicitudes.areasDeTrabajo();
   }
 
   // Comprobante PDF de una solicitud (todas sus unidades). Solo el solicitante o un administrador.

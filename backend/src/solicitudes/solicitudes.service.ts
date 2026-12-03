@@ -27,7 +27,10 @@ export interface AreaDeTrabajo {
   proyecto: string;
   creadoEn: Date;
   poligono: [number, number][];
-  solicitante?: string;
+  // Quién la solicitó: el correo de su cuenta y el nombre que escribió (vacío en las solicitudes anteriores a que se
+  // pidiera). Todos los usuarios ven las áreas de todos, y filtran por estos datos.
+  solicitante: string;
+  nombreSolicitante: string;
 }
 
 // Número visible de una solicitud, por ejemplo "SOL-0001".
@@ -328,10 +331,10 @@ Ingresa a Bitácora para revisar esta solicitud.`,
   }
 
   // Áreas de trabajo marcadas: una por número de solicitud (todas sus unidades comparten el área).
-  // Cada usuario ve solo las suyas; el administrador ve todas, con el solicitante.
-  async areasDeTrabajo(usuario: string, esAdmin: boolean): Promise<AreaDeTrabajo[]> {
+  // Todos los usuarios (y el administrador) ven las áreas de todo el sistema, con quién las solicitó.
+  async areasDeTrabajo(): Promise<AreaDeTrabajo[]> {
     const filas = await this.repositorio.find({
-      where: esAdmin ? { poligono: Not(IsNull()) } : { poligono: Not(IsNull()), solicitante: usuario },
+      where: { poligono: Not(IsNull()) },
       order: { id: 'ASC' },
     });
     const porNumero = new Map<string, SolicitudEntity[]>();
@@ -340,8 +343,11 @@ Ingresa a Bitácora para revisar esta solicitud.`,
       porNumero.set(clave, [...(porNumero.get(clave) ?? []), fila]);
     }
     const areas: AreaDeTrabajo[] = [];
+    // Identificador de la primera unidad de cada área, para desempatar el orden.
+    const idPorArea = new Map<string, number>();
     for (const [numero, grupo] of porNumero) {
       const base = grupo[0];
+      idPorArea.set(numero, base.id);
       const tipos = agruparPorTipo(grupo);
       // Con un solo tipo se muestra como siempre; con varios, la lista de tipos con sus cantidades.
       const resumen =
@@ -366,9 +372,14 @@ Ingresa a Bitácora para revisar esta solicitud.`,
         proyecto: base.proyecto,
         creadoEn: base.creadoEn,
         poligono: base.poligono as [number, number][],
-        ...(esAdmin ? { solicitante: base.solicitante } : {}),
+        solicitante: base.solicitante,
+        nombreSolicitante: base.nombreSolicitante,
       });
     }
-    return areas.sort((a, b) => new Date(b.creadoEn).getTime() - new Date(a.creadoEn).getTime());
+    // Las más recientes primero. La fecha llega al segundo: si dos coinciden, va antes la creada después.
+    return areas.sort(
+      (a, b) =>
+        new Date(b.creadoEn).getTime() - new Date(a.creadoEn).getTime() || (idPorArea.get(b.numero) ?? 0) - (idPorArea.get(a.numero) ?? 0),
+    );
   }
 }

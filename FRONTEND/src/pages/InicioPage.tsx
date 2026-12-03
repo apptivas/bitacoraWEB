@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Usuario } from '../api/auth'
+import { filtrarAreas, SIN_FILTRO, type FiltroAreas } from '../api/filtroAreas'
+import FiltroAreasBarra from '../components/FiltroAreas'
 import MapaSolicitud from '../components/MapaSolicitud'
 import MenuLateral, { type GrupoLateral } from '../components/MenuLateral'
 import CatalogoPage, { type TipoMaterial } from './CatalogoPage'
@@ -33,6 +35,9 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
   const esAdmin = usuario.rol === 'admin'
   // Áreas de trabajo marcadas, para la vista de visualizar áreas.
   const [areas, setAreas] = useState<AreaDeTrabajo[]>([])
+  // Filtro de la vista de áreas (fechas y usuario). El mapa dibuja solo las áreas que lo cumplen.
+  const [filtroAreas, setFiltroAreas] = useState<FiltroAreas>(SIN_FILTRO)
+  const areasFiltradas = useMemo(() => filtrarAreas(areas, filtroAreas), [areas, filtroAreas])
 
   useEffect(() => {
     if (vista !== 'areas') return
@@ -101,7 +106,12 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
               Seguir con la solicitud
             </button>
           )}
-          {vista === 'areas' && <MapaSolicitud soloVer poligono={null} areas={areas} onCambiar={() => undefined} />}
+          {vista === 'areas' && (
+            <>
+              <MapaSolicitud soloVer poligono={null} areas={areasFiltradas} onCambiar={() => undefined} />
+              <FiltroAreasBarra areas={areas} filtro={filtroAreas} onCambiar={setFiltroAreas} mostradas={areasFiltradas.length} />
+            </>
+          )}
           {vista === 'catalogo' && (
             <CatalogoPage
               onSolicitar={(tipo) => {
@@ -153,6 +163,8 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
           onElegir={(id) => {
             setTipoElegido(null)
             if (id === 'mapa') setPoligonoVer(null)
+            // Cada vez que se abre la vista de áreas, se empieza sin filtro.
+            if (id === 'areas') setFiltroAreas(SIN_FILTRO)
             setVista(id as Vista)
           }}
         />

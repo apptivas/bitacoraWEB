@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { simularCatalogo } from './catalogo-simulado';
 
-// Consultas → Visualizar áreas de trabajo: cada área se dibuja y, al hacer clic, abre su panel con el número de solicitud.
+// Consultas → Visualizar áreas de trabajo: cada área se dibuja y, al hacer clic, abre su panel con el número de solicitud y el solicitante.
 test('visualiza las áreas de trabajo y muestra el panel de una área', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('bitacora.token', 'token-simulado'));
   await simularCatalogo(page);
@@ -13,6 +13,7 @@ test('visualiza las áreas de trabajo y muestra el panel de una área', async ({
         {
           numero: 'SOL-0001', categoria: 'Postes', subcategoria: '12 m · Madera', unidades: 2, detalles: 'Reemplazo',
           creadoEn: '2026-11-30T10:00:00Z',
+          solicitante: 'tecnico.a@elecgalapagos.com.ec', nombreSolicitante: 'Ana Pérez',
           poligono: [[-0.74, -90.31], [-0.741, -90.31], [-0.741, -90.312]],
         },
       ],
@@ -40,4 +41,6 @@ test('visualiza las áreas de trabajo y muestra el panel de una área', async ({
   await expect(panel).toBeVisible();
   await expect(panel).toContainText('SOL-0001');
   await expect(panel).toContainText('Reemplazo');
+  // Todos los usuarios ven quién solicitó el área.
+  await expect(panel).toContainText('Ana Pérez (tecnico.a@elecgalapagos.com.ec)');
 });

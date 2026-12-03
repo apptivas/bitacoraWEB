@@ -139,8 +139,10 @@ export interface AreaDeTrabajo {
   proyecto: string
   creadoEn: string
   poligono: [number, number][]
-  // Solo llega para administradores.
-  solicitante?: string
+  // Quién la solicitó: el correo de su cuenta y el nombre que escribió (vacío en las solicitudes anteriores a que se
+  // pidiera). Todos los usuarios ven las áreas de todos.
+  solicitante: string
+  nombreSolicitante: string
 }
 
 export async function listarAreasDeTrabajo(): Promise<AreaDeTrabajo[]> {

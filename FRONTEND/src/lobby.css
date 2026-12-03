@@ -111,3 +111,68 @@
 .seguir-solicitud:hover {
   background: #15552e;
 }
+
+/* Filtro de la vista de áreas de trabajo: parte superior central del mapa. */
+.filtro-areas {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 500;
+  width: min(330px, calc(100% - 700px));
+  min-width: 290px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  font-size: 13px;
+}
+
+.filtro-areas-campos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.filtro-areas-campos label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-weight: 600;
+  color: var(--azul-oscuro);
+}
+
+.filtro-areas-campos input,
+.filtro-areas-campos select {
+  width: 100%;
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.filtro-areas-usuario {
+  grid-column: 1 / -1;
+}
+
+.filtro-areas-error {
+  margin: 8px 0 0;
+  color: #b42318;
+}
+
+.filtro-areas-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--texto-suave);
+}
+
+.filtro-areas-pie .boton-contorno {
+  padding: 4px 10px;
+  font-size: 12px;
+}

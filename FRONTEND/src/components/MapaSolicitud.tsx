@@ -745,6 +745,8 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     const capa = areasCapa.current
     if (!soloVer || !capa || !areas) return
     areasRef.current = areas
+    // Si el área abierta ya no cumple el filtro, su panel se cierra.
+    setAreaElegida((actual) => (actual && areas.some((a) => a.numero === actual.numero) ? actual : null))
     capa.removeAll()
     for (const [indice, area] of areas.entries()) {
       const anillo = [...area.poligono, area.poligono[0]].map(([lat, lon]) => [lon, lat])
@@ -776,6 +778,8 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
       )
       }
     }
+    // Cuántas áreas quedaron dibujadas (lo usan las pruebas para comprobar el filtro).
+    contenedor.current?.setAttribute('data-areas-dibujadas', String(areas.length))
     if (areas.length > 0 && vista.current) {
       const geometrias = capa.graphics.toArray().flatMap((g) => (g.geometry ? [g.geometry] : []))
       vista.current.goTo(geometrias, { duration: 500 }).catch(() => undefined)
@@ -1026,12 +1030,12 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
               <dd>{areaElegida.detalles}</dd>
               <dt>Fecha</dt>
               <dd>{FECHA.format(new Date(areaElegida.creadoEn))}</dd>
-              {areaElegida.solicitante && (
-                <>
-                  <dt>Solicitante</dt>
-                  <dd>{areaElegida.solicitante}</dd>
-                </>
-              )}
+              <dt>Solicitante</dt>
+              <dd>
+                {areaElegida.nombreSolicitante
+                  ? `${areaElegida.nombreSolicitante} (${areaElegida.solicitante})`
+                  : areaElegida.solicitante}
+              </dd>
             </dl>
           </aside>
         )}

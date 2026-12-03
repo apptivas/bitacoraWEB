@@ -103,12 +103,20 @@ describe('Áreas de trabajo (e2e)', () => {
     await app.close();
   });
 
-  it('cada usuario ve solo sus áreas: otro usuario no ve las del solicitante', async () => {
+  it('todos los usuarios ven las áreas de todo el sistema: otro usuario ve las del solicitante', async () => {
     const otro = await request(app.getHttpServer())
       .get('/solicitudes/areas')
       .set('Authorization', `Bearer ${tokenB}`)
       .expect(200);
-    expect(otro.body).toHaveLength(0);
+    expect(otro.body).toHaveLength(1);
+    expect(otro.body[0]).toMatchObject({ numero: 'SOL-0001', unidades: 2, categoria: 'Postes' });
+
+    // El administrador ve lo mismo.
+    const admin = await request(app.getHttpServer())
+      .get('/solicitudes/areas')
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .expect(200);
+    expect(admin.body).toHaveLength(1);
   });
 
   it('agrupa las unidades de una solicitud en una sola área', async () => {
@@ -121,18 +129,36 @@ describe('Áreas de trabajo (e2e)', () => {
     expect(res.body[0].poligono).toHaveLength(3);
   });
 
-  it('no muestra el solicitante a quien no es administrador, pero sí al administrador', async () => {
-    const usuario = await request(app.getHttpServer())
-      .get('/solicitudes/areas')
-      .set('Authorization', `Bearer ${tokenA}`)
-      .expect(200);
-    expect(usuario.body[0]).not.toHaveProperty('solicitante');
+  it('cada área trae quién la solicitó (correo y nombre), para cualquier usuario', async () => {
+    for (const token of [tokenA, tokenB, tokenAdmin]) {
+      const res = await request(app.getHttpServer())
+        .get('/solicitudes/areas')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body[0].solicitante).toBe('tecnico.a@elecgalapagos.com.ec');
+      expect(res.body[0].nombreSolicitante).toBe('Técnico de Prueba');
+    }
+  });
 
-    const admin = await request(app.getHttpServer())
-      .get('/solicitudes/areas')
-      .set('Authorization', `Bearer ${tokenAdmin}`)
-      .expect(200);
-    expect(admin.body[0].solicitante).toBe('tecnico.a@elecgalapagos.com.ec');
+  it('con áreas de varios usuarios, todos las ven, de la más reciente a la más antigua', async () => {
+    await request(app.getHttpServer())
+      .post('/solicitudes')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .send({
+        categoria: 'poste', subcategoria: '12m,madera', cantidad: 1, detalles: 'Obra del otro usuario', proyecto: 'Otro proyecto', nombreSolicitante: 'Otra Persona',
+        poligono: [[-0.75, -90.32], [-0.751, -90.32], [-0.751, -90.322]],
+      })
+      .expect(201);
+
+    for (const token of [tokenA, tokenB, tokenAdmin]) {
+      const res = await request(app.getHttpServer())
+        .get('/solicitudes/areas')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body.map((a: { numero: string }) => a.numero)).toEqual(['SOL-0003', 'SOL-0001']);
+      expect(res.body[0]).toMatchObject({ solicitante: 'tecnico.b@elecgalapagos.com.ec', nombreSolicitante: 'Otra Persona' });
+      expect(res.body[1]).toMatchObject({ solicitante: 'tecnico.a@elecgalapagos.com.ec', nombreSolicitante: 'Técnico de Prueba' });
+    }
   });
 
   it('exige sesión', async () => {
