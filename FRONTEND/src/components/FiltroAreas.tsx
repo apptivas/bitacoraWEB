@@ -50,6 +50,16 @@ export default function FiltroAreasBarra({ areas, filtro, onCambiar, mostradas }
             ))}
           </select>
         </label>
+
+        <button
+          type="button"
+          className="boton-contorno filtro-areas-limpiar"
+          aria-label="Limpiar filtros"
+          disabled={!hayFiltro(filtro)}
+          onClick={() => onCambiar(SIN_FILTRO)}
+        >
+          Limpiar
+        </button>
       </div>
 
       {invalido && (
@@ -58,14 +68,9 @@ export default function FiltroAreasBarra({ areas, filtro, onCambiar, mostradas }
         </p>
       )}
 
-      <div className="filtro-areas-pie">
-        <span role="status">
-          Mostrando {mostradas} de {areas.length} {areas.length === 1 ? 'área' : 'áreas'}
-        </span>
-        <button type="button" className="boton-contorno" disabled={!hayFiltro(filtro)} onClick={() => onCambiar(SIN_FILTRO)}>
-          Limpiar filtros
-        </button>
-      </div>
+      <span className="filtro-areas-conteo" role="status">
+        Mostrando {mostradas} de {areas.length} {areas.length === 1 ? 'área' : 'áreas'}
+      </span>
     </form>
   )
 }

@@ -112,67 +112,85 @@
   background: #15552e;
 }
 
-/* Filtro de la vista de áreas de trabajo: parte superior central del mapa. */
+/* Filtro de la vista de áreas de trabajo: parte superior central del mapa. Compacto, en una sola fila, para tapar lo
+   menos posible el mapa. El ancho evita el buscador de la derecha y el zoom de la izquierda; si no cabe, baja de fila. */
 .filtro-areas {
   position: absolute;
-  top: 12px;
+  top: 10px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 500;
-  width: min(330px, calc(100% - 700px));
-  min-width: 290px;
-  padding: 10px 12px;
-  background: #fff;
+  width: max-content;
+  max-width: min(460px, calc(100% - 724px));
+  min-width: 280px;
+  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.96);
   border: 1px solid var(--borde);
-  border-radius: 12px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
-  font-size: 13px;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  font-size: 11px;
 }
 
 .filtro-areas-campos {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
 }
 
 .filtro-areas-campos label {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 1px;
   font-weight: 600;
   color: var(--azul-oscuro);
 }
 
 .filtro-areas-campos input,
 .filtro-areas-campos select {
-  width: 100%;
+  width: 108px;
   min-width: 0;
-  padding: 5px 7px;
+  height: 26px;
+  padding: 2px 5px;
   border: 1px solid var(--borde);
-  border-radius: 8px;
+  border-radius: 6px;
   font: inherit;
+  font-size: 12px;
   font-weight: 400;
 }
 
 .filtro-areas-usuario {
-  grid-column: 1 / -1;
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+.filtro-areas-usuario select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+
+.filtro-areas .filtro-areas-limpiar {
+  height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .filtro-areas-error {
-  margin: 8px 0 0;
+  margin: 4px 0 0;
   color: #b42318;
 }
 
-.filtro-areas-pie {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 8px;
+.filtro-areas-conteo {
+  display: block;
+  margin-top: 3px;
   color: var(--texto-suave);
 }
 
-.filtro-areas-pie .boton-contorno {
-  padding: 4px 10px;
-  font-size: 12px;
+/* En ventanas estrechas no cabe entre el zoom y el buscador: baja debajo de la fila del buscador. */
+@media (max-width: 1380px) {
+  .filtro-areas {
+    top: 72px;
+    max-width: min(460px, calc(100% - 40px));
+  }
 }
