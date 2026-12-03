@@ -176,7 +176,7 @@ export default function LoginPage({ onSesionIniciada }: Props) {
             <input
               type="email"
               autoComplete="username"
-              placeholder={restringido ? `nombre${DOMINIO}` : 'correo@ejemplo.com'}
+              placeholder={`MiCorreo${DOMINIO}`}
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
               required
@@ -188,7 +188,7 @@ export default function LoginPage({ onSesionIniciada }: Props) {
             <input
               type="password"
               autoComplete={esCrear ? 'new-password' : 'current-password'}
-              placeholder={esCrear ? 'Mínimo 8 caracteres' : ''}
+              placeholder="ingresar contraseña"
               value={clave}
               onChange={(e) => setClave(e.target.value)}
               required
