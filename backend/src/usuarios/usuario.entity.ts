@@ -19,6 +19,11 @@ export class UsuarioEntity {
   @CreateDateColumn()
   creadoEn!: Date;
 
+  // false cuando un administrador deshabilitó la cuenta: no puede ingresar, sus sesiones dejan de servir y no recibe
+  // códigos. Se puede volver a habilitar. Las cuentas anteriores a esta función quedan habilitadas.
+  @Column({ type: 'boolean', default: true })
+  habilitada!: boolean;
+
   // false mientras la cuenta espera que su dueño verifique el correo: aún no tiene contraseña y no puede ingresar.
   // Las cuentas anteriores a esta verificación quedan como verificadas (valor por defecto).
   @Column({ type: 'boolean', default: true })

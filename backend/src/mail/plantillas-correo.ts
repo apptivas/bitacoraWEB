@@ -113,3 +113,26 @@ ELECGALAPAGOS S.A.
 Este es un mensaje automático: no es necesario responderlo.`,
   };
 }
+
+// Aviso a quien un administrador le creó una cuenta: debe activarla él mismo, con su correo, para elegir su contraseña.
+export function invitacionCuenta(correo: string, administrador: string): CorreoPlantilla {
+  return {
+    asunto: 'Te crearon una cuenta - Bitácora de elementos',
+    mensaje: `Hola, ${correo}:
+
+El administrador ${administrador} te creó una cuenta en la Bitácora de elementos de ELECGALAPAGOS S.A.
+
+Para activarla y elegir tu contraseña:
+  1. Abre la Bitácora de elementos y entra a la pestaña "Crear cuenta".
+  2. Escribe este mismo correo y pulsa "Enviar código de verificación".
+  3. Escribe el código que te llegará por correo y elige tu contraseña.
+
+Si no esperabas este mensaje, puedes ignorarlo: la cuenta no se activa hasta que alguien con acceso a este correo complete esos pasos.
+
+Atentamente,
+Plataforma SIG
+ELECGALAPAGOS S.A.
+
+Este es un mensaje automático: no es necesario responderlo.`,
+  };
+}

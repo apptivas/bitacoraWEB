@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
 import { MailController } from './mail.controller';
 import { MailService } from './mail.service';
+import { UsuariosService } from '../usuarios/usuarios.service';
 
 describe('MailController', () => {
   let controller: MailController;
@@ -12,6 +13,8 @@ describe('MailController', () => {
       providers: [
         { provide: MailService, useValue: { enviarCorreo: jest.fn() } },
         { provide: JwtService, useValue: {} },
+        // El guardián de sesión consulta las cuentas.
+        { provide: UsuariosService, useValue: {} },
       ],
     }).compile();
 

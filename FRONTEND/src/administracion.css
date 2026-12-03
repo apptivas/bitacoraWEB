@@ -216,3 +216,72 @@
   border-radius: 6px;
   font: inherit;
 }
+
+/* Cuentas: estado de cada cuenta y formulario para crear un usuario. */
+.estado-cuenta {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.estado-cuenta.activa {
+  background: #e6f4ea;
+  color: #1b5e20;
+}
+
+.estado-cuenta.deshabilitada {
+  background: #fdecea;
+  color: #b42318;
+}
+
+.estado-cuenta.pendiente {
+  background: #fff4d6;
+  color: #8a5a00;
+}
+
+.acciones-cuenta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.cuenta-nueva {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+
+.cuenta-nueva-campos {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cuenta-nueva-campos label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 280px;
+  font-weight: 600;
+  color: var(--azul-oscuro);
+}
+
+.cuenta-nueva-campos input {
+  padding: 9px 11px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.cuenta-nueva-campos .boton-principal {
+  width: auto;
+  padding: 10px 20px;
+}

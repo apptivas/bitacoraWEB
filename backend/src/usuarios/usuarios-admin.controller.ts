@@ -4,13 +4,15 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  NotFoundException,
   Param,
   Patch,
+  Post,
   Req,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { esAdministradorPrincipal } from '../auth/auth.service';
+import { AuthService, esAdministradorPrincipal } from '../auth/auth.service';
 import type { PeticionAutenticada } from '../auth/tipos';
 import { RolUsuario } from './usuario.entity';
 import { UsuariosService } from './usuarios.service';
@@ -28,23 +30,84 @@ function exigirPrincipal(req: PeticionAutenticada): void {
   }
 }
 
-// Gestión de administradores: solo las cuentas con rol admin llegan aquí.
+// Quién puede deshabilitar una cuenta: cualquier administrador, salvo sobre sí mismo y sobre la principal; y a otro
+// administrador solo lo deshabilita la principal. Devuelve el motivo si no puede, o null.
+function motivoParaNoDeshabilitar(
+  quien: { correo: string; esPrincipal: boolean },
+  objetivo: { correo: string; rol: string },
+): string | null {
+  if (objetivo.correo === quien.correo) return 'No puedes deshabilitar tu propia cuenta.';
+  if (esAdministradorPrincipal(objetivo.correo)) return 'La cuenta del administrador principal no se puede deshabilitar.';
+  if (objetivo.rol === 'admin' && !quien.esPrincipal) return 'Solo el administrador principal puede deshabilitar a otro administrador.';
+  return null;
+}
+
+// Gestión de cuentas: solo las cuentas con rol admin llegan aquí.
 @Controller('admin/usuarios')
 @UseGuards(JwtAuthGuard)
 export class UsuariosAdminController {
-  constructor(private readonly usuarios: UsuariosService) {}
+  constructor(
+    private readonly usuarios: UsuariosService,
+    private readonly auth: AuthService,
+  ) {}
 
-  // puedeCambiarRol lo calcula el servidor: solo la principal, y no sobre sí misma.
+  // puedeCambiarRol y puedeDeshabilitar los calcula el servidor: la pantalla no decide nada por su cuenta.
   @Get()
   async listar(@Req() req: PeticionAutenticada) {
     exigirAdministrador(req);
     const principal = process.env.ADMINISTRADOR_PRINCIPAL?.trim().toLowerCase();
     const soyPrincipal = esAdministradorPrincipal(req.usuario!.sub);
+    const quien = { correo: req.usuario!.sub, esPrincipal: soyPrincipal };
     const cuentas = await this.usuarios.listar();
     return cuentas.map((c) => {
       const esPrincipal = c.correo === principal;
-      return { ...c, esPrincipal, puedeCambiarRol: soyPrincipal && !esPrincipal };
+      return {
+        ...c,
+        esPrincipal,
+        puedeCambiarRol: soyPrincipal && !esPrincipal,
+        // Habilitar de nuevo una cuenta deshabilitada sigue las mismas reglas.
+        puedeDeshabilitar: motivoParaNoDeshabilitar(quien, c) === null,
+      };
     });
+  }
+
+  // Crea una cuenta de usuario con solo su correo. Queda pendiente: su dueño la activa desde "Crear cuenta".
+  @Post()
+  crear(@Req() req: PeticionAutenticada, @Body() body: unknown) {
+    exigirAdministrador(req);
+    const { correo } = (body ?? {}) as { correo?: unknown };
+    if (typeof correo !== 'string') {
+      throw new BadRequestException('Debes enviar el correo.');
+    }
+    return this.auth.crearCuentaDeUsuario(correo, req.usuario!.sub);
+  }
+
+  // Deshabilita o vuelve a habilitar una cuenta. Una cuenta deshabilitada no puede ingresar y sus sesiones dejan de servir.
+  @Patch(':correo/habilitada')
+  async cambiarHabilitada(
+    @Req() req: PeticionAutenticada,
+    @Param('correo') correo: string,
+    @Body() body: { habilitada?: unknown },
+  ) {
+    exigirAdministrador(req);
+    if (typeof body?.habilitada !== 'boolean') {
+      throw new BadRequestException('Indica si la cuenta queda habilitada (true) o deshabilitada (false).');
+    }
+    const correoNormalizado = correo.trim().toLowerCase();
+    const objetivo = await this.usuarios.buscarPorCorreo(correoNormalizado);
+    if (!objetivo) {
+      throw new NotFoundException('No existe una cuenta con ese correo.');
+    }
+    const soyPrincipal = esAdministradorPrincipal(req.usuario!.sub);
+    if (!body.habilitada) {
+      const motivo = motivoParaNoDeshabilitar({ correo: req.usuario!.sub, esPrincipal: soyPrincipal }, objetivo);
+      if (motivo) throw new ForbiddenException(motivo);
+    } else if (objetivo.rol === 'admin' && !soyPrincipal) {
+      // Solo la principal toca a otro administrador, también para volver a habilitarlo.
+      throw new ForbiddenException('Solo el administrador principal puede habilitar a otro administrador.');
+    }
+    await this.usuarios.cambiarHabilitada(correoNormalizado, body.habilitada);
+    return { correo: correoNormalizado, habilitada: body.habilitada };
   }
 
   @Patch(':correo/rol')

@@ -18,6 +18,8 @@ import { TurnstileService } from './turnstile.service';
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtAuthGuard, TurnstileService],
-  exports: [JwtModule, JwtAuthGuard],
+  // El guardián consulta las cuentas (para cortar las sesiones de una cuenta deshabilitada o borrada), por eso los módulos que
+  // lo usan también reciben UsuariosModule. AuthService lo usa la administración de cuentas.
+  exports: [JwtModule, JwtAuthGuard, UsuariosModule, AuthService],
 })
 export class AuthModule {}

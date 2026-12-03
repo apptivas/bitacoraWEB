@@ -9,7 +9,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { randomInt } from 'node:crypto';
 import { MailService } from '../mail/mail.service';
-import { bienvenida, claveActualizada, codigoRecuperacion, codigoVerificacion } from '../mail/plantillas-correo';
+import { bienvenida, claveActualizada, codigoRecuperacion, codigoVerificacion, invitacionCuenta } from '../mail/plantillas-correo';
 import { UsuariosService } from '../usuarios/usuarios.service';
 import { RolUsuario, UsuarioEntity } from '../usuarios/usuario.entity';
 import { claveNuevaValida, generarHash, MENSAJE_CLAVE_INVALIDA, verificarClave } from './clave';
@@ -49,6 +49,7 @@ export const INTENTOS_MAXIMOS_CODIGO = 5;
 export const ESPERA_ENTRE_CODIGOS_SEGUNDOS = 60;
 // Mismo mensaje para cualquier fallo del código: no se revela si la cuenta existe ni qué falló.
 export const MENSAJE_CODIGO_INVALIDO = 'El código no es válido o ya venció. Pide uno nuevo.';
+export const MENSAJE_CUENTA_DESHABILITADA = 'Tu cuenta está deshabilitada. Comunícate con el administrador (opción "Contacto").';
 export const MENSAJE_CUENTA_PENDIENTE = 'Tu cuenta todavía no está habilitada. Verifica tu correo desde "Crear cuenta".';
 export const MENSAJE_RECUPERACION_SOLICITADA = `Si el correo está registrado, te enviamos un código de 6 dígitos. Vence en ${CODIGO_VIGENCIA_MINUTOS} minutos.`;
 
@@ -71,18 +72,12 @@ export class AuthService {
     const correoNormalizado = this.normalizarCorreo(correo);
 
     const esPrincipal = esAdministradorPrincipal(correoNormalizado);
-    if (dominioRestringido() && !esPrincipal) {
-      const esDominioValido =
-        correoNormalizado.endsWith(DOMINIO_CORREO) &&
-        correoNormalizado.length > DOMINIO_CORREO.length;
-      if (!esDominioValido) {
-        throw new BadRequestException(`El correo debe terminar en ${DOMINIO_CORREO}.`);
-      }
-    } else if (!FORMATO_CORREO.test(correoNormalizado)) {
-      throw new BadRequestException('Escribe un correo válido.');
-    }
+    this.validarCorreoDeCuenta(correoNormalizado);
 
     let usuario = await this.usuarios.buscarPorCorreo(correoNormalizado);
+    if (usuario && !usuario.habilitada) {
+      throw new ConflictException(MENSAJE_CUENTA_DESHABILITADA);
+    }
     if (usuario?.correoVerificado) {
       throw new ConflictException('Ya existe una cuenta con ese correo.');
     }
@@ -108,6 +103,48 @@ export class AuthService {
     };
   }
 
+  // Reglas del correo de una cuenta nueva: con la restricción activa, el del dominio institucional; si no, un correo con
+  // formato válido. La cuenta principal puede tener cualquier dominio.
+  private validarCorreoDeCuenta(correoNormalizado: string): void {
+    if (dominioRestringido() && !esAdministradorPrincipal(correoNormalizado)) {
+      const esDominioValido =
+        correoNormalizado.endsWith(DOMINIO_CORREO) && correoNormalizado.length > DOMINIO_CORREO.length;
+      if (!esDominioValido) {
+        throw new BadRequestException(`El correo debe terminar en ${DOMINIO_CORREO}.`);
+      }
+    } else if (!FORMATO_CORREO.test(correoNormalizado)) {
+      throw new BadRequestException('Escribe un correo válido.');
+    }
+  }
+
+  // Un administrador crea una cuenta de usuario con solo su correo. La cuenta queda pendiente, sin contraseña: su dueño
+  // la activa desde "Crear cuenta" con el código que recibe en ese correo, y así se confirma que el correo es suyo. Se le
+  // envía un aviso con los pasos. Si el aviso no se puede enviar, la cuenta se crea igual y se indica.
+  async crearCuentaDeUsuario(correo: string, administrador: string) {
+    const correoNormalizado = this.normalizarCorreo(correo);
+    this.validarCorreoDeCuenta(correoNormalizado);
+
+    const existente = await this.usuarios.buscarPorCorreo(correoNormalizado);
+    if (existente) {
+      throw new ConflictException(
+        existente.correoVerificado || !existente.habilitada
+          ? 'Ya existe una cuenta con ese correo.'
+          : 'Esa cuenta ya fue creada y espera que su dueño la active.',
+      );
+    }
+    const usuario = await this.usuarios.crearPendiente(correoNormalizado, 'usuario');
+
+    const plantilla = invitacionCuenta(usuario.correo, administrador);
+    let invitacionEnviada = true;
+    try {
+      await this.mail.enviarCorreo(usuario.correo, plantilla.asunto, plantilla.mensaje);
+    } catch (error) {
+      invitacionEnviada = false;
+      console.error('No se pudo enviar el aviso de la cuenta creada por un administrador:', error);
+    }
+    return { correo: usuario.correo, rol: usuario.rol, estado: 'pendiente' as const, invitacionEnviada };
+  }
+
   // Cuenta nueva, paso 2: con el código recibido se verifica el correo, se elige la contraseña y se habilita la cuenta.
   async confirmarRegistro(correo: string, codigo: string, clave: string) {
     const correoNormalizado = this.normalizarCorreo(correo);
@@ -120,7 +157,7 @@ export class AuthService {
     }
 
     const usuario = await this.usuarios.buscarPorCorreo(correoNormalizado);
-    if (!usuario || usuario.correoVerificado || !(await this.codigoCorrecto(usuario, codigoLimpio))) {
+    if (!usuario || usuario.correoVerificado || !usuario.habilitada || !(await this.codigoCorrecto(usuario, codigoLimpio))) {
       throw new BadRequestException(MENSAJE_CODIGO_INVALIDO);
     }
 
@@ -151,6 +188,10 @@ export class AuthService {
     if (!usuario || !coincide) {
       throw new UnauthorizedException('Correo o contraseña incorrectos.');
     }
+    // La contraseña es correcta: se avisa por qué no entra. Antes no se dice nada, para no revelar el estado de la cuenta.
+    if (!usuario.habilitada) {
+      throw new ForbiddenException(MENSAJE_CUENTA_DESHABILITADA);
+    }
     // La cuenta principal siempre es administradora, aunque se hubiera creado antes de configurarla.
     if (esAdministradorPrincipal(usuario.correo) && usuario.rol !== 'admin') {
       await this.usuarios.cambiarRol(usuario.correo, 'admin');
@@ -171,7 +212,7 @@ export class AuthService {
     }
 
     const usuario = await this.usuarios.buscarPorCorreo(correoNormalizado);
-    if (usuario?.correoVerificado && puedeAccederAlSistema(usuario.correo, usuario.rol)) {
+    if (usuario?.correoVerificado && usuario.habilitada && puedeAccederAlSistema(usuario.correo, usuario.rol)) {
       const codigo = await this.generarCodigo(usuario);
       if (codigo) {
         // Sin esperar el envío: así la respuesta tarda lo mismo con o sin cuenta.
@@ -197,6 +238,7 @@ export class AuthService {
     if (
       !usuario ||
       !usuario.correoVerificado ||
+      !usuario.habilitada ||
       !puedeAccederAlSistema(usuario.correo, usuario.rol) ||
       !(await this.codigoCorrecto(usuario, codigoLimpio))
     ) {

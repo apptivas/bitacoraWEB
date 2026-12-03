@@ -236,12 +236,12 @@ describe('Autenticación (e2e)', () => {
     await confirmarRegistroDePrueba(app, nuevo, codigoDeVerificacionEnviadoA(nuevo), clave).expect(201);
   });
 
-  it('las cuentas pendientes no aparecen en la lista de cuentas del sistema', async () => {
+  it('en la lista de cuentas, una cuenta pendiente se ve como pendiente y la habilitada como activa', async () => {
     const pendiente = 'pendiente-lista@elecgalapagos.com.ec';
     await solicitarRegistroDePrueba(app, pendiente).expect(200);
     const cuentas = await app.get(UsuariosService).listar();
-    expect(cuentas.some((c) => c.correo === pendiente)).toBe(false);
-    expect(cuentas.some((c) => c.correo === correo)).toBe(true);
+    expect(cuentas.find((c) => c.correo === pendiente)).toMatchObject({ estado: 'pendiente', habilitada: true });
+    expect(cuentas.find((c) => c.correo === correo)).toMatchObject({ estado: 'activa', habilitada: true });
   });
 
   it('una cuenta pendiente no recibe código de recuperación de contraseña', async () => {

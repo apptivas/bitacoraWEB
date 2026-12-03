@@ -3,6 +3,14 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { UsuarioEntity, RolUsuario } from './usuario.entity';
 
+export type EstadoCuenta = 'activa' | 'deshabilitada' | 'pendiente';
+
+// Una cuenta deshabilitada se ve así aunque esté pendiente; una pendiente espera que su dueño verifique su correo.
+export function estadoDeCuenta(u: Pick<UsuarioEntity, 'habilitada' | 'correoVerificado'>): EstadoCuenta {
+  if (!u.habilitada) return 'deshabilitada';
+  return u.correoVerificado ? 'activa' : 'pendiente';
+}
+
 @Injectable()
 export class UsuariosService {
   constructor(
@@ -63,11 +71,22 @@ export class UsuariosService {
     );
   }
 
-  // Lista de cuentas para la gestión de administradores (sin datos sensibles).
+  // Lista de cuentas para la gestión de administradores (sin datos sensibles). Incluye las que esperan que su dueño las
+  // active (pendientes) y las deshabilitadas, con su estado.
   async listar() {
-    // Las cuentas que aún no verificaron su correo no se listan: todavía no existen para el sistema.
-    const usuarios = await this.repositorio.find({ where: { correoVerificado: true }, order: { creadoEn: 'ASC' } });
-    return usuarios.map((u) => ({ correo: u.correo, rol: u.rol, creadoEn: u.creadoEn }));
+    const usuarios = await this.repositorio.find({ order: { creadoEn: 'ASC' } });
+    return usuarios.map((u) => ({
+      correo: u.correo,
+      rol: u.rol,
+      creadoEn: u.creadoEn,
+      habilitada: u.habilitada,
+      estado: estadoDeCuenta(u),
+    }));
+  }
+
+  // Habilita o deshabilita una cuenta. Las reglas de quién puede hacerlo están en el controlador.
+  async cambiarHabilitada(correo: string, habilitada: boolean): Promise<void> {
+    await this.repositorio.update({ correo }, { habilitada });
   }
 
   async cambiarRol(correo: string, rol: RolUsuario): Promise<void> {
