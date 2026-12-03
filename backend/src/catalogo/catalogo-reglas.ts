@@ -102,3 +102,35 @@ export function limiteCodigo(numeracion: Numeracion): number {
 
 export const PATRON_CLAVE = /^[a-z0-9_]{1,40}$/;
 export const PATRON_PREFIJO = /^[A-Z]{0,6}$/;
+
+// Nombre sin tildes ni mayúsculas ni espacios de más, para comparar nombres ("Tapa de Metal" y "tapa  de metal" son el
+// mismo).
+export function normalizarNombre(nombre: string): string {
+  return nombre
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Clave (o valor) que el sistema genera a partir del nombre cuando el administrador no escribe una: sin tildes, en
+// minúsculas, con guion bajo en vez de espacios y símbolos, y de hasta 40 caracteres. "Tapa de metal" -> "tapa_de_metal".
+export function claveDesdeNombre(nombre: string): string {
+  const base = normalizarNombre(nombre)
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 40)
+    .replace(/_+$/, '');
+  return base === '' ? 'elemento' : base;
+}
+
+// Si la clave ya existe, agrega _2, _3... hasta encontrar una libre, sin pasar de 40 caracteres.
+export function claveLibre(base: string, existe: (clave: string) => boolean): string {
+  if (!existe(base)) return base;
+  for (let n = 2; ; n++) {
+    const sufijo = `_${n}`;
+    const candidata = `${base.slice(0, 40 - sufijo.length).replace(/_+$/, '')}${sufijo}`;
+    if (!existe(candidata)) return candidata;
+  }
+}

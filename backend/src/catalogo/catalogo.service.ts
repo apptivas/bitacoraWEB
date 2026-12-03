@@ -13,7 +13,10 @@ import {
   Numeracion,
   PATRON_CLAVE,
   PATRON_PREFIJO,
+  claveDesdeNombre,
+  claveLibre,
   limiteCodigo,
+  normalizarNombre,
   validarSubcategoriaEn,
   listarValores,
 } from './catalogo-reglas';
@@ -46,8 +49,9 @@ export interface CategoriaVista {
   grupos: GrupoVista[];
 }
 
+// La clave (y el valor de las opciones) es opcional: si no viene, se genera a partir del nombre.
 export interface NuevaCategoria {
-  clave: string;
+  clave?: string;
   etiqueta: string;
   prefijo: string;
   digitos: number;
@@ -55,12 +59,12 @@ export interface NuevaCategoria {
 }
 
 export interface NuevoGrupo {
-  clave: string;
+  clave?: string;
   etiqueta: string;
 }
 
 export interface NuevaOpcion {
-  valor: string;
+  valor?: string;
   etiqueta: string;
 }
 
@@ -232,11 +236,7 @@ export class CatalogoService implements OnModuleInit {
   // ---- Administración ----
 
   async crearCategoria(datos: NuevaCategoria): Promise<CategoriaCatalogoEntity> {
-    const clave = typeof datos.clave === 'string' ? datos.clave.trim() : '';
-    if (!PATRON_CLAVE.test(clave)) {
-      throw new BadRequestException('La clave solo puede tener minúsculas, números y guion bajo (máximo 40).');
-    }
-    const etiqueta = textoEtiqueta(datos.etiqueta, 'La etiqueta');
+    const etiqueta = textoEtiqueta(datos.etiqueta, 'El nombre');
     const prefijo = typeof datos.prefijo === 'string' ? datos.prefijo.trim() : '';
     if (!PATRON_PREFIJO.test(prefijo)) {
       throw new BadRequestException('El prefijo solo puede tener letras mayúsculas (máximo 6). Puede quedar vacío.');
@@ -249,9 +249,21 @@ export class CatalogoService implements OnModuleInit {
       throw new BadRequestException(`El número inicial debe estar entre 1 y ${limiteCodigo(numeracion)}.`);
     }
 
-    if (await this.categorias.findOneBy({ clave })) {
+    // No puede haber dos categorías activas con el mismo nombre.
+    const existentes = await this.categorias.find();
+    if (existentes.some((c) => c.activa && normalizarNombre(c.etiqueta) === normalizarNombre(etiqueta))) {
+      throw new ConflictException('Ya existe una categoría con ese nombre.');
+    }
+    // La clave se escribe a mano solo si hace falta una exacta; si no, se genera del nombre.
+    const clavesUsadas = new Set(existentes.map((c) => c.clave));
+    const claveEscrita = typeof datos.clave === 'string' ? datos.clave.trim() : '';
+    if (claveEscrita !== '' && !PATRON_CLAVE.test(claveEscrita)) {
+      throw new BadRequestException('La clave solo puede tener minúsculas, números y guion bajo (máximo 40).');
+    }
+    if (claveEscrita !== '' && clavesUsadas.has(claveEscrita)) {
       throw new ConflictException('Ya existe una categoría con esa clave.');
     }
+    const clave = claveEscrita !== '' ? claveEscrita : claveLibre(claveDesdeNombre(etiqueta), (c) => clavesUsadas.has(c));
     // Dos categorías con el mismo prefijo producirían códigos parecidos, así que el prefijo es único.
     if (await this.categorias.findOneBy({ prefijo })) {
       throw new ConflictException('Ya existe una categoría con ese prefijo.');
@@ -274,14 +286,21 @@ export class CatalogoService implements OnModuleInit {
   async crearGrupo(categoriaClave: string, datos: NuevoGrupo): Promise<GrupoCatalogoEntity> {
     const categoria = await this.categorias.findOneBy({ clave: categoriaClave, activa: true });
     if (!categoria) throw new NotFoundException('La categoría no existe o está desactivada.');
-    const clave = typeof datos.clave === 'string' ? datos.clave.trim() : '';
-    if (!PATRON_CLAVE.test(clave)) {
+    const etiqueta = textoEtiqueta(datos.etiqueta, 'El nombre');
+    const delaCategoria = await this.grupos.find({ where: { categoria: categoriaClave } });
+    // No puede haber dos grupos activos con el mismo nombre en una categoría.
+    if (delaCategoria.some((g) => g.activo && normalizarNombre(g.etiqueta) === normalizarNombre(etiqueta))) {
+      throw new ConflictException('Ya existe un grupo con ese nombre en esta categoría.');
+    }
+    const clavesUsadas = new Set(delaCategoria.map((g) => g.clave));
+    const claveEscrita = typeof datos.clave === 'string' ? datos.clave.trim() : '';
+    if (claveEscrita !== '' && !PATRON_CLAVE.test(claveEscrita)) {
       throw new BadRequestException('La clave solo puede tener minúsculas, números y guion bajo (máximo 40).');
     }
-    const etiqueta = textoEtiqueta(datos.etiqueta, 'La etiqueta');
-    if (await this.grupos.findOneBy({ categoria: categoriaClave, clave })) {
+    if (claveEscrita !== '' && clavesUsadas.has(claveEscrita)) {
       throw new ConflictException('Ya existe un grupo con esa clave en esta categoría.');
     }
+    const clave = claveEscrita !== '' ? claveEscrita : claveLibre(claveDesdeNombre(etiqueta), (c) => clavesUsadas.has(c));
     const ultimo = await this.grupos.find({ where: { categoria: categoriaClave }, order: { orden: 'DESC' }, take: 1 });
     return this.grupos.save(
       this.grupos.create({
@@ -299,15 +318,23 @@ export class CatalogoService implements OnModuleInit {
     if (!grupo) throw new NotFoundException('El grupo no existe o está desactivado.');
     const categoria = await this.categorias.findOneBy({ clave: grupo.categoria, activa: true });
     if (!categoria) throw new NotFoundException('La categoría de este grupo está desactivada.');
-    const valor = typeof datos.valor === 'string' ? datos.valor.trim() : '';
-    if (!PATRON_CLAVE.test(valor)) {
+    const etiqueta = textoEtiqueta(datos.etiqueta, 'El nombre');
+    const todas = await this.opciones.find();
+    // No puede haber dos opciones activas con el mismo nombre en un grupo.
+    if (todas.some((o) => o.grupoId === grupoId && o.activa && normalizarNombre(o.etiqueta) === normalizarNombre(etiqueta))) {
+      throw new ConflictException('Ya existe una opción con ese nombre en este grupo.');
+    }
+    // El valor se guarda en las solicitudes, así que no puede repetirse, ni siquiera si está desactivado. Si no se
+    // escribe uno, se genera del nombre y, si ya existe, se le agrega un número (`rojo`, `rojo_2`...).
+    const valoresUsados = new Set(todas.map((o) => o.valor));
+    const valorEscrito = typeof datos.valor === 'string' ? datos.valor.trim() : '';
+    if (valorEscrito !== '' && !PATRON_CLAVE.test(valorEscrito)) {
       throw new BadRequestException('El valor solo puede tener minúsculas, números y guion bajo (máximo 40).');
     }
-    const etiqueta = textoEtiqueta(datos.etiqueta, 'La etiqueta');
-    // El valor se guarda en las solicitudes, así que no puede repetirse, ni siquiera si está desactivado.
-    if (await this.opciones.findOneBy({ valor })) {
+    if (valorEscrito !== '' && valoresUsados.has(valorEscrito)) {
       throw new ConflictException('Ya existe una opción con ese valor.');
     }
+    const valor = valorEscrito !== '' ? valorEscrito : claveLibre(claveDesdeNombre(etiqueta), (v) => valoresUsados.has(v));
     const ultimo = await this.opciones.find({ where: { grupoId }, order: { orden: 'DESC' }, take: 1 });
     return this.opciones.save(
       this.opciones.create({

@@ -1,6 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
 import { CATALOGO_INICIAL } from './catalogo-inicial';
 import {
+  claveDesdeNombre,
+  claveLibre,
+  normalizarNombre,
   coincideSubcategoria,
   formatearCodigo,
   GrupoVigente,
@@ -113,5 +116,64 @@ describe('catálogo inicial', () => {
     expect(CATALOGO_INICIAL.find((c) => c.clave === 'transformador')?.inicio).toBe(2062);
     expect(CATALOGO_INICIAL.find((c) => c.clave === 'pozo')?.inicio).toBe(551);
     expect(CATALOGO_INICIAL.find((c) => c.clave === 'gabinete')?.inicio).toBe(1);
+  });
+});
+
+describe('claves generadas desde el nombre', () => {
+  it('quita tildes, pasa a minúsculas y cambia espacios y símbolos por guion bajo', () => {
+    expect(claveDesdeNombre('Tapa de metal')).toBe('tapa_de_metal');
+    expect(claveDesdeNombre('Cajas de Revisión')).toBe('cajas_de_revision');
+    expect(claveDesdeNombre('Pequeña  /  Niño')).toBe('pequena_nino');
+    expect(claveDesdeNombre('12 m')).toBe('12_m');
+    expect(claveDesdeNombre('Transformador (3F) - Trifásico')).toBe('transformador_3f_trifasico');
+  });
+
+  it('no deja guiones bajos al inicio ni al final', () => {
+    expect(claveDesdeNombre('  ¡Hola!  ')).toBe('hola');
+    expect(claveDesdeNombre('__x__')).toBe('x');
+  });
+
+  it('un nombre sin letras ni números da "elemento"', () => {
+    expect(claveDesdeNombre('¿¿??')).toBe('elemento');
+    expect(claveDesdeNombre('   ')).toBe('elemento');
+  });
+
+  it('nunca pasa de 40 caracteres ni termina en guion bajo', () => {
+    const larga = claveDesdeNombre('palabra '.repeat(20));
+    expect(larga.length).toBeLessThanOrEqual(40);
+    expect(larga.endsWith('_')).toBe(false);
+    expect(larga).toMatch(/^[a-z0-9_]{1,40}$/);
+  });
+
+  it('el resultado siempre cumple el formato de las claves', () => {
+    for (const nombre of ['Ñandú', 'ÁÉÍÓÚ', 'a/b\\c', '日本語', '🙂 ok', 'x'.repeat(100)]) {
+      expect(claveDesdeNombre(nombre)).toMatch(PATRON_CLAVE);
+    }
+  });
+});
+
+describe('claveLibre', () => {
+  it('devuelve la misma clave si está libre', () => {
+    expect(claveLibre('rojo', () => false)).toBe('rojo');
+  });
+
+  it('agrega _2, _3... hasta encontrar una libre', () => {
+    const usadas = new Set(['rojo', 'rojo_2', 'rojo_3']);
+    expect(claveLibre('rojo', (c) => usadas.has(c))).toBe('rojo_4');
+  });
+
+  it('con una clave de 40 caracteres el número cabe sin pasar del máximo', () => {
+    const base = 'a'.repeat(40);
+    const nueva = claveLibre(base, (c) => c === base);
+    expect(nueva.length).toBeLessThanOrEqual(40);
+    expect(nueva.endsWith('_2')).toBe(true);
+    expect(nueva).toMatch(PATRON_CLAVE);
+  });
+});
+
+describe('normalizarNombre', () => {
+  it('compara nombres sin importar tildes, mayúsculas ni espacios de más', () => {
+    expect(normalizarNombre('  Tapa   de METÁLICA ')).toBe('tapa de metalica');
+    expect(normalizarNombre('Pozos de Inspección')).toBe(normalizarNombre('pozos de inspeccion'));
   });
 });

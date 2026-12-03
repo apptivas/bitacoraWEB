@@ -11,7 +11,6 @@ import {
   type CategoriaCatalogo,
 } from '../api/catalogo'
 
-const CLAVE = /^[a-z0-9_]{1,40}$/
 const PREFIJO = /^[A-Z]{0,6}$/
 
 // Catálogo de materiales: el administrador agrega y quita categorías, grupos y opciones.
@@ -79,7 +78,6 @@ export default function CatalogoAdminPage() {
           <div className="catalogo-cabecera">
             <div>
               <strong>{c.etiqueta}</strong>
-              <span className="sub"> · clave {c.clave}</span>
               <div className="sub">
                 {c.prefijo ? `Prefijo ${c.prefijo}` : 'Sin prefijo'}, {c.digitos} dígitos, desde {c.inicio}
               </div>
@@ -103,7 +101,7 @@ export default function CatalogoAdminPage() {
                 <div key={g.id} className="catalogo-grupo">
                   <div className="catalogo-cabecera">
                     <span>
-                      {g.etiqueta} <span className="sub">({g.clave})</span>
+                      {g.etiqueta}
                       {!g.activo && <span className="sub"> · quitado</span>}
                     </span>
                     {g.activo && (
@@ -119,7 +117,7 @@ export default function CatalogoAdminPage() {
                   <ul className="catalogo-opciones">
                     {g.opciones.map((o) => (
                       <li key={o.id}>
-                        {o.etiqueta} <span className="sub">({o.valor})</span>
+                        {o.etiqueta}
                         {o.activa ? (
                           <button
                             type="button"
@@ -165,9 +163,8 @@ export default function CatalogoAdminPage() {
 function FormularioCategoria({
   onAgregar,
 }: {
-  onAgregar: (datos: { clave: string; etiqueta: string; prefijo: string; digitos: number; inicio: number }) => Promise<boolean>
+  onAgregar: (datos: { etiqueta: string; prefijo: string; digitos: number; inicio: number }) => Promise<boolean>
 }) {
-  const [clave, setClave] = useState('')
   const [etiqueta, setEtiqueta] = useState('')
   const [prefijo, setPrefijo] = useState('')
   const [digitos, setDigitos] = useState(4)
@@ -176,12 +173,10 @@ function FormularioCategoria({
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
-    if (!CLAVE.test(clave.trim())) return setError('La clave solo admite minúsculas, números y guion bajo.')
     if (!PREFIJO.test(prefijo.trim())) return setError('El prefijo solo admite letras mayúsculas (máximo 6).')
     setError(null)
-    void onAgregar({ clave: clave.trim(), etiqueta: etiqueta.trim(), prefijo: prefijo.trim(), digitos, inicio }).then((ok) => {
+    void onAgregar({ etiqueta: etiqueta.trim(), prefijo: prefijo.trim(), digitos, inicio }).then((ok) => {
       if (!ok) return
-      setClave('')
       setEtiqueta('')
       setPrefijo('')
     })
@@ -192,8 +187,7 @@ function FormularioCategoria({
       <strong>Agregar categoría</strong>
       {error && <p className="mensaje error" role="alert">{error}</p>}
       <div className="catalogo-campos">
-        <label>Clave<input value={clave} onChange={(e) => setClave(e.target.value)} placeholder="caja_revision" required /></label>
-        <label>Nombre<input value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)} placeholder="Cajas de revisión" required /></label>
+        <label>Nombre<input value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)} maxLength={80} placeholder="Cajas de revisión" required /></label>
         <label>Prefijo<input value={prefijo} onChange={(e) => setPrefijo(e.target.value)} placeholder="CJ (puede quedar vacío)" /></label>
         <label>Dígitos<input type="number" min={1} max={9} value={digitos} onChange={(e) => setDigitos(Number(e.target.value))} /></label>
         <label>Número inicial<input type="number" min={1} value={inicio} onChange={(e) => setInicio(Number(e.target.value))} /></label>
@@ -203,18 +197,15 @@ function FormularioCategoria({
   )
 }
 
-function FormularioGrupo({ onAgregar }: { onAgregar: (datos: { clave: string; etiqueta: string }) => Promise<boolean> }) {
-  const [clave, setClave] = useState('')
+function FormularioGrupo({ onAgregar }: { onAgregar: (datos: { etiqueta: string }) => Promise<boolean> }) {
   const [etiqueta, setEtiqueta] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
-    if (!CLAVE.test(clave.trim())) return setError('La clave solo admite minúsculas, números y guion bajo.')
     setError(null)
-    void onAgregar({ clave: clave.trim(), etiqueta: etiqueta.trim() }).then((ok) => {
+    void onAgregar({ etiqueta: etiqueta.trim() }).then((ok) => {
       if (!ok) return
-      setClave('')
       setEtiqueta('')
     })
   }
@@ -223,26 +214,22 @@ function FormularioGrupo({ onAgregar }: { onAgregar: (datos: { clave: string; et
     <form className="catalogo-form" onSubmit={enviar}>
       {error && <p className="mensaje error" role="alert">{error}</p>}
       <div className="catalogo-campos">
-        <label>Clave del grupo<input value={clave} onChange={(e) => setClave(e.target.value)} placeholder="color" required /></label>
-        <label>Nombre del grupo<input value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)} placeholder="Color" required /></label>
+        <label>Nombre del grupo<input value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)} maxLength={80} placeholder="Color" required /></label>
       </div>
       <button type="submit" className="boton-texto">Agregar grupo</button>
     </form>
   )
 }
 
-function FormularioOpcion({ onAgregar }: { onAgregar: (datos: { valor: string; etiqueta: string }) => Promise<boolean> }) {
-  const [valor, setValor] = useState('')
+function FormularioOpcion({ onAgregar }: { onAgregar: (datos: { etiqueta: string }) => Promise<boolean> }) {
   const [etiqueta, setEtiqueta] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
-    if (!CLAVE.test(valor.trim())) return setError('El valor solo admite minúsculas, números y guion bajo.')
     setError(null)
-    void onAgregar({ valor: valor.trim(), etiqueta: etiqueta.trim() }).then((ok) => {
+    void onAgregar({ etiqueta: etiqueta.trim() }).then((ok) => {
       if (!ok) return
-      setValor('')
       setEtiqueta('')
     })
   }
@@ -251,8 +238,7 @@ function FormularioOpcion({ onAgregar }: { onAgregar: (datos: { valor: string; e
     <form className="catalogo-form catalogo-opcion-form" onSubmit={enviar}>
       {error && <p className="mensaje error" role="alert">{error}</p>}
       <div className="catalogo-campos">
-        <label>Valor<input value={valor} onChange={(e) => setValor(e.target.value)} placeholder="rojo" required /></label>
-        <label>Nombre<input value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)} placeholder="Rojo" required /></label>
+        <label>Nombre<input value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)} maxLength={80} placeholder="Rojo" required /></label>
       </div>
       <button type="submit" className="boton-texto">Agregar opción</button>
     </form>

@@ -169,8 +169,8 @@ async function enviar(url: string, metodo: 'POST' | 'DELETE', cuerpo?: unknown):
   return respuesta.json().catch(() => null)
 }
 
+// La clave de la categoría, la del grupo y el valor de la opción los genera el servidor a partir del nombre.
 export interface NuevaCategoriaCatalogo {
-  clave: string
   etiqueta: string
   prefijo: string
   digitos: number
@@ -181,11 +181,11 @@ export function crearCategoriaCatalogo(datos: NuevaCategoriaCatalogo) {
   return enviar('/catalogo/categorias', 'POST', datos)
 }
 
-export function crearGrupoCatalogo(categoria: string, datos: { clave: string; etiqueta: string }) {
+export function crearGrupoCatalogo(categoria: string, datos: { etiqueta: string }) {
   return enviar(`/catalogo/categorias/${encodeURIComponent(categoria)}/grupos`, 'POST', datos)
 }
 
-export function crearOpcionCatalogo(grupoId: number, datos: { valor: string; etiqueta: string }) {
+export function crearOpcionCatalogo(grupoId: number, datos: { etiqueta: string }) {
   return enviar(`/catalogo/grupos/${grupoId}/opciones`, 'POST', datos)
 }
 
