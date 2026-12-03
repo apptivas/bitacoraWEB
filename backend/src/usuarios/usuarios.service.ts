@@ -19,6 +19,27 @@ export class UsuariosService {
     return this.repositorio.save(usuario);
   }
 
+  // Guarda un código de recuperación nuevo (con hash). Reemplaza al anterior y reinicia los intentos.
+  async guardarRecuperacion(correo: string, hash: string, expira: Date, solicitadaEn: Date): Promise<void> {
+    await this.repositorio.update(
+      { correo },
+      { recuperacionHash: hash, recuperacionExpira: expira, recuperacionIntentos: 0, recuperacionSolicitadaEn: solicitadaEn },
+    );
+  }
+
+  // Cuenta un intento fallido con el código de recuperación.
+  async sumarIntentoDeRecuperacion(correo: string): Promise<void> {
+    await this.repositorio.increment({ correo }, 'recuperacionIntentos', 1);
+  }
+
+  // Cambia la contraseña y anula el código de recuperación, que sirve una sola vez.
+  async cambiarClaveYLimpiarRecuperacion(correo: string, claveHash: string): Promise<void> {
+    await this.repositorio.update(
+      { correo },
+      { claveHash, recuperacionHash: null, recuperacionExpira: null, recuperacionIntentos: 0 },
+    );
+  }
+
   // Lista de cuentas para la gestión de administradores (sin datos sensibles).
   async listar() {
     const usuarios = await this.repositorio.find({ order: { creadoEn: 'ASC' } });

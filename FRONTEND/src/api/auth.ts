@@ -64,3 +64,16 @@ export async function obtenerPerfil(token: string): Promise<Usuario> {
   if (!respuesta.ok) throw new Error('Sesión no válida o expirada.')
   return (await respuesta.json()) as Usuario
 }
+
+export interface RespuestaMensaje {
+  mensaje: string
+}
+
+// Recuperar la contraseña: se pide un código al correo y con él se elige la contraseña nueva.
+export function solicitarRecuperacion(correo: string) {
+  return enviar<RespuestaMensaje>('/auth/recuperar', { correo })
+}
+
+export function restablecerClave(correo: string, codigo: string, clave: string) {
+  return enviar<RespuestaMensaje>('/auth/restablecer', { correo, codigo, clave })
+}

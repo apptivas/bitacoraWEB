@@ -264,3 +264,22 @@ h2 {
   color: var(--texto-suave);
   line-height: 1.5;
 }
+
+/* Recuperar la contraseña (pantalla de ingreso). */
+.recuperar-pasos {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.recuperar-titulo {
+  font-size: 20px;
+  color: var(--azul-oscuro);
+}
+
+.recuperar-ayuda {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--texto-suave);
+}

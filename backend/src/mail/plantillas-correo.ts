@@ -30,3 +30,43 @@ ELECGALAPAGOS S.A.
 Este es un mensaje automático: no es necesario responderlo.`,
   };
 }
+
+// Código para elegir una contraseña nueva. Se envía solo si alguien lo pidió desde "¿Olvidaste tu contraseña?".
+export function codigoRecuperacion(correo: string, codigo: string, minutosDeVigencia: number): CorreoPlantilla {
+  return {
+    asunto: 'Código para recuperar tu contraseña - Bitácora de elementos',
+    mensaje: `Hola, ${correo}:
+
+Recibimos una solicitud para recuperar la contraseña de tu cuenta en la Bitácora de elementos.
+
+Tu código es: ${codigo}
+
+Ingrésalo en la pantalla de recuperación junto con tu nueva contraseña. El código vence en ${minutosDeVigencia} minutos y sirve una sola vez.
+
+Si tú no lo pediste, ignora este mensaje: tu contraseña no cambia. No compartas este código con nadie.
+
+Atentamente,
+Plataforma SIG
+ELECGALAPAGOS S.A.
+
+Este es un mensaje automático: no es necesario responderlo.`,
+  };
+}
+
+// Aviso de que la contraseña cambió, para que el dueño de la cuenta note un cambio que no hizo.
+export function claveActualizada(correo: string): CorreoPlantilla {
+  return {
+    asunto: 'Tu contraseña fue actualizada - Bitácora de elementos',
+    mensaje: `Hola, ${correo}:
+
+La contraseña de tu cuenta en la Bitácora de elementos fue cambiada.
+
+Si fuiste tú, no tienes que hacer nada. Si no fuiste tú, comunícate cuanto antes con el área de Plataforma SIG (opción "Contacto" del sistema).
+
+Atentamente,
+Plataforma SIG
+ELECGALAPAGOS S.A.
+
+Este es un mensaje automático: no es necesario responderlo.`,
+  };
+}

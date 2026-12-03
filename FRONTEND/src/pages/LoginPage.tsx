@@ -7,10 +7,11 @@ import {
   type RespuestaSesion,
 } from '../api/auth'
 import { cargarTurnstile } from '../api/turnstile'
+import RecuperarClave from '../components/RecuperarClave'
 
 const DOMINIO = '@elecgalapagos.com.ec'
 
-type Modo = 'ingresar' | 'crear'
+type Modo = 'ingresar' | 'crear' | 'recuperar'
 
 interface Props {
   onSesionIniciada: (respuesta: RespuestaSesion) => void
@@ -128,6 +129,20 @@ export default function LoginPage({ onSesionIniciada }: Props) {
           <p className="subtitulo">Red eléctrica · Elecgalapagos</p>
         </header>
 
+        {modo === 'recuperar' ? (
+          <RecuperarClave
+            correoInicial={correo}
+            onVolver={(mensaje, correoCambiado) => {
+              setModo('ingresar')
+              setError(null)
+              // Tras cambiar la contraseña, el correo queda escrito y la contraseña en blanco para entrar con la nueva.
+              if (correoCambiado) setCorreo(correoCambiado)
+              setClave('')
+              setAviso(mensaje ?? null)
+            }}
+          />
+        ) : (
+          <>
         <div className="pestanas" role="tablist">
           <button
             type="button"
@@ -193,14 +208,18 @@ export default function LoginPage({ onSesionIniciada }: Props) {
             <button
               type="button"
               className="enlace"
-              onClick={() =>
-                setAviso('La recuperación de contraseña se habilitará en una próxima versión.')
-              }
+              onClick={() => {
+                setModo('recuperar')
+                setError(null)
+                setAviso(null)
+              }}
             >
               ¿Olvidaste tu contraseña?
             </button>
           )}
         </form>
+          </>
+        )}
       </section>
     </main>
   )

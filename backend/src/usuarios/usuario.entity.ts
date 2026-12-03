@@ -18,4 +18,18 @@ export class UsuarioEntity {
 
   @CreateDateColumn()
   creadoEn!: Date;
+
+  // Recuperación de contraseña: el código de un solo uso se guarda con hash, con su vencimiento, los intentos fallidos
+  // y cuándo se pidió (para no enviar códigos seguidos). Todo es nulo mientras no haya una recuperación en curso.
+  @Column({ type: 'text', nullable: true })
+  recuperacionHash!: string | null;
+
+  @Column({ type: 'datetime', nullable: true })
+  recuperacionExpira!: Date | null;
+
+  @Column({ type: 'integer', default: 0 })
+  recuperacionIntentos!: number;
+
+  @Column({ type: 'datetime', nullable: true })
+  recuperacionSolicitadaEn!: Date | null;
 }

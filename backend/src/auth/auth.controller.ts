@@ -45,6 +45,27 @@ export class AuthController {
     return this.auth.registrar(correo, clave);
   }
 
+  // Públicas: piden un código a la cuenta y lo usan para elegir una contraseña nueva.
+  @Post('recuperar')
+  @HttpCode(200)
+  recuperar(@Body() body: unknown) {
+    const { correo } = (body ?? {}) as { correo?: unknown };
+    if (typeof correo !== 'string') {
+      throw new BadRequestException('Debes enviar el correo.');
+    }
+    return this.auth.solicitarRecuperacion(correo);
+  }
+
+  @Post('restablecer')
+  @HttpCode(200)
+  restablecer(@Body() body: unknown) {
+    const { correo, codigo, clave } = (body ?? {}) as { correo?: unknown; codigo?: unknown; clave?: unknown };
+    if (typeof correo !== 'string' || typeof codigo !== 'string' || typeof clave !== 'string') {
+      throw new BadRequestException('Debes enviar el correo, el código y la contraseña nueva.');
+    }
+    return this.auth.restablecerClave(correo, codigo, clave);
+  }
+
   @Post('login')
   @HttpCode(200)
   iniciarSesion(@Body() body: unknown) {
