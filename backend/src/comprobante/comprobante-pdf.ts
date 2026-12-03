@@ -1,5 +1,6 @@
 import PDFDocument from 'pdfkit';
 import type { ImagenArea } from '../mapa/imagen-area.service';
+import { dibujarElementos } from './elementos-pdf';
 import { Vertice } from '../mapa/poligono';
 
 // Reporte de una solicitud: un PDF por número de solicitud, con todas sus unidades y sus códigos.
@@ -28,7 +29,12 @@ export interface DatosComprobante {
   elementos: ElementoComprobante[];
 }
 
-const FECHA = new Intl.DateTimeFormat('es-EC', { dateStyle: 'long', timeStyle: 'short' });
+// La fecha del reporte va sin la hora en que se hizo la solicitud: solo el día, por ejemplo "2 de diciembre de 2026".
+const FECHA = new Intl.DateTimeFormat('es-EC', { dateStyle: 'long' });
+
+export function formatearFechaDelReporte(fecha: Date): string {
+  return FECHA.format(fecha);
+}
 
 export function generarComprobante(datos: DatosComprobante): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -57,7 +63,7 @@ export function generarComprobante(datos: DatosComprobante): Promise<Buffer> {
 
     documento.moveDown(0.6);
     campo('Número de solicitud', datos.numero);
-    campo('Fecha de solicitud', FECHA.format(datos.fecha));
+    campo('Fecha de solicitud', formatearFechaDelReporte(datos.fecha));
     // Con el nombre del solicitante, el correo de su cuenta va aparte.
     if (datos.proyecto) campo('Proyecto', datos.proyecto);
     if (datos.nombreSolicitante) {
@@ -104,6 +110,10 @@ export function generarComprobante(datos: DatosComprobante): Promise<Buffer> {
         documento.lineWidth(1.8).fillOpacity(0.28).strokeOpacity(1);
         documento.polygon(...puntos).fillAndStroke('#1b6b3a', '#1b6b3a');
         documento.fillOpacity(1);
+        // Postes y transformadores de la zona, con su icono y su código, de referencia. Dejan libres los números de los
+        // vértices del área.
+        const reservados = puntos.map(([x, y]) => ({ x: x - 4, y: y - 11, ancho: 18, alto: 15 }));
+        dibujarElementos(documento, datos.imagenArea.elementos ?? [], { x: x0, y: y0, ancho, alto }, limites, reservados);
         puntos.forEach(([x, y], i) => {
           documento.circle(x, y, 3).fillAndStroke('#ffffff', '#1b6b3a');
           documento.fillColor('#1b6b3a').font('Helvetica-Bold').fontSize(8).text(String(i + 1), x + 5, y - 10, { lineBreak: false });
@@ -113,9 +123,14 @@ export function generarComprobante(datos: DatosComprobante): Promise<Buffer> {
           .fillColor('#555555')
           .font('Helvetica')
           .fontSize(8)
-          .text('Área de trabajo marcada, con sus puntos numerados. Fondo: manzanas, redes, postes y transformadores de Geomática.', x0, y0 + alto + 5, {
-            width: ancho,
-          });
+          .text(
+            datos.imagenArea.elementos?.length
+              ? 'Área de trabajo marcada, con sus puntos numerados. Se muestran los postes y los transformadores (códigos en rojo) de la zona, para ubicarla. Fondo: manzanas y redes de Geomática.'
+              : 'Área de trabajo marcada, con sus puntos numerados. Fondo: manzanas y redes de Geomática.',
+            x0,
+            y0 + alto + 5,
+            { width: ancho },
+          );
         documento.fillColor('#000000').x = margenes.left;
         documento.moveDown(0.5);
       }

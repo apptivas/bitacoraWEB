@@ -9,5 +9,7 @@ import { MapaService } from './mapa.service';
   imports: [AuthModule, TypeOrmModule.forFeature([SimbologiaPersonalEntity])],
   controllers: [MapaController],
   providers: [MapaService],
+  // El reporte de las solicitudes usa el servicio del mapa para dibujar los elementos de la zona.
+  exports: [MapaService],
 })
 export class MapaModule {}
