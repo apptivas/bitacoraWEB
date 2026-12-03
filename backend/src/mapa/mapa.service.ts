@@ -90,7 +90,9 @@ export class MapaService {
 
   // Elementos de una capa dentro del área visible. El servicio exige un área de búsqueda,
   // así que nunca se pide la capa completa.
-  async elementos(id: number, area: Area): Promise<GeoJsonRespuesta & { capa: string }> {
+  // donde: filtro opcional del servicio (solo lo usa el sistema por dentro, por ejemplo el reporte para dejar fuera las
+  // acometidas); por defecto se piden todos los elementos del área.
+  async elementos(id: number, area: Area, donde = '1=1'): Promise<GeoJsonRespuesta & { capa: string }> {
     const capa = CAPAS_GIS.find((c) => c.id === id);
     if (!capa) throw new NotFoundException('La capa no existe.');
     const problema = validarArea(area);
@@ -102,7 +104,7 @@ export class MapaService {
     // La capa de Calles trae el nombre de cada calle, para ponerlo sobre el mapa.
     const campoNombre = CAMPO_ETIQUETA[id] ?? null;
     const parametros = new URLSearchParams({
-      where: '1=1',
+      where: donde,
       geometry: envolventeGis(area),
       geometryType: 'esriGeometryEnvelope',
       inSR: '32717',

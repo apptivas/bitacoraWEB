@@ -1,4 +1,4 @@
-import { colorRgb, datosDeImagen, iconoDeElemento, ImagenAreaService, limitesDeLaZona } from './imagen-area.service';
+import { colorDeTramo, colorRgb, datosDeImagen, iconoDeElemento, ImagenAreaService, limitesDeLaZona } from './imagen-area.service';
 import type { MapaService } from './mapa.service';
 
 const AREA: [number, number][] = [
@@ -61,12 +61,10 @@ describe('ImagenAreaService', () => {
     expect(String(fetchSimulado.mock.calls[0][0])).toContain('/MapServer/export');
     expect(fetchSimulado.mock.calls[0][1]?.method).toBe('POST');
     const direccion = decodeURIComponent(String(fetchSimulado.mock.calls[0][1]?.body).replace(/\+/g, ' '));
-    // Solo manzanas y redes: los postes y transformadores se dibujan aparte, con sus iconos y códigos.
-    expect(direccion).toContain('layers=show:18,6,7,8,9&');
+    // Solo las manzanas: las redes, los postes y los transformadores se dibujan aparte, en el reporte.
+    expect(direccion).toContain('layers=show:18&');
     expect(direccion).toContain('f=image');
-    // Sin acometidas ni bajantes en las redes de baja tensión.
-    expect(direccion).toContain('"6":"SUBTIPO IS NULL OR SUBTIPO NOT IN (4, 5, 6, 7, 8, 9)"');
-    expect(direccion).toContain('"7":"SUBTIPO IS NULL OR SUBTIPO NOT IN (4, 5, 6, 7, 8, 9)"');
+    expect(direccion).not.toContain('layerDefs');
   });
 
   it('guarda la imagen: el mismo polígono no se pide dos veces', async () => {
@@ -189,9 +187,10 @@ describe('ImagenAreaService: postes y transformadores de la zona', () => {
   it('consulta los transformadores y los postes de la zona de la imagen y los entrega con su icono y su código', async () => {
     const resultado = await service.generar(AREA);
 
-    expect(mapa.elementos).toHaveBeenCalledTimes(2);
-    // Se consultan con los límites de la imagen.
-    expect(mapa.elementos.mock.calls[0][1]).toEqual(resultado?.limites);
+    // Las capas 5 y 11 se consultan con los límites de la imagen (las redes tienen sus propias pruebas).
+    const delElemento = mapa.elementos.mock.calls.filter(([id]) => id === 5 || id === 11);
+    expect(delElemento).toHaveLength(2);
+    expect(delElemento.every(([, area]) => JSON.stringify(area) === JSON.stringify(resultado?.limites))).toBe(true);
     expect(resultado?.elementos?.map((e) => [e.codigo, e.categoria])).toEqual([
       ['1195', 'transformador'],
       ['113152', 'poste'],
@@ -227,5 +226,133 @@ describe('ImagenAreaService: postes y transformadores de la zona', () => {
     const resultado = await service.generar(AREA);
     expect(resultado?.elementos).toHaveLength(400);
     expect(resultado?.elementos?.[0].codigo).toBe('T1');
+  });
+});
+
+describe('ImagenAreaService: redes de baja y media tensión de la zona', () => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  const mapa = { simbologia: jest.fn(), listarPersonal: jest.fn(), elementos: jest.fn() };
+  let service: ImagenAreaService;
+
+  const linea = (alimentador: string | null, puntos: [number, number][][]) => ({
+    type: 'Feature',
+    properties: { id: 1, valor: alimentador, nombre: null },
+    geometry: { type: 'MultiLineString', coordinates: puntos },
+  });
+  const coleccion = (features: unknown[]) => ({ type: 'FeatureCollection', features, limitado: false });
+  const trazo: [number, number][][] = [[[-90.31, -0.74], [-90.309, -0.741]]];
+  const simbologiaRedes = {
+    porValor: {
+      '19A': { tipo: 'linea' as const, color: 'rgba(0,128,0,1)', grosor: 1 },
+      __sin_alimentador__: { tipo: 'linea' as const, color: 'rgba(123,135,148,1)', grosor: 2 },
+    },
+    porDefecto: { tipo: 'linea' as const, color: 'rgba(0,0,0,1)', grosor: 1 },
+  };
+
+  beforeEach(() => {
+    jest.spyOn(global, 'fetch').mockImplementation(
+      async () => new Response(png, { status: 200, headers: { 'content-type': 'image/png' } }),
+    );
+    mapa.simbologia.mockResolvedValue({ 6: simbologiaRedes, 7: simbologiaRedes, 8: simbologiaRedes, 9: simbologiaRedes });
+    mapa.listarPersonal.mockResolvedValue([]);
+    mapa.elementos.mockImplementation(async (id: number) => {
+      if (id === 6) return coleccion([linea('19A', trazo), linea(null, trazo)]);
+      if (id === 7) return coleccion([linea('19A', trazo)]);
+      if (id === 8) return coleccion([linea('19ZZ', trazo)]);
+      if (id === 9) return coleccion([linea('19A', trazo)]);
+      return coleccion([]);
+    });
+    service = new ImagenAreaService(mapa as unknown as MapaService);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.clearAllMocks();
+  });
+
+  it('pide las cuatro redes, y en baja tensión deja fuera las acometidas y las bajantes', async () => {
+    await service.generar(AREA);
+    const filtro = 'SUBTIPO IS NULL OR SUBTIPO NOT IN (4, 5, 6, 7, 8, 9)';
+    const llamada = (id: number) => mapa.elementos.mock.calls.find(([capa]) => capa === id)!;
+    expect(llamada(6)[2]).toBe(filtro);
+    expect(llamada(7)[2]).toBe(filtro);
+    // La media tensión se pide completa.
+    expect(llamada(8)[2]).toBeUndefined();
+    expect(llamada(9)[2]).toBeUndefined();
+  });
+
+  it('entrega cada tramo con su tensión, si es subterráneo y el color de su alimentador', async () => {
+    const resultado = await service.generar(AREA);
+    const redes = resultado?.redes ?? [];
+    expect(redes).toHaveLength(5);
+    // Capa 6: baja tensión aérea.
+    expect(redes[0]).toMatchObject({ tension: 'baja', subterranea: false, color: [0, 128, 0] });
+    // Sin alimentador: el gris de "Sin alimentador".
+    expect(redes[1]).toMatchObject({ tension: 'baja', subterranea: false, color: [123, 135, 148] });
+    // Capa 7: baja tensión subterránea. Capa 9: media tensión subterránea.
+    expect(redes[2]).toMatchObject({ tension: 'baja', subterranea: true });
+    expect(redes[4]).toMatchObject({ tension: 'media', subterranea: true });
+    // Un alimentador que no está en la leyenda también va en gris.
+    expect(redes[3]).toMatchObject({ tension: 'media', subterranea: false, color: [123, 135, 148] });
+    expect(redes[0].lineas).toEqual(trazo);
+  });
+
+  it('descarta las líneas de un solo punto y las geometrías que no son líneas', async () => {
+    mapa.elementos.mockImplementation(async (id: number) =>
+      id === 6
+        ? coleccion([
+            linea('19A', [[[-90.31, -0.74]]]),
+            { type: 'Feature', properties: { id: 2, valor: '19A', nombre: null }, geometry: { type: 'Point', coordinates: [-90.31, -0.74] } },
+            { type: 'Feature', properties: { id: 3, valor: '19A', nombre: null }, geometry: null },
+            linea('19A', [[[-90.31, -0.74]], [[-90.31, -0.74], [-90.309, -0.74]]]),
+          ])
+        : coleccion([]),
+    );
+    const resultado = await service.generar(AREA);
+    expect(resultado?.redes).toHaveLength(1);
+    // De las dos líneas del último tramo solo queda la que tiene dos puntos.
+    expect(resultado?.redes?.[0].lineas).toEqual([[[-90.31, -0.74], [-90.309, -0.74]]]);
+  });
+
+  it('dibuja como máximo 4000 tramos', async () => {
+    mapa.elementos.mockImplementation(async (id: number) =>
+      id === 6 ? coleccion(Array.from({ length: 5000 }, () => linea('19A', trazo))) : coleccion([]),
+    );
+    const resultado = await service.generar(AREA);
+    expect(resultado?.redes).toHaveLength(4000);
+  });
+
+  it('si no se pueden consultar las redes, la imagen sale igual, sin ellas', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    mapa.elementos.mockRejectedValue(new Error('Geomática no respondió'));
+    const resultado = await service.generar(AREA);
+    expect(resultado?.imagen.subarray(0, 4).toString('hex')).toBe('89504e47');
+    expect(resultado?.redes).toEqual([]);
+    expect(resultado?.elementos).toEqual([]);
+  });
+});
+
+describe('colorDeTramo', () => {
+  const simbologia = {
+    porValor: {
+      '19A': { tipo: 'linea' as const, color: 'rgba(10,20,30,1)', grosor: 1 },
+      __sin_alimentador__: { tipo: 'linea' as const, color: 'rgba(100,110,120,1)', grosor: 2 },
+      '19P': { tipo: 'punto' as const, color: 'rgba(1,1,1,1)', radio: 3 },
+    },
+  };
+
+  it('usa el color del alimentador', () => {
+    expect(colorDeTramo('19A', simbologia)).toEqual([10, 20, 30]);
+  });
+
+  it('sin alimentador o con uno desconocido usa el color de "Sin alimentador"', () => {
+    expect(colorDeTramo(null, simbologia)).toEqual([100, 110, 120]);
+    expect(colorDeTramo('19ZZ', simbologia)).toEqual([100, 110, 120]);
+    // Un símbolo que no es una línea tampoco sirve.
+    expect(colorDeTramo('19P', simbologia)).toEqual([100, 110, 120]);
+  });
+
+  it('sin símbolos usa el gris por defecto', () => {
+    expect(colorDeTramo('19A', undefined)).toEqual([123, 135, 148]);
+    expect(colorDeTramo(null, { porValor: {} })).toEqual([123, 135, 148]);
   });
 });

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { URL_MAPA_GIS } from './mapa-gis';
 import { MapaService } from './mapa.service';
 import { Vertice } from './poligono';
-import type { Simbolo } from './simbologia-gis';
+import { VALOR_SIN_ALIMENTADOR, type Simbolo } from './simbologia-gis';
 
 // Límites de la imagen, en grados. Sirven para ubicar el polígono sobre la imagen.
 export interface LimitesImagen {
@@ -27,6 +27,15 @@ export interface ElementoMapa {
   icono: IconoElemento;
 }
 
+// Tramo de una red eléctrica de la zona, con el color de su alimentador, para dibujarlo en el reporte.
+export interface TramoRed {
+  tension: 'baja' | 'media';
+  subterranea: boolean;
+  color: [number, number, number];
+  // Líneas del tramo, cada una con sus puntos [longitud, latitud].
+  lineas: [number, number][][];
+}
+
 // Imagen del mapa de una zona de trabajo, con los límites que cubre.
 export interface ImagenArea {
   imagen: Buffer;
@@ -37,15 +46,30 @@ export interface ImagenArea {
   // Postes y transformadores de la zona, para dibujarlos encima con su icono y su código. Los dibuja el reporte y no el
   // servicio, cuyos iconos salen como letras sueltas.
   elementos?: ElementoMapa[];
+  // Redes de baja y media tensión (aéreas y subterráneas) de la zona, para dibujarlas debajo de los elementos. Las dibuja
+  // el reporte para que salgan completas, con el color de cada alimentador y en gris las que no tienen alimentador.
+  redes?: TramoRed[];
 }
 
 // Imagen de 1600 x 1000 píxeles a 192 dpi: los símbolos se leen aunque el PDF se amplíe.
 const ANCHO = 1600;
 const ALTO = 1000;
 const DPI = 192;
-// Capas del servicio de Geomática que se dibujan en la imagen: manzanas y redes (BT y MT, aéreas y subterráneas). Los
-// postes (capa 11) y los transformadores (capa 5) se agregan después, con sus iconos y códigos (ver elementosDeLaZona).
-const CAPAS_IMAGEN = [18, 6, 7, 8, 9];
+// Capa del servicio de Geomática que se dibuja en la imagen: las manzanas. Las redes (capas 6 a 9) y los elementos
+// (postes, capa 11, y transformadores, capa 5) se dibujan encima en el reporte (ver redesDeLaZona y elementosDeLaZona):
+// el servicio no pinta los tramos sin alimentador y dibuja los símbolos de los elementos como letras sueltas.
+const CAPAS_IMAGEN = [18];
+// Redes de baja y media tensión, aéreas y subterráneas.
+const CAPAS_REDES: { id: number; tension: TramoRed['tension']; subterranea: boolean }[] = [
+  { id: 6, tension: 'baja', subterranea: false },
+  { id: 7, tension: 'baja', subterranea: true },
+  { id: 8, tension: 'media', subterranea: false },
+  { id: 9, tension: 'media', subterranea: true },
+];
+// Máximo de tramos que se dibujan, para que una zona muy grande no vuelva pesado el reporte.
+const TRAMOS_MAXIMOS = 4000;
+// Color de los tramos sin alimentador (o con uno sin color), el mismo gris del mapa.
+const COLOR_SIN_ALIMENTADOR: [number, number, number] = [123, 135, 148];
 // Capas de los elementos que se dibujan encima, con el tipo de cada una. Los transformadores van primero: si hay muchos
 // elementos, estos son los que se conservan.
 const CAPAS_ELEMENTOS: { id: number; categoria: ElementoMapa['categoria'] }[] = [
@@ -97,6 +121,18 @@ export function datosDeImagen(dataUrl: string): Buffer | null {
   return partes ? Buffer.from(partes[2], 'base64') : null;
 }
 
+// Color de un tramo de red: el de su alimentador en la leyenda; si no tiene alimentador, o es uno sin color, el gris de
+// "Sin alimentador" (el mismo del mapa).
+export function colorDeTramo(
+  alimentador: string | null,
+  simbologia: { porValor: Record<string, Simbolo> } | undefined,
+): [number, number, number] {
+  const delAlimentador = alimentador !== null ? simbologia?.porValor[alimentador] : undefined;
+  if (delAlimentador?.tipo === 'linea') return colorRgb(delAlimentador.color);
+  const sinAlimentador = simbologia?.porValor[VALOR_SIN_ALIMENTADOR];
+  return sinAlimentador?.tipo === 'linea' ? colorRgb(sinAlimentador.color) : COLOR_SIN_ALIMENTADOR;
+}
+
 // Icono de un elemento: el propio que asignó el administrador (el del tipo, o el general de la capa); si no, el del
 // servicio de Geomática para su tipo; y si tampoco hay, el general de la capa. Lo que no se pueda dibujar es un punto.
 export function iconoDeElemento(
@@ -126,13 +162,47 @@ export class ImagenAreaService {
 
   constructor(private readonly mapa: MapaService) {}
 
+  // Redes de baja y media tensión de la zona, sin acometidas ni bajantes, con el color de cada alimentador. Si no se
+  // pueden consultar, el reporte sale sin ellas.
+  private async redesDeLaZona(limites: LimitesImagen): Promise<TramoRed[]> {
+    try {
+      const simbologia = await this.mapa.simbologia();
+      const tramos: TramoRed[] = [];
+      // Las cuatro capas se consultan a la vez. En baja tensión se dejan fuera las acometidas y las bajantes, igual que
+      // en el mapa.
+      const respuestas = await Promise.all(
+        CAPAS_REDES.map(({ id, tension }) =>
+          this.mapa.elementos(id, limites, tension === 'baja' ? SIN_ACOMETIDAS_NI_BAJANTES : undefined),
+        ),
+      );
+      for (const [indice, { id, tension, subterranea }] of CAPAS_REDES.entries()) {
+        const respuesta = respuestas[indice];
+        for (const f of respuesta.features) {
+          if (f.geometry?.type !== 'MultiLineString') continue;
+          const lineas = (f.geometry.coordinates as number[][][])
+            .map((linea) => linea.map(([lon, lat]): [number, number] => [lon, lat]))
+            .filter((linea) => linea.length >= 2);
+          if (lineas.length === 0) continue;
+          tramos.push({ tension, subterranea, color: colorDeTramo(f.properties.valor, simbologia[id]), lineas });
+          if (tramos.length >= TRAMOS_MAXIMOS) return tramos;
+        }
+      }
+      return tramos;
+    } catch (error) {
+      console.error('No se pudieron consultar las redes de la zona para el reporte:', error);
+      return [];
+    }
+  }
+
   // Postes y transformadores de la zona, con su icono. Si no se pueden consultar, el reporte sale sin ellos.
   private async elementosDeLaZona(limites: LimitesImagen): Promise<ElementoMapa[]> {
     try {
       const [simbologia, propios] = await Promise.all([this.mapa.simbologia(), this.mapa.listarPersonal()]);
       const elementos: ElementoMapa[] = [];
-      for (const { id, categoria } of CAPAS_ELEMENTOS) {
-        const respuesta = await this.mapa.elementos(id, limites);
+      // Las dos capas se consultan a la vez; el orden (transformadores primero) se conserva al recorrerlas.
+      const respuestas = await Promise.all(CAPAS_ELEMENTOS.map(({ id }) => this.mapa.elementos(id, limites)));
+      for (const [indice, { id, categoria }] of CAPAS_ELEMENTOS.entries()) {
+        const respuesta = respuestas[indice];
         for (const f of respuesta.features) {
           const codigo = f.properties.nombre?.trim();
           const coordenadas = f.geometry?.type === 'Point' ? (f.geometry.coordinates as [number, number]) : null;
@@ -172,12 +242,11 @@ export class ImagenAreaService {
       format: 'png32',
       transparent: 'false',
       layers: `show:${CAPAS_IMAGEN.join(',')}`,
-      layerDefs: JSON.stringify({ 6: SIN_ACOMETIDAS_NI_BAJANTES, 7: SIN_ACOMETIDAS_NI_BAJANTES }),
       f: 'image',
     });
     try {
-      // Por POST: los filtros de las capas hacen larga la dirección. El mapa y los elementos se piden a la vez.
-      const [respuesta, elementos] = await Promise.all([
+      // Por POST. El fondo, los elementos y las redes se piden a la vez.
+      const [respuesta, elementos, redes] = await Promise.all([
         fetch(`${URL_MAPA_GIS}/export`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -185,6 +254,7 @@ export class ImagenAreaService {
           signal: AbortSignal.timeout(20000),
         }),
         this.elementosDeLaZona(limites),
+        this.redesDeLaZona(limites),
       ]);
       if (!respuesta.ok || !(respuesta.headers.get('content-type') ?? '').startsWith('image/')) {
         throw new Error(`HTTP ${respuesta.status}`);
@@ -195,6 +265,7 @@ export class ImagenAreaService {
         ancho: ANCHO,
         alto: ALTO,
         elementos,
+        redes,
       };
       if (this.cache.size >= CACHE_MAXIMA) this.cache.delete(this.cache.keys().next().value as string);
       this.cache.set(clave, resultado);

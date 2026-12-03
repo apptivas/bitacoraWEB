@@ -1,7 +1,8 @@
-import type { ElementoMapa, IconoElemento, LimitesImagen } from '../mapa/imagen-area.service';
+import type { ElementoMapa, IconoElemento, LimitesImagen, TramoRed } from '../mapa/imagen-area.service';
 
-// Dibujo de los postes y transformadores sobre la imagen del área de trabajo del reporte: cada uno con su icono y su
-// código al lado, sin que los códigos se encimen entre sí ni tapen otros iconos.
+// Dibujo de las redes eléctricas y de los postes y transformadores sobre la imagen del área de trabajo del reporte. Las
+// redes van debajo; cada elemento lleva su icono y su código al lado, sin que los códigos se encimen entre sí ni tapen
+// otros iconos.
 
 export interface Rect {
   x: number;
@@ -56,6 +57,41 @@ function dibujarPunto(documento: Documento, x: number, y: number, ancho: number,
   documento.save();
   documento.lineWidth(0.6).fillColor(color).strokeColor('#ffffff').circle(x, y, ancho / 2).fillAndStroke();
   documento.restore();
+}
+
+// Grosor de las redes en el reporte, en puntos: la media tensión se ve más gruesa que la baja.
+const GROSOR_RED = { baja: 1.0, media: 2.0 };
+
+// Dibuja las redes de baja y media tensión sobre el mapa que ocupa `marco` y cubre `limites`, cada tramo con el color de
+// su alimentador. Las subterráneas van discontinuas, y la media tensión encima de la baja. Devuelve cuántas líneas se
+// dibujaron.
+export function dibujarRedes(documento: Documento, redes: TramoRed[], marco: Rect, limites: LimitesImagen): number {
+  const proyectar = (lon: number, lat: number): [number, number] => [
+    marco.x + ((lon - limites.minLon) / (limites.maxLon - limites.minLon)) * marco.ancho,
+    marco.y + ((limites.maxLat - lat) / (limites.maxLat - limites.minLat)) * marco.alto,
+  ];
+  // La baja tensión primero: la media tensión, más importante, queda encima donde se cruzan.
+  const ordenadas = [...redes].sort((a, b) => Number(a.tension === 'media') - Number(b.tension === 'media'));
+  let dibujadas = 0;
+  documento.save();
+  documento.rect(marco.x, marco.y, marco.ancho, marco.alto).clip();
+  documento.lineCap('round').lineJoin('round');
+  for (const tramo of ordenadas) {
+    documento.lineWidth(GROSOR_RED[tramo.tension]).strokeColor(tramo.color);
+    if (tramo.subterranea) documento.dash(3.2, { space: 2.2 });
+    else documento.undash();
+    for (const linea of tramo.lineas) {
+      if (linea.length < 2) continue;
+      const [primero, ...resto] = linea.map(([lon, lat]) => proyectar(lon, lat));
+      documento.moveTo(primero[0], primero[1]);
+      for (const [x, y] of resto) documento.lineTo(x, y);
+      documento.stroke();
+      dibujadas++;
+    }
+  }
+  documento.undash();
+  documento.restore();
+  return dibujadas;
 }
 
 // Dibuja los elementos sobre el mapa que ocupa `marco` y cubre `limites`. `reservados` son zonas que no deben taparse

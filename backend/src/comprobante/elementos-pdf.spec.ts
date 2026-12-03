@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit';
-import type { ElementoMapa } from '../mapa/imagen-area.service';
-import { dibujarElementos, medidasDelIcono, seSolapan, ubicarEtiqueta, type Rect } from './elementos-pdf';
+import type { ElementoMapa, TramoRed } from '../mapa/imagen-area.service';
+import { dibujarElementos, dibujarRedes, medidasDelIcono, seSolapan, ubicarEtiqueta, type Rect } from './elementos-pdf';
 
 const MARCO: Rect = { x: 50, y: 100, ancho: 400, alto: 250 };
 const LIMITES = { minLon: -90.31, maxLon: -90.30, minLat: -0.75, maxLat: -0.74 };
@@ -118,5 +118,37 @@ describe('dibujarElementos', () => {
 
   it('sin elementos no dibuja nada', () => {
     expect(dibujarElementos(nuevoDocumento(), [], MARCO, LIMITES)).toEqual({ iconos: 0, etiquetas: 0 });
+  });
+});
+
+describe('dibujarRedes', () => {
+  const nuevoDocumento = () => new PDFDocument({ size: 'A4', margin: 50 });
+  const tramo = (
+    tension: TramoRed['tension'],
+    subterranea: boolean,
+    lineas: [number, number][][],
+    color: [number, number, number] = [0, 128, 0],
+  ): TramoRed => ({ tension, subterranea, color, lineas });
+  const linea: [number, number][] = [[-90.309, -0.742], [-90.305, -0.746]];
+
+  it('dibuja cada línea de cada tramo', () => {
+    const redes = [tramo('baja', false, [linea]), tramo('media', true, [linea, linea]), tramo('baja', true, [linea])];
+    expect(dibujarRedes(nuevoDocumento(), redes, MARCO, LIMITES)).toBe(4);
+  });
+
+  it('omite las líneas de un solo punto y no falla sin redes', () => {
+    expect(dibujarRedes(nuevoDocumento(), [tramo('baja', false, [[[-90.305, -0.745]]])], MARCO, LIMITES)).toBe(0);
+    expect(dibujarRedes(nuevoDocumento(), [], MARCO, LIMITES)).toBe(0);
+  });
+
+  it('una línea que sale de los límites de la imagen no falla (se recorta al mapa)', () => {
+    const larga: [number, number][] = [[-90.5, -0.5], [-90.1, -0.9]];
+    expect(() => dibujarRedes(nuevoDocumento(), [tramo('media', false, [larga])], MARCO, LIMITES)).not.toThrow();
+  });
+
+  it('las redes se pueden dibujar junto con los elementos en un mismo documento', () => {
+    const documento = nuevoDocumento();
+    dibujarRedes(documento, [tramo('media', false, [linea])], MARCO, LIMITES);
+    expect(dibujarElementos(documento, [elemento('113152', -90.307, -0.744)], MARCO, LIMITES)).toEqual({ iconos: 1, etiquetas: 1 });
   });
 });

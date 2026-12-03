@@ -146,4 +146,39 @@ describe('generarComprobante', () => {
     expect(con.subarray(-10).toString()).toContain('%%EOF');
     expect(con.length).toBeGreaterThan(sin.length);
   });
+
+  it('con las redes de baja y media tensión de la zona genera un PDF válido, más grande que sin ellas', async () => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+    const poligono: [number, number][] = [
+      [-0.74, -90.31],
+      [-0.741, -90.31],
+      [-0.741, -90.312],
+    ];
+    const limites = { minLon: -90.314, maxLon: -90.306, minLat: -0.7425, maxLat: -0.7375 };
+    const base = {
+      numero: 'SOL-0010',
+      fecha: new Date(),
+      solicitante: 'tecnico@elecgalapagos.com.ec',
+      detalles: 'Obra nueva',
+      poligono,
+      elementos: [{ categoria: 'Postes', subcategoria: null, cantidad: 1, codigos: ['143533'], especificaciones: '' }],
+    };
+    const sin = await generarComprobante({ ...base, imagenArea: { imagen: png, ancho: 1600, alto: 1000, limites, redes: [] } });
+    const con = await generarComprobante({
+      ...base,
+      imagenArea: {
+        imagen: png,
+        ancho: 1600,
+        alto: 1000,
+        limites,
+        redes: [
+          { tension: 'baja', subterranea: false, color: [0, 128, 0], lineas: [[[-90.313, -0.74], [-90.309, -0.742]]] },
+          { tension: 'media', subterranea: true, color: [200, 10, 20], lineas: [[[-90.312, -0.738], [-90.308, -0.741]]] },
+        ],
+      },
+    });
+    expect(con.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(con.subarray(-10).toString()).toContain('%%EOF');
+    expect(con.length).toBeGreaterThan(sin.length);
+  });
 });

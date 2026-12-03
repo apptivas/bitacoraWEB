@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit';
 import type { ImagenArea } from '../mapa/imagen-area.service';
-import { dibujarElementos } from './elementos-pdf';
+import { dibujarElementos, dibujarRedes } from './elementos-pdf';
 import { Vertice } from '../mapa/poligono';
 
 // Reporte de una solicitud: un PDF por número de solicitud, con todas sus unidades y sus códigos.
@@ -105,6 +105,8 @@ export function generarComprobante(datos: DatosComprobante): Promise<Buffer> {
           x0 + ((lon - limites.minLon) / (limites.maxLon - limites.minLon)) * ancho,
           y0 + ((limites.maxLat - lat) / (limites.maxLat - limites.minLat)) * alto,
         ]);
+        // Las redes de baja y media tensión de la zona, debajo del área marcada y de los elementos.
+        dibujarRedes(documento, datos.imagenArea.redes ?? [], { x: x0, y: y0, ancho, alto }, limites);
         documento.save();
         documento.rect(x0, y0, ancho, alto).clip();
         documento.lineWidth(1.8).fillOpacity(0.28).strokeOpacity(1);
@@ -124,9 +126,16 @@ export function generarComprobante(datos: DatosComprobante): Promise<Buffer> {
           .font('Helvetica')
           .fontSize(8)
           .text(
-            datos.imagenArea.elementos?.length
-              ? 'Área de trabajo marcada, con sus puntos numerados. Se muestran los postes y los transformadores (códigos en rojo) de la zona, para ubicarla. Fondo: manzanas y redes de Geomática.'
-              : 'Área de trabajo marcada, con sus puntos numerados. Fondo: manzanas y redes de Geomática.',
+            [
+              'Área de trabajo marcada, con sus puntos numerados.',
+              datos.imagenArea.redes?.length
+                ? 'Redes: línea gruesa, media tensión; línea fina, baja tensión; discontinua, subterránea. El color indica el alimentador (gris: sin alimentador).'
+                : '',
+              datos.imagenArea.elementos?.length ? 'Postes y transformadores (códigos en rojo) de la zona, para ubicarla.' : '',
+              'Fondo: manzanas de Geomática.',
+            ]
+              .filter((frase) => frase !== '')
+              .join(' '),
             x0,
             y0 + alto + 5,
             { width: ancho },
