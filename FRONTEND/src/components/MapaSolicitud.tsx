@@ -55,6 +55,7 @@ function combinarFiltros(...filtros: (string | null | undefined)[]): string {
 }
 
 // Ventana de detalles al hacer clic en un elemento: el código serial y los datos principales, como en el visor.
+// Solo los postes (11) y los transformadores (5) la tienen; las demás capas, como las redes, no abren ventana.
 const DETALLES: Record<number, { titulo: string; campos: [string, string][] }> = {
   11: {
     titulo: 'Poste {CODIGOELEMENTO}',
@@ -78,10 +79,6 @@ const DETALLES: Record<number, { titulo: string; campos: [string, string][] }> =
       ['PARROQUIA', 'Parroquia'],
     ],
   },
-  6: { titulo: 'Red de baja tensión', campos: [['ALIMENTADORID', 'Alimentador']] },
-  7: { titulo: 'Red de baja tensión', campos: [['ALIMENTADORID', 'Alimentador']] },
-  8: { titulo: 'Red de media tensión', campos: [['ALIMENTADORID', 'Alimentador']] },
-  9: { titulo: 'Red de media tensión', campos: [['ALIMENTADORID', 'Alimentador']] },
 }
 
 function plantillaDeDetalles(id: number): PopupTemplate | undefined {

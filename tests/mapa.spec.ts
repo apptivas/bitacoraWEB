@@ -144,3 +144,35 @@ test('los tramos de red sin alimentador se dibujan en gris', async ({ page }) =>
   const grises = await pixelesDeColor(page, imagen, [123, 135, 148], 6);
   expect(grises).toBeGreaterThan(UMBRAL_GRIS);
 });
+
+// La ventana de detalles solo existe para postes y transformadores: las redes no abren ventana al hacer clic.
+test('la ventana de detalles se abre en un poste y no en una línea de red', async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await page.route(/\/mapa\/capas$/, (ruta) =>
+    ruta.fulfill({
+      json: [
+        { id: 6, nombre: 'Tramo BT Aereo', geometria: 'linea' },
+        { id: 11, nombre: 'Poste', geometria: 'punto' },
+      ],
+    }));
+  await page.goto('http://localhost:5173/');
+  await expect(page.locator('[data-listo="true"]')).toBeAttached();
+  // El mapa queda centrado en el poste 113152, con una línea de baja tensión que sube hasta el poste 113151.
+  await page.getByPlaceholder(/Buscar código serial/).fill('113152');
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+  await page.waitForTimeout(12000);
+  const ventana = page.locator('.esri-popup');
+
+  // El primer clic después de buscar solo quita la marca del elemento buscado: se hace uno en una zona vacía.
+  await page.mouse.click(760, 520);
+  await page.waitForTimeout(1000);
+
+  await page.mouse.click(585, 330);
+  // La ventana de un elemento tarda en abrirse mientras consulta sus datos.
+  await page.waitForTimeout(6000);
+  await expect(ventana).toBeHidden();
+
+  await page.mouse.click(580, 432);
+  await expect(ventana).toContainText('Poste 113152', { timeout: 10000 });
+  await expect(ventana).toContainText('Código serial: 113152');
+});
