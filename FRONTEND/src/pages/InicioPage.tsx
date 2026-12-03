@@ -151,7 +151,7 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
               }}
             />
           )}
-          {vista === 'contacto' && <ContactoPage />}
+          {vista === 'contacto' && <ContactoPage esAdmin={esAdmin} />}
           {vista === 'cuentas' && esAdmin && <UsuariosAdminPage />}
           {vista === 'catalogo-admin' && esAdmin && <CatalogoAdminPage />}
           {vista === 'simbologia' && esAdmin && <SimbologiaAdminPage />}

@@ -55,3 +55,44 @@
 .contacto-datos a {
   color: var(--azul-oscuro);
 }
+
+/* Botones de la tarjeta y formulario para editar el contacto. */
+.contacto-acciones {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--borde);
+}
+
+.contacto-acciones .boton-principal {
+  width: auto;
+  padding: 9px 20px;
+}
+
+.contacto-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.contacto-formulario label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--azul-oscuro);
+}
+
+.contacto-formulario input,
+.contacto-formulario textarea {
+  padding: 9px 11px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.contacto-formulario .contacto-acciones {
+  margin-top: 4px;
+}

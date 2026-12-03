@@ -11,6 +11,7 @@ export default defineConfig({
       '/auth': 'http://localhost:3000',
       '/admin': 'http://localhost:3000',
       '/catalogo': 'http://localhost:3000',
+      '/contacto': 'http://localhost:3000',
       '/mapa': 'http://localhost:3000',
       '/solicitudes': 'http://localhost:3000',
       '/manuales': 'http://localhost:3000',

@@ -9,6 +9,7 @@ import { AppService } from './app.service';
 import { ArreglosModule } from './arreglos/arreglos.module';
 import { AuthModule } from './auth/auth.module';
 import { CatalogoModule } from './catalogo/catalogo.module';
+import { ContactoModule } from './contacto/contacto.module';
 import { MapaModule } from './mapa/mapa.module';
 import { ManualesModule } from './manuales/manuales.module';
 import { SolicitudesModule } from './solicitudes/solicitudes.module';
@@ -39,6 +40,7 @@ import { MailAdminModule } from './mail/mail-admin.module';
     ArreglosModule,
     CatalogoModule,
     MapaModule,
+    ContactoModule,
     UsuariosModule,
     UsuariosAdminModule,
     AuthModule,
