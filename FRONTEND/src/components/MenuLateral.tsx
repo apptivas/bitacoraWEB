@@ -17,7 +17,7 @@ interface Props {
   onElegir: (id: string) => void
 }
 
-// Barra lateral a la derecha: el mapa principal y los grupos de Consultas, Solicitudes y Administración.
+// Barra lateral a la derecha: el mapa principal, los grupos de Consultas, Solicitudes y Administración, y Contacto.
 export default function MenuLateral({ grupos, vistaActiva, onElegir }: Props) {
   const [abierto, setAbierto] = useState<string | null>(null)
 
@@ -64,6 +64,17 @@ export default function MenuLateral({ grupos, vistaActiva, onElegir }: Props) {
           </div>
         )
       })}
+
+      <button
+        type="button"
+        className={`menu-lateral-item ${vistaActiva === 'contacto' ? 'activo' : ''}`}
+        onClick={() => {
+          setAbierto(null)
+          onElegir('contacto')
+        }}
+      >
+        Contacto
+      </button>
     </nav>
   )
 }

@@ -1,0 +1,57 @@
+/* Pantalla Contacto: datos del administrador del sistema. */
+
+.contacto {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+}
+
+.contacto-encabezado h2 {
+  font-size: 26px;
+}
+
+.contacto-encabezado p {
+  margin-top: 4px;
+  color: var(--texto-suave);
+}
+
+.contacto-tarjeta {
+  margin-top: 20px;
+  padding: 22px;
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+}
+
+.contacto-persona h3 {
+  font-size: 20px;
+  color: var(--azul-oscuro);
+}
+
+.contacto-persona p {
+  margin-top: 2px;
+  color: var(--texto-suave);
+}
+
+.contacto-datos {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 10px 18px;
+  margin: 18px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--borde);
+}
+
+.contacto-datos dt {
+  font-weight: 700;
+  color: var(--azul-oscuro);
+}
+
+.contacto-datos dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.contacto-datos a {
+  color: var(--azul-oscuro);
+}

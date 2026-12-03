@@ -6,6 +6,7 @@ import CatalogoPage, { type TipoMaterial } from './CatalogoPage'
 import SolicitudesPage, { type FormularioSolicitud } from './SolicitudesPage'
 import CatalogoAdminPage from './CatalogoAdminPage'
 import UsuariosAdminPage from './UsuariosAdminPage'
+import ContactoPage from './ContactoPage'
 import SimbologiaAdminPage from './SimbologiaAdminPage'
 import { listarAreasDeTrabajo, type AreaDeTrabajo } from '../api/solicitudes'
 
@@ -14,7 +15,7 @@ interface Props {
   onCerrarSesion: () => void
 }
 
-type Vista = 'mapa' | 'areas' | 'catalogo' | 'historial' | 'solicitar' | 'cuentas' | 'catalogo-admin' | 'simbologia'
+type Vista = 'mapa' | 'areas' | 'catalogo' | 'historial' | 'solicitar' | 'contacto' | 'cuentas' | 'catalogo-admin' | 'simbologia'
 
 // Pantalla principal: el mapa de Galápagos a pantalla completa y, a la derecha, la barra de secciones.
 export default function InicioPage({ usuario, onCerrarSesion }: Props) {
@@ -140,6 +141,7 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
               }}
             />
           )}
+          {vista === 'contacto' && <ContactoPage />}
           {vista === 'cuentas' && esAdmin && <UsuariosAdminPage />}
           {vista === 'catalogo-admin' && esAdmin && <CatalogoAdminPage />}
           {vista === 'simbologia' && esAdmin && <SimbologiaAdminPage />}
