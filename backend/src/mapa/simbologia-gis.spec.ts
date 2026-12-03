@@ -1,4 +1,4 @@
-import { convertirSimbolo, simbologiaDeCapa } from './simbologia-gis';
+import { condicionDeTipos, convertirSimbolo, simbologiaDeCapa, VALOR_SIN_ALIMENTADOR } from './simbologia-gis';
 
 describe('simbología del mapa', () => {
   it('convierte una imagen de punto a un icono con su tamaño', () => {
@@ -50,5 +50,67 @@ describe('simbología del mapa', () => {
     });
     expect(capa.campo).toBeNull();
     expect(capa.porDefecto.tipo).toBe('area');
+  });
+});
+
+describe('leyenda "Sin alimentador"', () => {
+  const metadatos = {
+    geometryType: 'esriGeometryPolyline',
+    drawingInfo: {
+      renderer: {
+        type: 'uniqueValue',
+        field1: 'ALIMENTADORID',
+        uniqueValueInfos: [
+          { value: '19A', label: 'Alimentador A', symbol: { type: 'esriSLS', color: [0, 128, 0, 255], width: 1 } },
+          { value: '19B', label: 'Alimentador B', symbol: { type: 'esriSLS', color: [255, 0, 0, 255], width: 1 } },
+        ],
+      },
+    },
+  };
+
+  it('en las redes se agrega al final de la leyenda, en gris', () => {
+    const capa = simbologiaDeCapa(metadatos, true);
+    expect(capa.leyenda.map((i) => i.etiqueta)).toEqual(['Alimentador A', 'Alimentador B', 'Sin alimentador']);
+    const sin = capa.leyenda[2];
+    expect(sin.valor).toBe(VALOR_SIN_ALIMENTADOR);
+    expect(sin.simbolo).toEqual({ tipo: 'linea', color: 'rgba(123,135,148,1)', grosor: 2 });
+    expect(capa.porValor[VALOR_SIN_ALIMENTADOR]).toEqual(sin.simbolo);
+  });
+
+  it('en las demás capas no se agrega', () => {
+    expect(simbologiaDeCapa(metadatos).leyenda).toHaveLength(2);
+  });
+
+  it('una capa sin campo no recibe la entrada', () => {
+    const capa = simbologiaDeCapa({ geometryType: 'esriGeometryPolyline', drawingInfo: { renderer: { type: 'simple' } } }, true);
+    expect(capa.leyenda).toEqual([]);
+  });
+});
+
+describe('condicionDeTipos', () => {
+  const todos = ['19A', '19B', VALOR_SIN_ALIMENTADOR];
+
+  it('con todos los tipos marcados no filtra', () => {
+    expect(condicionDeTipos('ALIMENTADORID', todos, todos)).toBeNull();
+  });
+
+  it('con algunos alimentadores marcados, pide solo esos', () => {
+    expect(condicionDeTipos('ALIMENTADORID', ['19A'], todos)).toBe("ALIMENTADORID IN ('19A')");
+  });
+
+  it('solo "Sin alimentador" pide los tramos vacíos o con un alimentador que no está en la leyenda', () => {
+    expect(condicionDeTipos('ALIMENTADORID', [VALOR_SIN_ALIMENTADOR], todos)).toBe(
+      "ALIMENTADORID IS NULL OR ALIMENTADORID NOT IN ('19A','19B')",
+    );
+  });
+
+  it('"Sin alimentador" junto con otros se combina con O', () => {
+    expect(condicionDeTipos('ALIMENTADORID', ['19B', VALOR_SIN_ALIMENTADOR], todos)).toBe(
+      "ALIMENTADORID IN ('19B') OR ALIMENTADORID IS NULL OR ALIMENTADORID NOT IN ('19A','19B')",
+    );
+  });
+
+  it('los subtipos numéricos van sin comillas', () => {
+    expect(condicionDeTipos('SUBTIPO', ['6', '8'], ['6', '8', '9'])).toBe('SUBTIPO IN (6,8)');
   });
 });

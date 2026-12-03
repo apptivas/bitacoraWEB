@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import {
   Area,
+  CAPAS_DE_REDES,
   CAPAS_GIS,
   AREA_MAXIMA_IMAGEN_GRADOS,
   CapaGis,
@@ -17,7 +18,7 @@ import {
   URL_SERVICIO_GIS,
   validarArea,
 } from './mapa-gis';
-import { MetadatosCapaGis, SimbologiaCapa, simbologiaDeCapa } from './simbologia-gis';
+import { condicionDeTipos, MetadatosCapaGis, SimbologiaCapa, simbologiaDeCapa } from './simbologia-gis';
 import { SimbologiaPersonalEntity } from './simbologia-personal.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -76,7 +77,7 @@ export class MapaService {
       CAPAS_GIS.filter((capa) => !this.simbologiaCache.has(capa.id)).map(async (capa) => {
         try {
           const metadatos = await this.consultarGis<MetadatosCapaGis>(`${URL_SERVICIO_GIS}/${capa.id}?f=json`);
-          this.simbologiaCache.set(capa.id, { ...simbologiaDeCapa(metadatos), escalaMinima: metadatos.minScale ?? 0 });
+          this.simbologiaCache.set(capa.id, simbologiaDeCapa(metadatos, CAPAS_DE_REDES.includes(capa.id)));
         } catch {
           // Esta capa se mostrará sin su simbología exacta, y se volverá a intentar en la próxima consulta.
         }
@@ -181,11 +182,8 @@ export class MapaService {
       if (!campo) continue;
       const valores = (seleccion[id] ?? []).filter((v) => /^[\w.-]{1,60}$/.test(v));
       // Si están todos los tipos marcados no hace falta filtro (y la dirección sería demasiado larga).
-      const todos = sim[id].leyenda.map((item) => item.valor);
-      if (todos.length > 0 && todos.every((v) => valores.includes(v))) continue;
-      const numerico = campo === 'SUBTIPO' && valores.every((v) => /^\d+$/.test(v));
-      const lista = valores.map((v) => (numerico ? v : `'${v}'`)).join(',');
-      definiciones[String(id)] = `${campo} IN (${lista})`;
+      const condicion = condicionDeTipos(campo, valores, sim[id].leyenda.map((item) => item.valor));
+      if (condicion) definiciones[String(id)] = condicion;
     }
     return Object.keys(definiciones).length > 0 ? JSON.stringify(definiciones) : undefined;
   }

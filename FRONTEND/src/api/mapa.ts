@@ -56,6 +56,9 @@ export type Simbolo =
   | { tipo: 'linea'; color: string; grosor: number }
   | { tipo: 'area'; relleno: string; borde: string; grosor: number }
 
+// Valor de la entrada "Sin alimentador" de la leyenda de las redes (el mismo que usa el backend).
+export const VALOR_SIN_ALIMENTADOR = '__sin_alimentador__'
+
 // Un tipo de elemento de la leyenda.
 export interface ItemLeyenda {
   valor: string

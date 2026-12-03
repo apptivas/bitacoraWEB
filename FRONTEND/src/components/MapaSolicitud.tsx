@@ -22,6 +22,7 @@ import SketchViewModel from '@arcgis/core/widgets/Sketch/SketchViewModel'
 import * as webMercatorUtils from '@arcgis/core/geometry/support/webMercatorUtils'
 import {
   cargarSimbologia,
+  VALOR_SIN_ALIMENTADOR,
   listarCapasMapa,
   listarIconosPersonales,
   type CapaMapa,
@@ -320,8 +321,17 @@ function expresionDeTipos(sim: SimbologiaCapa | undefined, marcados: string[]): 
   if (todos.length > 0 && todos.every((v) => marcados.includes(v))) return null
   if (marcados.length === 0) return '1=0'
   const numerico = sim.campo === 'SUBTIPO' && marcados.every((v) => /^\d+$/.test(v))
-  const lista = marcados.map((v) => (numerico ? v : `'${v.replace(/'/g, "''")}'`)).join(',')
-  return `${sim.campo} IN (${lista})`
+  const lista = (valores: string[]) => valores.map((v) => (numerico ? v : `'${v.replace(/'/g, "''")}'`)).join(',')
+  const conocidos = marcados.filter((v) => v !== VALOR_SIN_ALIMENTADOR)
+  const partes: string[] = []
+  if (conocidos.length > 0) partes.push(`${sim.campo} IN (${lista(conocidos)})`)
+  // "Sin alimentador": los tramos con el campo vacío o con un valor que no está en la leyenda.
+  if (marcados.includes(VALOR_SIN_ALIMENTADOR)) {
+    const delServicio = todos.filter((v) => v !== VALOR_SIN_ALIMENTADOR)
+    partes.push(`${sim.campo} IS NULL`)
+    if (delServicio.length > 0) partes.push(`${sim.campo} NOT IN (${lista(delServicio)})`)
+  }
+  return partes.join(' OR ')
 }
 
 // Orden de dibujo: manzanas y calles debajo, redes en medio y elementos puntuales encima.

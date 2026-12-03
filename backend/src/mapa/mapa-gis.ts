@@ -38,6 +38,9 @@ export const CAPAS_GIS: readonly CapaGis[] = [
   { id: 18, nombre: 'Manzanas', geometria: 'poligono' },
 ];
 
+// Redes eléctricas: baja y media tensión, aéreas y subterráneas. Se colorean por alimentador.
+export const CAPAS_DE_REDES: readonly number[] = [6, 7, 8, 9];
+
 // Área de la provincia de Galápagos, en grados. Las consultas fuera de ella se rechazan.
 export const LIMITES_GALAPAGOS = { minLon: -92.5, maxLon: -88.5, minLat: -2.0, maxLat: 2.0 };
 

@@ -13,6 +13,11 @@ export interface ItemLeyenda {
   simbolo: Simbolo;
 }
 
+// Entrada de la leyenda para los tramos de red que no tienen alimentador (o tienen uno sin color). El servicio no los
+// dibuja porque su estilo no trae símbolo por defecto; el mapa los dibuja con este símbolo gris.
+export const VALOR_SIN_ALIMENTADOR = '__sin_alimentador__';
+const SIMBOLO_SIN_ALIMENTADOR: Simbolo = { tipo: 'linea', color: 'rgba(123,135,148,1)', grosor: 2 };
+
 export interface SimbologiaCapa {
   // Tipos de la capa con su nombre, para la leyenda del mapa.
   leyenda: ItemLeyenda[];
@@ -101,8 +106,31 @@ export interface MetadatosCapaGis {
   };
 }
 
-export function simbologiaDeCapa(metadatos: MetadatosCapaGis): SimbologiaCapa {
-  return { ...simbologiaDeRenderer(metadatos), escalaMinima: metadatos.minScale ?? 0 };
+// conSinAlimentador: agrega al final de la leyenda la entrada "Sin alimentador" (solo en las redes).
+export function simbologiaDeCapa(metadatos: MetadatosCapaGis, conSinAlimentador = false): SimbologiaCapa {
+  const capa: SimbologiaCapa = { ...simbologiaDeRenderer(metadatos), escalaMinima: metadatos.minScale ?? 0 };
+  if (conSinAlimentador && capa.campo) {
+    capa.leyenda = [...capa.leyenda, { valor: VALOR_SIN_ALIMENTADOR, etiqueta: 'Sin alimentador', simbolo: SIMBOLO_SIN_ALIMENTADOR }];
+    capa.porValor = { ...capa.porValor, [VALOR_SIN_ALIMENTADOR]: SIMBOLO_SIN_ALIMENTADOR };
+  }
+  return capa;
+}
+
+// Condición del servicio para mostrar solo los tipos marcados en la leyenda; null si están todos marcados.
+// "Sin alimentador" muestra los tramos con el campo vacío o con un valor que no está en la leyenda.
+export function condicionDeTipos(campo: string, valores: string[], todos: string[]): string | null {
+  if (todos.length > 0 && todos.every((v) => valores.includes(v))) return null;
+  const numerico = campo === 'SUBTIPO' && valores.every((v) => /^\d+$/.test(v));
+  const lista = (items: string[]) => items.map((v) => (numerico ? v : `'${v.replace(/'/g, "''")}'`)).join(',');
+  const conocidos = valores.filter((v) => v !== VALOR_SIN_ALIMENTADOR);
+  const partes: string[] = [];
+  if (conocidos.length > 0) partes.push(`${campo} IN (${lista(conocidos)})`);
+  if (valores.includes(VALOR_SIN_ALIMENTADOR)) {
+    const delServicio = todos.filter((v) => v !== VALOR_SIN_ALIMENTADOR);
+    partes.push(`${campo} IS NULL`);
+    if (delServicio.length > 0) partes.push(`${campo} NOT IN (${lista(delServicio)})`);
+  }
+  return partes.join(' OR ');
 }
 
 function simbologiaDeRenderer(metadatos: MetadatosCapaGis): Omit<SimbologiaCapa, 'escalaMinima'> {
