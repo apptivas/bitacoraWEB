@@ -939,8 +939,8 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
           <div className="busqueda-fila">
             <input
               type="search"
-              aria-label="Buscar código serial"
-              placeholder="Buscar código serial…"
+              aria-label="Buscar poste o transformador"
+              placeholder="Buscar poste o transformador…"
               maxLength={40}
               value={textoBusqueda}
               onChange={(e) => setTextoBusqueda(e.target.value)}

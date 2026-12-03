@@ -137,7 +137,7 @@ test('los tramos de red sin alimentador se dibujan en gris', async ({ page }) =>
   await expect(mapa).toBeVisible();
   await expect(page.locator('[data-listo="true"]')).toBeAttached();
   // El poste 113152 está junto a calles cuya red principal no tiene alimentador asignado.
-  await page.getByPlaceholder(/Buscar código serial/).fill('113152');
+  await page.getByPlaceholder(/Buscar poste o transformador/).fill('113152');
   await page.getByRole('button', { name: 'Buscar', exact: true }).click();
   await page.waitForTimeout(12000);
   const imagen = await mapa.screenshot();
@@ -158,7 +158,7 @@ test('la ventana de detalles se abre en un poste y no en una línea de red', asy
   await page.goto('http://localhost:5173/');
   await expect(page.locator('[data-listo="true"]')).toBeAttached();
   // El mapa queda centrado en el poste 113152, con una línea de baja tensión que sube hasta el poste 113151.
-  await page.getByPlaceholder(/Buscar código serial/).fill('113152');
+  await page.getByPlaceholder(/Buscar poste o transformador/).fill('113152');
   await page.getByRole('button', { name: 'Buscar', exact: true }).click();
   await page.waitForTimeout(12000);
   const ventana = page.locator('.esri-popup');

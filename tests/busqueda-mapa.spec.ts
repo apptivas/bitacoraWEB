@@ -34,7 +34,7 @@ test('al buscar un código serial el mapa se acerca a ese elemento', async ({ pa
   await prepararMapa(page, { 11: [{ codigo: '114461', x: -90.3135, y: -0.7415 }], 5: [] });
   await expect(page.locator('.indicador-zoom')).not.toContainText('Zoom 19');
 
-  await page.getByRole('searchbox', { name: 'Buscar código serial' }).fill('114461');
+  await page.getByRole('searchbox', { name: 'Buscar poste o transformador' }).fill('114461');
   await page.getByRole('button', { name: 'Buscar' }).click();
 
   await expect(page.getByRole('status').filter({ hasText: 'Poste 114461' })).toBeVisible();
@@ -43,7 +43,7 @@ test('al buscar un código serial el mapa se acerca a ese elemento', async ({ pa
 
 test('si el código no existe, avisa y no mueve el mapa', async ({ page }) => {
   await prepararMapa(page, { 11: [], 5: [] });
-  await page.getByRole('searchbox', { name: 'Buscar código serial' }).fill('NOEXISTE1');
+  await page.getByRole('searchbox', { name: 'Buscar poste o transformador' }).fill('NOEXISTE1');
   await page.getByRole('button', { name: 'Buscar' }).click();
   await expect(page.getByText('No se encontró ningún elemento con ese código.')).toBeVisible();
   await expect(page.locator('.indicador-zoom')).not.toContainText('Zoom 19');
@@ -54,7 +54,7 @@ test('con varias coincidencias se elige una de la lista', async ({ page }) => {
     11: [{ codigo: 'OID84863', x: -89.6118, y: -0.9014 }],
     5: [{ codigo: 'OID84864', x: -89.6119, y: -0.9015 }],
   });
-  await page.getByRole('searchbox', { name: 'Buscar código serial' }).fill('OID848');
+  await page.getByRole('searchbox', { name: 'Buscar poste o transformador' }).fill('OID848');
   await page.getByRole('button', { name: 'Buscar' }).click();
   await expect(page.getByText('2 coincidencias: elige una.')).toBeVisible();
 
@@ -65,7 +65,7 @@ test('con varias coincidencias se elige una de la lista', async ({ page }) => {
 
 test('al tocar otra parte del mapa el elemento buscado se desmarca', async ({ page }) => {
   await prepararMapa(page, { 11: [{ codigo: '114461', x: -90.3135, y: -0.7415 }], 5: [] });
-  await page.getByRole('searchbox', { name: 'Buscar código serial' }).fill('114461');
+  await page.getByRole('searchbox', { name: 'Buscar poste o transformador' }).fill('114461');
   await page.getByRole('button', { name: 'Buscar' }).click();
   const aviso = page.getByRole('status').filter({ hasText: 'Poste 114461' });
   await expect(aviso).toBeVisible();
