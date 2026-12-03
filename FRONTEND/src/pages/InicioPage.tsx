@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Usuario } from '../api/auth'
 import { filtrarAreas, SIN_FILTRO, type FiltroAreas } from '../api/filtroAreas'
+import { pedirEnlaceGbd } from '../api/gbd'
 import FiltroAreasBarra from '../components/FiltroAreas'
 import MapaSolicitud from '../components/MapaSolicitud'
 import MenuLateral, { type GrupoLateral } from '../components/MenuLateral'
@@ -37,6 +38,9 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
   const [areas, setAreas] = useState<AreaDeTrabajo[]>([])
   // Filtro de la vista de áreas (fechas y usuario). El mapa dibuja solo las áreas que lo cumplen.
   const [filtroAreas, setFiltroAreas] = useState<FiltroAreas>(SIN_FILTRO)
+  // Botón "Descargar GBD" de la barra lateral: envía el enlace al correo de la cuenta.
+  const [enviandoGbd, setEnviandoGbd] = useState(false)
+  const [avisoGbd, setAvisoGbd] = useState<{ tipo: 'exito' | 'error'; texto: string } | null>(null)
   const areasFiltradas = useMemo(() => filtrarAreas(areas, filtroAreas), [areas, filtroAreas])
 
   useEffect(() => {
@@ -160,6 +164,16 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
         <MenuLateral
           grupos={grupos}
           vistaActiva={vista}
+          enviandoGbd={enviandoGbd}
+          avisoGbd={avisoGbd}
+          onDescargarGbd={() => {
+            setEnviandoGbd(true)
+            setAvisoGbd(null)
+            pedirEnlaceGbd()
+              .then((respuesta) => setAvisoGbd({ tipo: 'exito', texto: respuesta.mensaje }))
+              .catch((err: Error) => setAvisoGbd({ tipo: 'error', texto: err.message }))
+              .finally(() => setEnviandoGbd(false))
+          }}
           onElegir={(id) => {
             setTipoElegido(null)
             if (id === 'mapa') setPoligonoVer(null)

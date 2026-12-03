@@ -15,10 +15,16 @@ interface Props {
   grupos: GrupoLateral[]
   vistaActiva: string
   onElegir: (id: string) => void
+  // Botón "Descargar GBD": pide que se envíe el enlace de descarga al correo de la cuenta.
+  onDescargarGbd: () => void
+  enviandoGbd: boolean
+  // Resultado del último pedido, que se muestra debajo del botón.
+  avisoGbd: { tipo: 'exito' | 'error'; texto: string } | null
 }
 
-// Barra lateral a la derecha: el mapa principal, los grupos de Consultas, Solicitudes y Administración, y Contacto.
-export default function MenuLateral({ grupos, vistaActiva, onElegir }: Props) {
+// Barra lateral a la derecha: el mapa principal, los grupos de Consultas, Solicitudes y Administración, Contacto y el
+// botón para recibir por correo el enlace de la GBD.
+export default function MenuLateral({ grupos, vistaActiva, onElegir, onDescargarGbd, enviandoGbd, avisoGbd }: Props) {
   const [abierto, setAbierto] = useState<string | null>(null)
 
   return (
@@ -75,6 +81,15 @@ export default function MenuLateral({ grupos, vistaActiva, onElegir }: Props) {
       >
         Contacto
       </button>
+
+      <button type="button" className="menu-lateral-item" disabled={enviandoGbd} onClick={onDescargarGbd}>
+        {enviandoGbd ? 'Enviando…' : 'Descargar GBD'}
+      </button>
+      {avisoGbd && (
+        <p className={`menu-lateral-aviso ${avisoGbd.tipo}`} role={avisoGbd.tipo === 'error' ? 'alert' : 'status'}>
+          {avisoGbd.texto}
+        </p>
+      )}
     </nav>
   )
 }

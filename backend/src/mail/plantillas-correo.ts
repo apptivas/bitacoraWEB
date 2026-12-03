@@ -92,3 +92,24 @@ ELECGALAPAGOS S.A.
 Este es un mensaje automático: no es necesario responderlo.`,
   };
 }
+
+// Correo con el enlace para descargar la GBD. Lo pide el propio usuario desde el botón "Descargar GBD".
+export function enlaceGbd(correo: string, enlace: string): CorreoPlantilla {
+  return {
+    asunto: 'Enlace para descargar la GBD - Bitácora de elementos',
+    mensaje: `Hola, ${correo}:
+
+Pediste el enlace para descargar la GBD desde la Bitácora de elementos de ELECGALAPAGOS S.A.
+
+Descárgala aquí:
+${enlace}
+
+Si no fuiste tú quien lo pidió, puedes ignorar este mensaje.
+
+Atentamente,
+Plataforma SIG
+ELECGALAPAGOS S.A.
+
+Este es un mensaje automático: no es necesario responderlo.`,
+  };
+}
