@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
+  confirmarRegistro,
   iniciarSesion,
   obtenerConfiguracionAcceso,
-  registrarCuenta,
+  solicitarVerificacionCorreo,
   type ConfiguracionAcceso,
   type RespuestaSesion,
 } from '../api/auth'
@@ -10,8 +11,11 @@ import { cargarTurnstile } from '../api/turnstile'
 import RecuperarClave from '../components/RecuperarClave'
 
 const DOMINIO = '@elecgalapagos.com.ec'
+const LONGITUD_MINIMA_CLAVE = 8
 
 type Modo = 'ingresar' | 'crear' | 'recuperar'
+// Crear cuenta: primero se escribe el correo (y llega un código), después se escribe el código y se elige la contraseña.
+type PasoCrear = 'correo' | 'codigo'
 
 interface Props {
   onSesionIniciada: (respuesta: RespuestaSesion) => void
@@ -19,8 +23,10 @@ interface Props {
 
 export default function LoginPage({ onSesionIniciada }: Props) {
   const [modo, setModo] = useState<Modo>('ingresar')
+  const [pasoCrear, setPasoCrear] = useState<PasoCrear>('correo')
   const [correo, setCorreo] = useState('')
   const [clave, setClave] = useState('')
+  const [codigo, setCodigo] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -33,6 +39,8 @@ export default function LoginPage({ onSesionIniciada }: Props) {
   const restringido = configuracion?.dominioRestringido ?? true
   const claveTurnstile = configuracion?.turnstileSiteKey ?? ''
   const esCrear = modo === 'crear'
+  const pidiendoCorreo = esCrear && pasoCrear === 'correo'
+  const pidiendoCodigo = esCrear && pasoCrear === 'codigo'
 
   useEffect(() => {
     let vigente = true
@@ -46,10 +54,10 @@ export default function LoginPage({ onSesionIniciada }: Props) {
     }
   }, [])
 
-  // El widget solo existe en la pestaña "Crear cuenta".
+  // El widget solo existe al pedir el correo para crear la cuenta: es el paso que envía un correo.
   useEffect(() => {
     const contenedor = contenedorTurnstile.current
-    if (!esCrear || !claveTurnstile || !contenedor) return
+    if (!pidiendoCorreo || !claveTurnstile || !contenedor) return
 
     let vigente = true
     cargarTurnstile()
@@ -75,10 +83,20 @@ export default function LoginPage({ onSesionIniciada }: Props) {
       }
       widgetId.current = null
     }
-  }, [esCrear, claveTurnstile])
+  }, [pidiendoCorreo, claveTurnstile])
 
   function cambiarModo(nuevo: Modo) {
     setModo(nuevo)
+    setPasoCrear('correo')
+    setCodigo('')
+    setError(null)
+    setAviso(null)
+  }
+
+  // Vuelve a pedir el correo (para cambiarlo o para que llegue otro código).
+  function volverAlCorreo() {
+    setPasoCrear('correo')
+    setCodigo('')
     setError(null)
     setAviso(null)
   }
@@ -89,32 +107,65 @@ export default function LoginPage({ onSesionIniciada }: Props) {
     setAviso(null)
 
     const correoLimpio = correo.trim()
-    if (esCrear && restringido && !correoLimpio.toLowerCase().endsWith(DOMINIO)) {
-      setError(`El correo debe terminar en ${DOMINIO}.`)
+
+    // Crear cuenta, paso 1: se envía el código de verificación al correo.
+    if (pidiendoCorreo) {
+      if (restringido && !correoLimpio.toLowerCase().endsWith(DOMINIO)) {
+        setError(`El correo debe terminar en ${DOMINIO}.`)
+        return
+      }
+      if (!claveTurnstile) {
+        setError('La verificación de seguridad no está configurada en el servidor.')
+        return
+      }
+      if (!tokenHumano) {
+        setError('Completa la verificación de seguridad antes de continuar.')
+        return
+      }
+      setCargando(true)
+      try {
+        const respuesta = await solicitarVerificacionCorreo(correoLimpio, tokenHumano)
+        setClave('')
+        setCodigo('')
+        setPasoCrear('codigo')
+        setAviso(respuesta.mensaje)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Error inesperado.')
+        // Cada token de Turnstile sirve una sola vez: tras un intento fallido hay que resolver otro.
+        setTokenHumano(null)
+        if (widgetId.current && window.turnstile) window.turnstile.reset(widgetId.current)
+      } finally {
+        setCargando(false)
+      }
       return
     }
-    if (esCrear && !claveTurnstile) {
-      setError('La verificación de seguridad no está configurada en el servidor.')
-      return
-    }
-    if (esCrear && !tokenHumano) {
-      setError('Completa la verificación de seguridad antes de crear la cuenta.')
+
+    // Crear cuenta, paso 2: con el código se verifica el correo, se elige la contraseña y se habilita la cuenta.
+    if (pidiendoCodigo) {
+      if (!/^\d{6}$/.test(codigo.trim())) {
+        setError('El código tiene 6 dígitos.')
+        return
+      }
+      if (clave.length < LONGITUD_MINIMA_CLAVE) {
+        setError(`La contraseña debe tener al menos ${LONGITUD_MINIMA_CLAVE} caracteres.`)
+        return
+      }
+      setCargando(true)
+      try {
+        onSesionIniciada(await confirmarRegistro(correoLimpio, codigo.trim(), clave))
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Error inesperado.')
+      } finally {
+        setCargando(false)
+      }
       return
     }
 
     setCargando(true)
     try {
-      const respuesta = esCrear
-        ? await registrarCuenta(correoLimpio, clave, tokenHumano ?? '')
-        : await iniciarSesion(correoLimpio, clave)
-      onSesionIniciada(respuesta)
+      onSesionIniciada(await iniciarSesion(correoLimpio, clave))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error inesperado.')
-      // Cada token de Turnstile sirve una sola vez: tras un intento fallido hay que resolver otro.
-      if (esCrear) {
-        setTokenHumano(null)
-        if (widgetId.current && window.turnstile) window.turnstile.reset(widgetId.current)
-      }
     } finally {
       setCargando(false)
     }
@@ -143,81 +194,129 @@ export default function LoginPage({ onSesionIniciada }: Props) {
           />
         ) : (
           <>
-        <div className="pestanas" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!esCrear}
-            className={!esCrear ? 'activa' : ''}
-            onClick={() => cambiarModo('ingresar')}
-          >
-            Iniciar sesión
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={esCrear}
-            className={esCrear ? 'activa' : ''}
-            onClick={() => cambiarModo('crear')}
-          >
-            Crear cuenta
-          </button>
-        </div>
+            <div className="pestanas" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!esCrear}
+                className={!esCrear ? 'activa' : ''}
+                onClick={() => cambiarModo('ingresar')}
+              >
+                Iniciar sesión
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={esCrear}
+                className={esCrear ? 'activa' : ''}
+                onClick={() => cambiarModo('crear')}
+              >
+                Crear cuenta
+              </button>
+            </div>
 
-        <form onSubmit={enviar} className="formulario" noValidate>
-          {configuracion && !configuracion.dominioRestringido && (
-            <p className="mensaje aviso">
-              Modo de pruebas: se aceptan correos de cualquier dominio.
-            </p>
-          )}
+            <form onSubmit={enviar} className="formulario" noValidate>
+              {configuracion && !configuracion.dominioRestringido && (
+                <p className="mensaje aviso">
+                  Modo de pruebas: se aceptan correos de cualquier dominio.
+                </p>
+              )}
 
-          <label>
-            {restringido ? 'Correo institucional' : 'Correo electrónico'}
-            <input
-              type="email"
-              autoComplete="username"
-              placeholder={`MiCorreo${DOMINIO}`}
-              value={correo}
-              onChange={(e) => setCorreo(e.target.value)}
-              required
-            />
-          </label>
+              {pidiendoCodigo ? (
+                <>
+                  {aviso && <p className="mensaje aviso" role="status">{aviso}</p>}
+                  <p className="recuperar-ayuda">
+                    Revisa el correo <strong>{correo.trim()}</strong>, escribe el código para verificarlo y elige tu
+                    contraseña. Con eso tu cuenta queda habilitada.
+                  </p>
+                </>
+              ) : (
+                <label>
+                  {restringido ? 'Correo institucional' : 'Correo electrónico'}
+                  <input
+                    type="email"
+                    autoComplete="username"
+                    placeholder={`MiCorreo${DOMINIO}`}
+                    value={correo}
+                    onChange={(e) => setCorreo(e.target.value)}
+                    required
+                  />
+                </label>
+              )}
 
-          <label>
-            Contraseña
-            <input
-              type="password"
-              autoComplete={esCrear ? 'new-password' : 'current-password'}
-              placeholder="ingresar contraseña"
-              value={clave}
-              onChange={(e) => setClave(e.target.value)}
-              required
-            />
-          </label>
+              {pidiendoCodigo && (
+                <label>
+                  Código de verificación
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    placeholder="123456"
+                    value={codigo}
+                    onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))}
+                    required
+                  />
+                </label>
+              )}
 
-          {esCrear && <div ref={contenedorTurnstile} className="turnstile" />}
+              {/* Al crear la cuenta, la contraseña se elige después de verificar el correo. */}
+              {!pidiendoCorreo && (
+                <label>
+                  Contraseña
+                  <input
+                    type="password"
+                    autoComplete={esCrear ? 'new-password' : 'current-password'}
+                    placeholder="ingresar contraseña"
+                    value={clave}
+                    onChange={(e) => setClave(e.target.value)}
+                    required
+                  />
+                </label>
+              )}
 
-          {error && <p className="mensaje error" role="alert">{error}</p>}
-          {aviso && <p className="mensaje aviso">{aviso}</p>}
+              {pidiendoCorreo && <div ref={contenedorTurnstile} className="turnstile" />}
 
-          <button type="submit" className="boton-principal" disabled={cargando}>
-            {cargando ? 'Procesando…' : esCrear ? 'Crear cuenta' : 'Ingresar'}
-          </button>
+              {error && <p className="mensaje error" role="alert">{error}</p>}
+              {!pidiendoCodigo && aviso && <p className="mensaje aviso">{aviso}</p>}
 
-          {!esCrear && (
-            <button
-              type="button"
-              className="enlace"
-              onClick={() => {
-                setModo('recuperar')
-                setError(null)
-                setAviso(null)
-              }}
-            >
-              ¿Olvidaste tu contraseña?
-            </button>
-          )}
-        </form>
+              <button type="submit" className="boton-principal" disabled={cargando}>
+                {cargando
+                  ? 'Procesando…'
+                  : pidiendoCorreo
+                    ? 'Enviar código de verificación'
+                    : pidiendoCodigo
+                      ? 'Crear cuenta'
+                      : 'Ingresar'}
+              </button>
+
+              {pidiendoCorreo && (
+                <p className="recuperar-ayuda">
+                  Te enviaremos un código a tu correo para confirmar que es tuyo. Con él elegirás tu contraseña y se
+                  habilitará tu cuenta.
+                </p>
+              )}
+
+              {pidiendoCodigo && (
+                <button type="button" className="enlace" disabled={cargando} onClick={volverAlCorreo}>
+                  Pedir otro código o cambiar el correo
+                </button>
+              )}
+
+              {!esCrear && (
+                <button
+                  type="button"
+                  className="enlace"
+                  onClick={() => {
+                    setModo('recuperar')
+                    setError(null)
+                    setAviso(null)
+                  }}
+                >
+                  ¿Olvidaste tu contraseña?
+                </button>
+              )}
+            </form>
           </>
         )}
       </section>

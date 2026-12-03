@@ -28,11 +28,16 @@ export class AuthController {
     private readonly turnstile: TurnstileService,
   ) {}
 
+  // Crear cuenta, paso 1: envía al correo un código de verificación. La cuenta no se habilita hasta el paso 2.
   @Post('registro')
-  async registrar(@Req() req: { ip?: string }, @Body() body: unknown) {
-    const { correo, clave } = validarCredenciales(body);
+  @HttpCode(200)
+  async solicitarRegistro(@Req() req: { ip?: string }, @Body() body: unknown) {
+    const { correo } = (body ?? {}) as { correo?: unknown };
+    if (typeof correo !== 'string') {
+      throw new BadRequestException('Debes enviar el correo.');
+    }
 
-    // El registro exige un token válido de Turnstile: evita cuentas creadas por bots.
+    // Este paso envía un correo: exige un token válido de Turnstile para que un bot no llene buzones ajenos.
     const token = (body as { turnstileToken?: unknown }).turnstileToken;
     if (typeof token !== 'string' || token === '') {
       throw new BadRequestException('Completa la verificación de seguridad.');
@@ -42,7 +47,17 @@ export class AuthController {
       throw new BadRequestException('La verificación de seguridad no es válida. Inténtalo de nuevo.');
     }
 
-    return this.auth.registrar(correo, clave);
+    return this.auth.solicitarRegistro(correo);
+  }
+
+  // Crear cuenta, paso 2: con el código recibido se verifica el correo, se elige la contraseña y se habilita la cuenta.
+  @Post('registro/confirmar')
+  confirmarRegistro(@Body() body: unknown) {
+    const { correo, codigo, clave } = (body ?? {}) as { correo?: unknown; codigo?: unknown; clave?: unknown };
+    if (typeof correo !== 'string' || typeof codigo !== 'string' || typeof clave !== 'string') {
+      throw new BadRequestException('Debes enviar el correo, el código y la contraseña.');
+    }
+    return this.auth.confirmarRegistro(correo, codigo, clave);
   }
 
   // Públicas: piden un código a la cuenta y lo usan para elegir una contraseña nueva.

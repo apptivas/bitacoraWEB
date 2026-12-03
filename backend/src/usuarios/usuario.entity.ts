@@ -19,8 +19,14 @@ export class UsuarioEntity {
   @CreateDateColumn()
   creadoEn!: Date;
 
-  // Recuperación de contraseña: el código de un solo uso se guarda con hash, con su vencimiento, los intentos fallidos
-  // y cuándo se pidió (para no enviar códigos seguidos). Todo es nulo mientras no haya una recuperación en curso.
+  // false mientras la cuenta espera que su dueño verifique el correo: aún no tiene contraseña y no puede ingresar.
+  // Las cuentas anteriores a esta verificación quedan como verificadas (valor por defecto).
+  @Column({ type: 'boolean', default: true })
+  correoVerificado!: boolean;
+
+  // Código de un solo uso enviado al correo: sirve para verificarlo al crear la cuenta y para recuperar la contraseña
+  // (nunca se usan a la vez en una misma cuenta). Se guarda con hash, con su vencimiento, los intentos fallidos y
+  // cuándo se pidió (para no enviar códigos seguidos). Todo es nulo mientras no haya un código en curso.
   @Column({ type: 'text', nullable: true })
   recuperacionHash!: string | null;
 

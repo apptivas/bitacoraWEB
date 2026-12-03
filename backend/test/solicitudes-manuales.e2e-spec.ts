@@ -14,13 +14,14 @@ import { CodigoLiberadoEntity } from '../src/codigos/codigo-liberado.entity';
 import { ManualesModule } from '../src/manuales/manuales.module';
 import { MailService } from '../src/mail/mail.service';
 import { ImagenAreaService } from '../src/mapa/imagen-area.service';
-import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
+import { mockTurnstileService } from './mock-turnstile';
 import { TurnstileService } from '../src/auth/turnstile.service';
 import { SolicitudEntity } from '../src/solicitudes/solicitud.entity';
 import { CORREO_ADMINISTRADOR } from '../src/solicitudes/solicitudes.service';
 import { SolicitudesModule } from '../src/solicitudes/solicitudes.module';
 import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
+import { registrarCuentaDePrueba } from './registro-prueba';
 
 interface CorreoEnviado {
   destinatario: string;
@@ -45,10 +46,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
   };
 
   const registrar = async (correo: string, clave: string) => {
-    const res = await request(app.getHttpServer())
-      .post('/auth/registro')
-      .send({ correo, clave, turnstileToken: TOKEN_TURNSTILE_PRUEBA })
-      .expect(201);
+    const res = await registrarCuentaDePrueba(app, correo, clave, correos);
     return res.body.token as string;
   };
 

@@ -20,7 +20,8 @@ import { SolicitudesModule } from '../src/solicitudes/solicitudes.module';
 import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
 import { mockMailService } from './mock-correo';
-import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
+import { mockTurnstileService } from './mock-turnstile';
+import { registrarCuentaDePrueba } from './registro-prueba';
 
 describe('Áreas de trabajo (e2e)', () => {
   let app: INestApplication<App>;
@@ -29,10 +30,7 @@ describe('Áreas de trabajo (e2e)', () => {
   let tokenAdmin: string;
 
   const registrar = async (correo: string) => {
-    const res = await request(app.getHttpServer())
-      .post('/auth/registro')
-      .send({ correo, clave: 'clave-segura-1', turnstileToken: TOKEN_TURNSTILE_PRUEBA })
-      .expect(201);
+    const res = await registrarCuentaDePrueba(app, correo, 'clave-segura-1');
     return res.body.token as string;
   };
 

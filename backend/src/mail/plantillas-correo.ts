@@ -70,3 +70,25 @@ ELECGALAPAGOS S.A.
 Este es un mensaje automático: no es necesario responderlo.`,
   };
 }
+
+// Código para verificar que el correo es de quien crea la cuenta. Con él se elige la contraseña y se habilita la cuenta.
+export function codigoVerificacion(correo: string, codigo: string, minutosDeVigencia: number): CorreoPlantilla {
+  return {
+    asunto: 'Verifica tu correo - Bitácora de elementos',
+    mensaje: `Hola, ${correo}:
+
+Alguien está creando una cuenta con este correo en la Bitácora de elementos de ELECGALAPAGOS S.A.
+
+Tu código de verificación es: ${codigo}
+
+Ingrésalo en la pantalla "Crear cuenta" para confirmar que este correo es tuyo y elegir tu contraseña. El código vence en ${minutosDeVigencia} minutos y sirve una sola vez.
+
+Si tú no estás creando una cuenta, ignora este mensaje: no se creará nada. No compartas este código con nadie.
+
+Atentamente,
+Plataforma SIG
+ELECGALAPAGOS S.A.
+
+Este es un mensaje automático: no es necesario responderlo.`,
+  };
+}

@@ -9,7 +9,8 @@ import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
 import { MailService } from '../src/mail/mail.service';
 import { mockMailService } from './mock-correo';
-import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
+import { mockTurnstileService } from './mock-turnstile';
+import { registrarCuentaDePrueba, solicitarRegistroDePrueba } from './registro-prueba';
 import { TurnstileService } from '../src/auth/turnstile.service';
 
 // Prueba del interruptor PERMITIR_CUALQUIER_CORREO (modo de pruebas temporal).
@@ -46,10 +47,6 @@ describe('Registro con correo libre (e2e)', () => {
     await app.close();
   });
 
-  const registrar = (correo: string) =>
-    request(app.getHttpServer())
-      .post('/auth/registro')
-      .send({ correo, clave: 'clave-segura-1', turnstileToken: TOKEN_TURNSTILE_PRUEBA });
 
   it('con la restricción activa solo acepta el dominio institucional', async () => {
     delete process.env.PERMITIR_CUALQUIER_CORREO;
@@ -57,7 +54,7 @@ describe('Registro con correo libre (e2e)', () => {
     const config = await request(app.getHttpServer()).get('/auth/configuracion').expect(200);
     expect(config.body.dominioRestringido).toBe(true);
 
-    await registrar('externo@gmail.com').expect(400);
+    await solicitarRegistroDePrueba(app, 'externo@gmail.com').expect(400);
   });
 
   it('con PERMITIR_CUALQUIER_CORREO=true acepta cualquier correo con formato válido', async () => {
@@ -66,7 +63,7 @@ describe('Registro con correo libre (e2e)', () => {
     const config = await request(app.getHttpServer()).get('/auth/configuracion').expect(200);
     expect(config.body.dominioRestringido).toBe(false);
 
-    const res = await registrar('Prueba.Externa@gmail.com').expect(201);
+    const res = await registrarCuentaDePrueba(app, 'Prueba.Externa@gmail.com', 'clave-segura-1');
     expect(res.body.usuario.correo).toBe('prueba.externa@gmail.com');
 
     await request(app.getHttpServer())
@@ -77,13 +74,13 @@ describe('Registro con correo libre (e2e)', () => {
 
   it('en modo libre sigue rechazando correos sin formato válido', async () => {
     process.env.PERMITIR_CUALQUIER_CORREO = 'true';
-    await registrar('esto-no-es-correo').expect(400);
+    await solicitarRegistroDePrueba(app, 'esto-no-es-correo').expect(400);
   });
 
   it('al restaurar la restricción, bloquea el ingreso y los tokens de cuentas externas', async () => {
     process.env.PERMITIR_CUALQUIER_CORREO = 'true';
-    const externa = await registrar('visitante@gmail.com').expect(201);
-    await registrar('empleado@elecgalapagos.com.ec').expect(201);
+    const externa = await registrarCuentaDePrueba(app, 'visitante@gmail.com', 'clave-segura-1');
+    await registrarCuentaDePrueba(app, 'empleado@elecgalapagos.com.ec', 'clave-segura-1');
 
     delete process.env.PERMITIR_CUALQUIER_CORREO;
 

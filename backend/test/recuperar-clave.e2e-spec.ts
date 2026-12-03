@@ -11,7 +11,8 @@ import { MailService } from '../src/mail/mail.service';
 import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
 import { correosDePrueba, mockMailService } from './mock-correo';
-import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
+import { mockTurnstileService } from './mock-turnstile';
+import { registrarCuentaDePrueba } from './registro-prueba';
 
 // Recuperar la contraseña: se pide un código de 6 dígitos al correo y con él se elige una contraseña nueva.
 describe('Recuperar la contraseña (e2e)', () => {
@@ -57,10 +58,7 @@ describe('Recuperar la contraseña (e2e)', () => {
   // Crea una cuenta nueva (cada prueba usa la suya) y deja vacía la lista de correos.
   async function crearCuenta(): Promise<string> {
     const correo = `tecnico${++contador}@elecgalapagos.com.ec`;
-    await request(app.getHttpServer())
-      .post('/auth/registro')
-      .send({ correo, clave: claveInicial, turnstileToken: TOKEN_TURNSTILE_PRUEBA })
-      .expect(201);
+    await registrarCuentaDePrueba(app, correo, claveInicial);
     correosDePrueba.length = 0;
     return correo;
   }

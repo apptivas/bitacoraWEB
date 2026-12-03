@@ -8,6 +8,10 @@ export interface RespuestaSesion {
   usuario: Usuario
 }
 
+export interface RespuestaMensaje {
+  mensaje: string
+}
+
 const CLAVE_TOKEN = 'bitacora.token'
 
 export function guardarToken(token: string) {
@@ -41,8 +45,14 @@ export function iniciarSesion(correo: string, clave: string) {
   return enviar<RespuestaSesion>('/auth/login', { correo, clave })
 }
 
-export function registrarCuenta(correo: string, clave: string, turnstileToken: string) {
-  return enviar<RespuestaSesion>('/auth/registro', { correo, clave, turnstileToken })
+// Crear cuenta en dos pasos: primero se pide un código de verificación al correo (con la verificación de seguridad)
+// y después se confirma con el código y la contraseña, que habilita la cuenta y abre la sesión.
+export function solicitarVerificacionCorreo(correo: string, turnstileToken: string) {
+  return enviar<RespuestaMensaje>('/auth/registro', { correo, turnstileToken })
+}
+
+export function confirmarRegistro(correo: string, codigo: string, clave: string) {
+  return enviar<RespuestaSesion>('/auth/registro/confirmar', { correo, codigo, clave })
 }
 
 export interface ConfiguracionAcceso {
@@ -63,10 +73,6 @@ export async function obtenerPerfil(token: string): Promise<Usuario> {
   })
   if (!respuesta.ok) throw new Error('Sesión no válida o expirada.')
   return (await respuesta.json()) as Usuario
-}
-
-export interface RespuestaMensaje {
-  mensaje: string
 }
 
 // Recuperar la contraseña: se pide un código al correo y con él se elige la contraseña nueva.

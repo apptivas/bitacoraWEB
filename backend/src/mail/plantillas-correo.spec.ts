@@ -1,4 +1,4 @@
-import { bienvenida, claveActualizada, codigoRecuperacion } from './plantillas-correo';
+import { bienvenida, claveActualizada, codigoRecuperacion, codigoVerificacion } from './plantillas-correo';
 
 describe('plantillas de correo', () => {
   it('el correo de bienvenida saluda al usuario y no incluye contraseñas', () => {
@@ -18,6 +18,17 @@ describe('plantillas de correo', () => {
     expect(plantilla.mensaje).toContain('Tu código es: 042517');
     expect(plantilla.mensaje).toContain('vence en 15 minutos');
     expect(plantilla.mensaje).toContain('ignora este mensaje');
+  });
+
+  it('el correo de verificación lleva el código, su vigencia y avisa que se ignore si no se está creando una cuenta', () => {
+    const plantilla = codigoVerificacion('tecnico@elecgalapagos.com.ec', '042517', 15);
+
+    expect(plantilla.asunto).toContain('Verifica tu correo');
+    expect(plantilla.mensaje).toContain('Hola, tecnico@elecgalapagos.com.ec');
+    expect(plantilla.mensaje).toContain('Tu código de verificación es: 042517');
+    expect(plantilla.mensaje).toContain('vence en 15 minutos');
+    expect(plantilla.mensaje).toContain('ignora este mensaje');
+    expect(plantilla.mensaje.toLowerCase()).not.toContain('contraseña:');
   });
 
   it('el aviso de cambio de contraseña no incluye contraseñas y remite a Contacto', () => {

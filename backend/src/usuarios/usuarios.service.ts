@@ -14,9 +14,32 @@ export class UsuariosService {
     return this.repositorio.findOneBy({ correo });
   }
 
-  async crear(correo: string, claveHash: string, rol: RolUsuario = 'usuario') {
-    const usuario = this.repositorio.create({ correo, claveHash, rol });
+  // Cuenta que espera la verificación del correo: todavía no tiene contraseña (hash vacío, que nunca coincide).
+  async crearPendiente(correo: string, rol: RolUsuario = 'usuario') {
+    const usuario = this.repositorio.create({ correo, claveHash: '', rol, correoVerificado: false });
     return this.repositorio.save(usuario);
+  }
+
+  // Habilita una cuenta pendiente: guarda su contraseña, la marca como verificada y anula el código usado.
+  async habilitarCuenta(correo: string, claveHash: string, rol: RolUsuario): Promise<void> {
+    await this.repositorio.update(
+      { correo },
+      {
+        claveHash,
+        rol,
+        correoVerificado: true,
+        recuperacionHash: null,
+        recuperacionExpira: null,
+        recuperacionIntentos: 0,
+        // El código ya se usó: la espera entre códigos no debe frenar una recuperación futura de contraseña.
+        recuperacionSolicitadaEn: null,
+      },
+    );
+  }
+
+  // Permite pedir un código de inmediato (por ejemplo, si no se pudo enviar el correo).
+  async reiniciarEspera(correo: string): Promise<void> {
+    await this.repositorio.update({ correo }, { recuperacionSolicitadaEn: null });
   }
 
   // Guarda un código de recuperación nuevo (con hash). Reemplaza al anterior y reinicia los intentos.
@@ -42,7 +65,8 @@ export class UsuariosService {
 
   // Lista de cuentas para la gestión de administradores (sin datos sensibles).
   async listar() {
-    const usuarios = await this.repositorio.find({ order: { creadoEn: 'ASC' } });
+    // Las cuentas que aún no verificaron su correo no se listan: todavía no existen para el sistema.
+    const usuarios = await this.repositorio.find({ where: { correoVerificado: true }, order: { creadoEn: 'ASC' } });
     return usuarios.map((u) => ({ correo: u.correo, rol: u.rol, creadoEn: u.creadoEn }));
   }
 

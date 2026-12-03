@@ -11,7 +11,8 @@ import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosAdminModule } from '../src/usuarios/usuarios-admin.module';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
 import { mockMailService } from './mock-correo';
-import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
+import { mockTurnstileService } from './mock-turnstile';
+import { registrarCuentaDePrueba, solicitarRegistroDePrueba } from './registro-prueba';
 
 const PRINCIPAL = 'principal.prueba@gmail.com';
 
@@ -23,10 +24,6 @@ describe('Administrador principal y gestión de administradores (e2e)', () => {
   const valorPrincipalOriginal = process.env.ADMINISTRADOR_PRINCIPAL;
   const valorPermitirOriginal = process.env.PERMITIR_CUALQUIER_CORREO;
 
-  const registrar = (correo: string) =>
-    request(app.getHttpServer())
-      .post('/auth/registro')
-      .send({ correo, clave: 'clave-segura-1', turnstileToken: TOKEN_TURNSTILE_PRUEBA });
 
   beforeAll(async () => {
     // Restricción activa (dominio institucional), con una cuenta principal externa configurada.
@@ -55,11 +52,11 @@ describe('Administrador principal y gestión de administradores (e2e)', () => {
     app = moduleRef.createNestApplication();
     await app.init();
 
-    const principal = await registrar(PRINCIPAL).expect(201);
+    const principal = await registrarCuentaDePrueba(app, PRINCIPAL, 'clave-segura-1');
     expect(principal.body.usuario.rol).toBe('admin');
     tokenAdmin = principal.body.token;
 
-    const empleado = await registrar('empleado@elecgalapagos.com.ec').expect(201);
+    const empleado = await registrarCuentaDePrueba(app, 'empleado@elecgalapagos.com.ec', 'clave-segura-1');
     expect(empleado.body.usuario.rol).toBe('usuario');
     tokenUsuario = empleado.body.token;
   }, 30000);
@@ -81,7 +78,7 @@ describe('Administrador principal y gestión de administradores (e2e)', () => {
   });
 
   it('un correo externo sin rol de administrador sigue bloqueado', async () => {
-    await registrar('externo@gmail.com').expect(400);
+    await solicitarRegistroDePrueba(app, 'externo@gmail.com').expect(400);
   });
 
   it('solo un administrador lista las cuentas', async () => {

@@ -3,14 +3,15 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomInt } from 'node:crypto';
 import { MailService } from '../mail/mail.service';
-import { bienvenida, claveActualizada, codigoRecuperacion } from '../mail/plantillas-correo';
+import { bienvenida, claveActualizada, codigoRecuperacion, codigoVerificacion } from '../mail/plantillas-correo';
 import { UsuariosService } from '../usuarios/usuarios.service';
-import { RolUsuario } from '../usuarios/usuario.entity';
+import { RolUsuario, UsuarioEntity } from '../usuarios/usuario.entity';
 import { generarHash, verificarClave } from './clave';
 
 export const DOMINIO_CORREO = '@elecgalapagos.com.ec';
@@ -49,6 +50,7 @@ export const INTENTOS_MAXIMOS_CODIGO = 5;
 export const ESPERA_ENTRE_CODIGOS_SEGUNDOS = 60;
 // Mismo mensaje para cualquier fallo del código: no se revela si la cuenta existe ni qué falló.
 export const MENSAJE_CODIGO_INVALIDO = 'El código no es válido o ya venció. Pide uno nuevo.';
+export const MENSAJE_CUENTA_PENDIENTE = 'Tu cuenta todavía no está habilitada. Verifica tu correo desde "Crear cuenta".';
 export const MENSAJE_RECUPERACION_SOLICITADA = `Si el correo está registrado, te enviamos un código de 6 dígitos. Vence en ${CODIGO_VIGENCIA_MINUTOS} minutos.`;
 
 export interface DatosSesion {
@@ -64,7 +66,9 @@ export class AuthService {
     private readonly mail: MailService,
   ) {}
 
-  async registrar(correo: string, clave: string) {
+  // Cuenta nueva, paso 1: valida el correo y le envía un código de 6 dígitos. La cuenta queda pendiente (sin contraseña y
+  // sin poder ingresar) hasta que su dueño escriba el código y elija la contraseña (confirmarRegistro).
+  async solicitarRegistro(correo: string) {
     const correoNormalizado = this.normalizarCorreo(correo);
 
     const esPrincipal = esAdministradorPrincipal(correoNormalizado);
@@ -78,22 +82,53 @@ export class AuthService {
     } else if (!FORMATO_CORREO.test(correoNormalizado)) {
       throw new BadRequestException('Escribe un correo válido.');
     }
-    if (clave.length < LONGITUD_MINIMA_CLAVE) {
-      throw new BadRequestException(
-        `La contraseña debe tener al menos ${LONGITUD_MINIMA_CLAVE} caracteres.`,
-      );
-    }
-    if (await this.usuarios.buscarPorCorreo(correoNormalizado)) {
+
+    let usuario = await this.usuarios.buscarPorCorreo(correoNormalizado);
+    if (usuario?.correoVerificado) {
       throw new ConflictException('Ya existe una cuenta con ese correo.');
     }
+    usuario ??= await this.usuarios.crearPendiente(correoNormalizado, esPrincipal ? 'admin' : 'usuario');
 
-    const usuario = await this.usuarios.crear(
-      correoNormalizado,
-      await generarHash(clave),
-      esPrincipal ? 'admin' : 'usuario',
-    );
+    // Si ya se envió un código hace menos de un minuto, no se envía otro: el anterior sigue valiendo.
+    const codigo = await this.generarCodigo(usuario);
+    if (codigo) {
+      const plantilla = codigoVerificacion(usuario.correo, codigo, CODIGO_VIGENCIA_MINUTOS);
+      try {
+        await this.mail.enviarCorreo(usuario.correo, plantilla.asunto, plantilla.mensaje);
+      } catch (error) {
+        // Quien se registra necesita saberlo: sin el correo no puede seguir. Se permite pedirlo de nuevo enseguida.
+        console.error('No se pudo enviar el código de verificación:', error);
+        await this.usuarios.reiniciarEspera(usuario.correo);
+        throw new ServiceUnavailableException(
+          'No pudimos enviar el correo de verificación. Inténtalo de nuevo en unos minutos.',
+        );
+      }
+    }
+    return {
+      mensaje: `Te enviamos un código de 6 dígitos a ${correoNormalizado}. Vence en ${CODIGO_VIGENCIA_MINUTOS} minutos.`,
+    };
+  }
+
+  // Cuenta nueva, paso 2: con el código recibido se verifica el correo, se elige la contraseña y se habilita la cuenta.
+  async confirmarRegistro(correo: string, codigo: string, clave: string) {
+    const correoNormalizado = this.normalizarCorreo(correo);
+    const codigoLimpio = codigo.trim();
+    if (!/^\d{6}$/.test(codigoLimpio)) {
+      throw new BadRequestException(MENSAJE_CODIGO_INVALIDO);
+    }
+    if (clave.length < LONGITUD_MINIMA_CLAVE) {
+      throw new BadRequestException(`La contraseña debe tener al menos ${LONGITUD_MINIMA_CLAVE} caracteres.`);
+    }
+
+    const usuario = await this.usuarios.buscarPorCorreo(correoNormalizado);
+    if (!usuario || usuario.correoVerificado || !(await this.codigoCorrecto(usuario, codigoLimpio))) {
+      throw new BadRequestException(MENSAJE_CODIGO_INVALIDO);
+    }
+
+    const rol: RolUsuario = esAdministradorPrincipal(usuario.correo) ? 'admin' : 'usuario';
+    await this.usuarios.habilitarCuenta(usuario.correo, await generarHash(clave), rol);
     await this.enviarBienvenida(usuario.correo);
-    return this.emitirSesion({ correo: usuario.correo, rol: usuario.rol });
+    return this.emitirSesion({ correo: usuario.correo, rol });
   }
 
   // Si el correo falla, la cuenta ya existe: solo se registra el error.
@@ -108,6 +143,10 @@ export class AuthService {
 
   async iniciarSesion(correo: string, clave: string) {
     const usuario = await this.usuarios.buscarPorCorreo(this.normalizarCorreo(correo));
+    // Una cuenta que no verificó su correo aún no tiene contraseña: se le indica cómo terminar de crearla.
+    if (usuario && !usuario.correoVerificado) {
+      throw new ForbiddenException(MENSAJE_CUENTA_PENDIENTE);
+    }
     const coincide = usuario ? await verificarClave(clave, usuario.claveHash) : false;
 
     if (!usuario || !coincide) {
@@ -133,17 +172,9 @@ export class AuthService {
     }
 
     const usuario = await this.usuarios.buscarPorCorreo(correoNormalizado);
-    if (usuario && puedeAccederAlSistema(usuario.correo, usuario.rol)) {
-      const ahora = Date.now();
-      const ultimo = usuario.recuperacionSolicitadaEn?.getTime() ?? 0;
-      if (ahora - ultimo >= ESPERA_ENTRE_CODIGOS_SEGUNDOS * 1000) {
-        const codigo = String(randomInt(0, 1_000_000)).padStart(6, '0');
-        await this.usuarios.guardarRecuperacion(
-          usuario.correo,
-          await generarHash(codigo),
-          new Date(ahora + CODIGO_VIGENCIA_MINUTOS * 60_000),
-          new Date(ahora),
-        );
+    if (usuario?.correoVerificado && puedeAccederAlSistema(usuario.correo, usuario.rol)) {
+      const codigo = await this.generarCodigo(usuario);
+      if (codigo) {
         // Sin esperar el envío: así la respuesta tarda lo mismo con o sin cuenta.
         const plantilla = codigoRecuperacion(usuario.correo, codigo, CODIGO_VIGENCIA_MINUTOS);
         void this.enviarSinFallar(usuario.correo, plantilla, 'el código de recuperación');
@@ -164,23 +195,49 @@ export class AuthService {
     }
 
     const usuario = await this.usuarios.buscarPorCorreo(correoNormalizado);
-    const vigente =
-      !!usuario?.recuperacionHash &&
-      !!usuario.recuperacionExpira &&
-      usuario.recuperacionExpira.getTime() > Date.now() &&
-      usuario.recuperacionIntentos < INTENTOS_MAXIMOS_CODIGO &&
-      puedeAccederAlSistema(usuario.correo, usuario.rol);
-    if (!usuario || !vigente || !usuario.recuperacionHash) {
-      throw new BadRequestException(MENSAJE_CODIGO_INVALIDO);
-    }
-    if (!(await verificarClave(codigoLimpio, usuario.recuperacionHash))) {
-      await this.usuarios.sumarIntentoDeRecuperacion(usuario.correo);
+    if (
+      !usuario ||
+      !usuario.correoVerificado ||
+      !puedeAccederAlSistema(usuario.correo, usuario.rol) ||
+      !(await this.codigoCorrecto(usuario, codigoLimpio))
+    ) {
       throw new BadRequestException(MENSAJE_CODIGO_INVALIDO);
     }
 
     await this.usuarios.cambiarClaveYLimpiarRecuperacion(usuario.correo, await generarHash(clave));
     void this.enviarSinFallar(usuario.correo, claveActualizada(usuario.correo), 'el aviso de cambio de contraseña');
     return { mensaje: 'Tu contraseña fue actualizada. Ya puedes iniciar sesión.' };
+  }
+
+  // Genera un código de 6 dígitos para la cuenta y lo guarda con hash. Devuelve null si ya se pidió uno hace menos de
+  // ESPERA_ENTRE_CODIGOS_SEGUNDOS (el anterior sigue valiendo).
+  private async generarCodigo(usuario: UsuarioEntity): Promise<string | null> {
+    const ahora = Date.now();
+    const ultimo = usuario.recuperacionSolicitadaEn?.getTime() ?? 0;
+    if (ahora - ultimo < ESPERA_ENTRE_CODIGOS_SEGUNDOS * 1000) return null;
+
+    const codigo = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    await this.usuarios.guardarRecuperacion(
+      usuario.correo,
+      await generarHash(codigo),
+      new Date(ahora + CODIGO_VIGENCIA_MINUTOS * 60_000),
+      new Date(ahora),
+    );
+    return codigo;
+  }
+
+  // Comprueba el código escrito contra el guardado: debe estar vigente y con intentos disponibles. Cada error cuenta un
+  // intento. El código se anula al usarlo bien (lo hace quien llama al cambiar la contraseña o habilitar la cuenta).
+  private async codigoCorrecto(usuario: UsuarioEntity, codigo: string): Promise<boolean> {
+    const vigente =
+      !!usuario.recuperacionHash &&
+      !!usuario.recuperacionExpira &&
+      usuario.recuperacionExpira.getTime() > Date.now() &&
+      usuario.recuperacionIntentos < INTENTOS_MAXIMOS_CODIGO;
+    if (!vigente || !usuario.recuperacionHash) return false;
+    if (await verificarClave(codigo, usuario.recuperacionHash)) return true;
+    await this.usuarios.sumarIntentoDeRecuperacion(usuario.correo);
+    return false;
   }
 
   // Si el correo falla, lo ocurrido ya quedó guardado: solo se registra el error.
