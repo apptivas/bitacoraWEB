@@ -37,6 +37,8 @@ const FECHA = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle:
 
 // Redes de baja y media tensión (aéreas y subterráneas): se dibujan con un grosor que se lee bien.
 const CAPAS_DE_REDES = [6, 7, 8, 9]
+// Color de los tramos de red que no tienen alimentador asignado en los datos de Geomática.
+const COLOR_TRAMO_SIN_ALIMENTADOR = '#7b8794'
 
 // En baja tensión (aérea y subterránea) no se muestran las acometidas (cables del poste a las casas, subtipos 7, 8 y 9)
 // ni las bajantes a las luminarias (subtipos 4, 5 y 6). El servicio las distingue por el campo SUBTIPO.
@@ -367,6 +369,12 @@ function estilizarRenderer(
     return
   }
   const copia = original.clone()
+  // El servicio da un color a cada alimentador y no tiene símbolo por defecto: los tramos sin alimentador (o con uno sin
+  // color) no se dibujaban, y quedaban calles sin red. Esos tramos se dibujan en gris, con el mismo grosor.
+  if (CAPAS_DE_REDES.includes(id)) {
+    copia.defaultSymbol = new SimpleLineSymbol({ color: COLOR_TRAMO_SIN_ALIMENTADOR, width: grosorRedes })
+    copia.defaultLabel = 'Sin alimentador'
+  }
   copia.uniqueValueInfos = (original.uniqueValueInfos ?? []).map((info) => {
     const valor = String(info.value)
     const propio = iconos.find((i) => i.capa === id && (i.valor === valor || i.valor === '*'))

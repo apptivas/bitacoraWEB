@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { simularCatalogo } from './catalogo-simulado';
 
 // Pruebas del mapa. Se simula la API del backend.
@@ -101,4 +101,46 @@ test('las redes de baja tensión piden sin acometidas ni bajantes, y las de medi
   await expect.poll(() => consultas[8].length).toBeGreaterThan(0);
   expect(consultas[6].every((u) => u.includes('SUBTIPO IS NULL OR SUBTIPO NOT IN (4, 5, 6, 7, 8, 9)'))).toBe(true);
   expect(consultas[8].some((u) => u.includes('SUBTIPO'))).toBe(false);
+});
+
+// Los píxeles grises mínimos que deben verse en el mapa cuando se dibujan los tramos sin alimentador.
+const UMBRAL_GRIS = 400;
+
+// Los tramos de red sin alimentador (el servicio no les da color) se dibujan en gris, para que no queden calles sin red.
+async function pixelesDeColor(page: Page, png: Buffer, color: [number, number, number], tolerancia: number) {
+  return page.evaluate(
+    async ({ base64, color, tolerancia }) => {
+      const imagen = new Image();
+      imagen.src = `data:image/png;base64,${base64}`;
+      await imagen.decode();
+      const lienzo = document.createElement('canvas');
+      lienzo.width = imagen.width;
+      lienzo.height = imagen.height;
+      const contexto = lienzo.getContext('2d')!;
+      contexto.drawImage(imagen, 0, 0);
+      const datos = contexto.getImageData(0, 0, lienzo.width, lienzo.height).data;
+      let total = 0;
+      for (let i = 0; i < datos.length; i += 4) {
+        if (Math.abs(datos[i] - color[0]) <= tolerancia && Math.abs(datos[i + 1] - color[1]) <= tolerancia && Math.abs(datos[i + 2] - color[2]) <= tolerancia) total++;
+      }
+      return total;
+    },
+    { base64: png.toString('base64'), color, tolerancia },
+  );
+}
+
+test('los tramos de red sin alimentador se dibujan en gris', async ({ page }) => {
+  await page.route(/\/mapa\/capas$/, (ruta) =>
+    ruta.fulfill({ json: [{ id: 6, nombre: 'Tramo BT Aereo', geometria: 'linea' }] }));
+  await page.goto('http://localhost:5173/');
+  const mapa = page.getByRole('application', { name: 'Mapa de Galápagos' });
+  await expect(mapa).toBeVisible();
+  await expect(page.locator('[data-listo="true"]')).toBeAttached();
+  // El poste 113152 está junto a calles cuya red principal no tiene alimentador asignado.
+  await page.getByPlaceholder(/Buscar código serial/).fill('113152');
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+  await page.waitForTimeout(12000);
+  const imagen = await mapa.screenshot();
+  const grises = await pixelesDeColor(page, imagen, [123, 135, 148], 6);
+  expect(grises).toBeGreaterThan(UMBRAL_GRIS);
 });
