@@ -40,8 +40,10 @@ describe('mapa de Geomática', () => {
     expect(validarArea({ minLon: NaN, minLat: 0, maxLon: 0, maxLat: 0 })).toContain('no es válida');
   });
 
-  it('tiene las 18 capas del mapa (sin tensores), con su geometría', () => {
-    expect(CAPAS_GIS).toHaveLength(18);
+  it('tiene las 12 capas que usa el sistema, sin las seis que se quitaron, con su geometría', () => {
+    expect(CAPAS_GIS).toHaveLength(12);
+    // Las capas que se quitaron del sistema no están en la lista.
+    for (const id of [0, 1, 2, 3, 4, 12]) expect(CAPAS_GIS.some((c) => c.id === id)).toBe(false);
     expect(CAPAS_GIS.find((c) => c.id === 11)?.nombre).toBe('Poste');
     expect(CAPAS_GIS.find((c) => c.id === 16)?.geometria).toBe('poligono');
   });

@@ -94,3 +94,38 @@ test('la leyenda de las redes tiene "Sin alimentador" y su filtro pide los tramo
     .poll(() => consultas.some((u) => u.includes("ALIMENTADORID IS NULL OR ALIMENTADORID NOT IN ('19SCB10T01')")))
     .toBe(true);
 });
+
+// La leyenda no muestra las capas que se quitaron del sistema (punto de carga, luminarias, seccionadores, puestos de
+// protección y puntos misceláneos), aunque el servidor las enviara.
+test('la leyenda solo lista postes, transformadores y redes, sin las capas quitadas', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('bitacora.token', 'token-simulado'));
+  await simularCatalogo(page);
+  await page.route(/\/auth\/perfil$/, (ruta) => ruta.fulfill({ json: { correo: 'tecnico@elecgalapagos.com.ec', rol: 'usuario' } }));
+  await page.route(/\/solicitudes(\?.*)?$/, (ruta) => ruta.fulfill({ json: [] }));
+  await page.route(/\/mapa\/capas$/, (ruta) =>
+    ruta.fulfill({
+      json: [
+        { id: 0, nombre: 'Punto de Carga', geometria: 'punto' },
+        { id: 1, nombre: 'Luminaria', geometria: 'punto' },
+        { id: 2, nombre: 'Seccionador Cuchilla', geometria: 'punto' },
+        { id: 3, nombre: 'Seccionador Fusible', geometria: 'punto' },
+        { id: 4, nombre: 'Puesto Protección Dinámico', geometria: 'punto' },
+        { id: 5, nombre: 'Puesto Transformación Distribución', geometria: 'punto' },
+        { id: 6, nombre: 'Tramo BT Aéreo', geometria: 'linea' },
+        { id: 11, nombre: 'Poste', geometria: 'punto' },
+        { id: 12, nombre: 'Puntos Misceláneos', geometria: 'punto' },
+      ],
+    }));
+  await page.route(/\/mapa\/simbologia$/, (ruta) => ruta.fulfill({ json: {} }));
+  await page.route(/\/mapa\/simbologia-personal$/, (ruta) => ruta.fulfill({ json: [] }));
+
+  await page.goto('http://localhost:5173/');
+  await page.getByRole('button', { name: 'Leyenda' }).click();
+  const leyenda = page.getByRole('region', { name: 'Leyenda del mapa' });
+  for (const nombre of ['Poste', 'Puesto Transformación Distribución', 'Tramo BT Aéreo']) {
+    await expect(leyenda.getByLabel(nombre, { exact: true })).toBeVisible();
+  }
+  for (const quitada of ['Punto de Carga', 'Luminaria', 'Seccionador Cuchilla', 'Seccionador Fusible', 'Puesto Protección Dinámico', 'Puntos Misceláneos']) {
+    await expect(leyenda.getByText(quitada)).toHaveCount(0);
+  }
+});
