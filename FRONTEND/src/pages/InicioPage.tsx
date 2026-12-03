@@ -3,7 +3,7 @@ import type { Usuario } from '../api/auth'
 import MapaSolicitud from '../components/MapaSolicitud'
 import MenuLateral, { type GrupoLateral } from '../components/MenuLateral'
 import CatalogoPage, { type TipoMaterial } from './CatalogoPage'
-import SolicitudesPage from './SolicitudesPage'
+import SolicitudesPage, { type FormularioSolicitud } from './SolicitudesPage'
 import CatalogoAdminPage from './CatalogoAdminPage'
 import UsuariosAdminPage from './UsuariosAdminPage'
 import SimbologiaAdminPage from './SimbologiaAdminPage'
@@ -25,6 +25,10 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
   const [poligonoVer, setPoligonoVer] = useState<[number, number][] | null>(null)
   // Área de trabajo marcada en el mapa principal: se lleva al formulario de solicitud.
   const [areaMarcada, setAreaMarcada] = useState<[number, number][] | null>(null)
+  // Formulario de solicitud a medio llenar: se conserva mientras se marca el área en el mapa.
+  const [borrador, setBorrador] = useState<FormularioSolicitud | null>(null)
+  // true mientras se marca el área para una solicitud que se estaba llenando: el mapa ofrece seguir con ella.
+  const [solicitudEnCurso, setSolicitudEnCurso] = useState(false)
   const esAdmin = usuario.rol === 'admin'
   // Áreas de trabajo marcadas, para la vista de visualizar áreas.
   const [areas, setAreas] = useState<AreaDeTrabajo[]>([])
@@ -91,11 +95,19 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
               onSolicitar={() => setVista('solicitar')}
             />
           )}
+          {vista === 'mapa' && solicitudEnCurso && poligonoVer === null && areaMarcada !== null && areaMarcada.length >= 3 && (
+            <button type="button" className="seguir-solicitud" onClick={() => setVista('solicitar')}>
+              Seguir con la solicitud
+            </button>
+          )}
           {vista === 'areas' && <MapaSolicitud soloVer poligono={null} areas={areas} onCambiar={() => undefined} />}
           {vista === 'catalogo' && (
             <CatalogoPage
               onSolicitar={(tipo) => {
                 setTipoElegido(tipo)
+                // Elegir un tipo en el catálogo empieza una solicitud nueva.
+                setBorrador(null)
+                setSolicitudEnCurso(false)
                 setVista('solicitar')
               }}
             />
@@ -115,11 +127,17 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
               vista="solicitar"
               inicial={tipoElegido ?? undefined}
               areaMarcada={areaMarcada}
+              borrador={borrador}
+              onBorrador={setBorrador}
               onMarcarArea={() => {
                 setPoligonoVer(null)
+                setSolicitudEnCurso(true)
                 setVista('mapa')
               }}
-              onEnviada={() => setAreaMarcada(null)}
+              onEnviada={() => {
+                setAreaMarcada(null)
+                setSolicitudEnCurso(false)
+              }}
             />
           )}
           {vista === 'cuentas' && esAdmin && <UsuariosAdminPage />}

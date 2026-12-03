@@ -30,7 +30,8 @@ interface LineaElemento extends ElementoSolicitud {
   clave: number
 }
 
-interface FormularioSolicitud {
+// Lo que se ha escrito en el formulario. Lo guarda la pantalla de inicio para no perderlo al ir al mapa a marcar el área.
+export interface FormularioSolicitud {
   proyecto: string
   nombreSolicitante: string
   detalles: string
@@ -262,11 +263,18 @@ interface Props {
   onMarcarArea?: () => void
   // Se avisa cuando la solicitud se registró, para limpiar el área marcada.
   onEnviada?: () => void
+  // Formulario a medio llenar que se retoma al volver del mapa, y aviso de cada cambio para guardarlo.
+  borrador?: FormularioSolicitud | null
+  onBorrador?: (formulario: FormularioSolicitud) => void
 }
 
-export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVerEnMapa, areaMarcada, onMarcarArea, onEnviada }: Props) {
+export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVerEnMapa, areaMarcada, onMarcarArea, onEnviada, borrador, onBorrador }: Props) {
   const { listo: catalogoListo } = useCatalogo()
-  const [formulario, setFormulario] = useState<FormularioSolicitud>(() => crearFormulario(inicial))
+  const [formulario, setFormulario] = useState<FormularioSolicitud>(() => borrador ?? crearFormulario(inicial))
+  // Cada cambio se guarda fuera de esta pantalla: al ir al mapa a marcar el área se desmonta y el formulario se perdería.
+  useEffect(() => {
+    onBorrador?.(formulario)
+  }, [formulario, onBorrador])
   const [enviando, setEnviando] = useState(false)
   const [mensaje, setMensaje] = useState<{ tipo: 'error' | 'exito'; texto: string } | null>(null)
   // Número de la última solicitud registrada, para descargar su reporte.
