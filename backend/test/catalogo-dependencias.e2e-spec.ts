@@ -33,6 +33,9 @@ const TRIFASICAS = [
   '1000 kVA', '1500 kVA', '2000 kVA', '2500 kVA',
 ];
 
+// Los transformadores también exigen elegir su tipo (grupo Tipos): estas pruebas piden siempre el mismo.
+const TIPO = 'transformador_trifasico_en_poste';
+
 // Grupos que dependen de otro: la capacidad de un transformador según sus fases.
 describe('Catálogo: opciones que dependen de otro grupo (e2e)', () => {
   let app: INestApplication<App>;
@@ -48,7 +51,10 @@ describe('Catálogo: opciones que dependen de otro grupo (e2e)', () => {
     ...cuerpo,
   });
   const pedir = (subcategoria: string | undefined, categoria = 'transformador') =>
-    request(app.getHttpServer()).post('/solicitudes').set(con(tokenUsuario)).send(solicitud({ categoria, subcategoria }));
+    request(app.getHttpServer())
+      .post('/solicitudes')
+      .set(con(tokenUsuario))
+      .send(solicitud({ categoria, subcategoria: categoria === 'transformador' ? [subcategoria, TIPO].filter(Boolean).join(',') : subcategoria }));
   const post = (ruta: string, cuerpo: object) =>
     request(app.getHttpServer()).post(ruta).set(con(tokenAdmin)).send(cuerpo);
   const quitar = (ruta: string) => request(app.getHttpServer()).delete(ruta).set(con(tokenAdmin));
@@ -117,7 +123,7 @@ describe('Catálogo: opciones que dependen de otro grupo (e2e)', () => {
       for (const etiqueta of MONOFASICAS) {
         const valor = etiqueta.replace('.', '_').replace(' ', '_').toLowerCase();
         const res = await pedir(`monofasico,${valor}`).expect(201);
-        expect(res.body[0].subcategoria).toBe(`monofasico,${valor}`);
+        expect(res.body[0].subcategoria).toBe(`monofasico,${valor},${TIPO}`);
       }
       for (const etiqueta of TRIFASICAS) {
         const valor = etiqueta.replace('.', '_').replace(' ', '_').toLowerCase();
@@ -147,10 +153,10 @@ describe('Catálogo: opciones que dependen de otro grupo (e2e)', () => {
       expect(soloTrifasicas).toHaveLength(TRIFASICAS.length);
       expect(soloTrifasicas.every((s) => s.subcategoria.startsWith('trifasico,'))).toBe(true);
       // 15 kVA se pidió una vez como monofásico y una como trifásico.
-      expect((await filtrar('15_kva')).map((s) => s.subcategoria).sort()).toEqual(['monofasico,15_kva', 'trifasico,15_kva']);
-      expect((await filtrar('trifasico,15_kva')).map((s) => s.subcategoria)).toEqual(['trifasico,15_kva']);
+      expect((await filtrar('15_kva')).map((s) => s.subcategoria).sort()).toEqual([`monofasico,15_kva,${TIPO}`, `trifasico,15_kva,${TIPO}`]);
+      expect((await filtrar('trifasico,15_kva')).map((s) => s.subcategoria)).toEqual([`trifasico,15_kva,${TIPO}`]);
       // O dentro del grupo de capacidad, Y entre fase y capacidad.
-      expect((await filtrar('trifasico,5_kva,30_kva')).map((s) => s.subcategoria)).toEqual(['trifasico,30_kva']);
+      expect((await filtrar('trifasico,5_kva,30_kva')).map((s) => s.subcategoria)).toEqual([`trifasico,30_kva,${TIPO}`]);
     });
 
     it('quitar una fase deja de aceptar sus capacidades; las solicitudes anteriores se conservan', async () => {

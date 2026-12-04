@@ -30,7 +30,7 @@ describe('Panel de administración de solicitudes (e2e)', () => {
   // Opción completa de cada categoría que tiene grupos obligatorios.
   const SUBCATEGORIA_DE: Record<string, string> = {
     poste: '12m,hormigon',
-    transformador: 'trifasico,300_kva',
+    transformador: 'trifasico,300_kva,transformador_trifasico_en_poste',
     pozo: 'tapa_metal',
   };
 

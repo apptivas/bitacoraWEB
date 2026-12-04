@@ -108,6 +108,25 @@ export const CATALOGO_INICIAL: CategoriaInicial[] = [
           { valor: '2500_kva', etiqueta: '2500 kVA', padres: ['trifasico'] },
         ],
       },
+      // Tipos de instalación del transformador (banco, padmounted o convencional; en cabina, en poste o exterior).
+      {
+        clave: 'tipos',
+        etiqueta: 'Tipos',
+        opciones: [
+          { valor: 'banco_de_2_transformadores_en_cabina', etiqueta: 'Banco de 2 Transformadores en Cabina' },
+          { valor: 'banco_de_2_transformadores_en_poste', etiqueta: 'Banco de 2 Transformadores en Poste' },
+          { valor: 'banco_de_3_transformadores_en_cabina', etiqueta: 'Banco de 3 Transformadores en Cabina' },
+          { valor: 'banco_de_3_transformadores_en_poste', etiqueta: 'Banco de 3 Transformadores en Poste' },
+          { valor: 'padmounted_monofasico_en_cabina', etiqueta: 'Padmounted Monofásico en Cabina' },
+          { valor: 'padmounted_monofasico_exterior', etiqueta: 'Padmounted Monofásico Exterior' },
+          { valor: 'padmounted_trifasico_en_cabina', etiqueta: 'Padmounted Trifásico en Cabina' },
+          { valor: 'padmounted_trifasico_exterior', etiqueta: 'Padmounted Trifásico Exterior' },
+          { valor: 'transformador_monofasico_en_cabina', etiqueta: 'Transformador Monofásico en Cabina' },
+          { valor: 'transformador_monofasico_en_poste', etiqueta: 'Transformador Monofásico en Poste' },
+          { valor: 'transformador_trifasico_en_cabina', etiqueta: 'Transformador Trifásico en Cabina' },
+          { valor: 'transformador_trifasico_en_poste', etiqueta: 'Transformador Trifásico en Poste' },
+        ],
+      },
     ],
   },
   {

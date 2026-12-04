@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CATALOGO_INICIAL } from './catalogo-inicial';
+import { CATALOGO_INICIAL, type CategoriaInicial } from './catalogo-inicial';
 import {
   GrupoVigente,
   Numeracion,
@@ -94,9 +94,13 @@ export class CatalogoService implements OnModuleInit {
     private readonly opciones: Repository<OpcionCatalogoEntity>,
   ) {}
 
-  // Primera vez: carga la clasificación inicial. Después, la base manda.
+  // Primera vez: carga la clasificación inicial. Después, la base manda: solo se agregan los grupos nuevos del catálogo
+  // inicial que esta base todavía no tiene (por ejemplo, los Tipos de transformador).
   async onModuleInit(): Promise<void> {
-    if ((await this.categorias.count()) > 0) return;
+    if ((await this.categorias.count()) > 0) {
+      await this.completarGruposFaltantes();
+      return;
+    }
     for (const [i, cat] of CATALOGO_INICIAL.entries()) {
       await this.categorias.save(
         this.categorias.create({
@@ -111,29 +115,61 @@ export class CatalogoService implements OnModuleInit {
       );
       const idsDeGrupos = new Map<string, number>();
       for (const [j, grupo] of cat.grupos.entries()) {
-        const guardado = await this.grupos.save(
-          this.grupos.create({
-            categoria: cat.clave,
-            clave: grupo.clave,
-            etiqueta: grupo.etiqueta,
-            activo: true,
-            orden: j + 1,
-            dependeDeGrupoId: grupo.dependeDe ? (idsDeGrupos.get(grupo.dependeDe) ?? null) : null,
-          }),
+        idsDeGrupos.set(grupo.clave, await this.sembrarGrupo(cat.clave, grupo, j + 1, idsDeGrupos));
+      }
+    }
+  }
+
+  // Guarda un grupo del catálogo inicial con sus opciones y devuelve su id. Las opciones cuyo valor ya existe en otro
+  // grupo se omiten (el valor es único en todo el catálogo).
+  private async sembrarGrupo(
+    categoria: string,
+    grupo: CategoriaInicial['grupos'][number],
+    orden: number,
+    idsDeGrupos: Map<string, number>,
+  ): Promise<number> {
+    const guardado = await this.grupos.save(
+      this.grupos.create({
+        categoria,
+        clave: grupo.clave,
+        etiqueta: grupo.etiqueta,
+        activo: true,
+        orden,
+        dependeDeGrupoId: grupo.dependeDe ? (idsDeGrupos.get(grupo.dependeDe) ?? null) : null,
+      }),
+    );
+    const existentes = new Set((await this.opciones.find()).map((o) => o.valor));
+    let k = 0;
+    for (const opcion of grupo.opciones) {
+      if (existentes.has(opcion.valor)) continue;
+      await this.opciones.save(
+        this.opciones.create({
+          grupoId: guardado.id,
+          valor: opcion.valor,
+          etiqueta: opcion.etiqueta,
+          activa: true,
+          orden: ++k,
+          padres: opcion.padres?.length ? opcion.padres : null,
+        }),
+      );
+    }
+    return guardado.id;
+  }
+
+  // Base ya creada: agrega los grupos del catálogo inicial que le faltan, al final de su categoría. Se reconoce un grupo
+  // por su clave o por su nombre, para no duplicar uno que el administrador ya creó (aunque lo haya desactivado).
+  private async completarGruposFaltantes(): Promise<void> {
+    for (const cat of CATALOGO_INICIAL) {
+      if (!(await this.categorias.findOneBy({ clave: cat.clave }))) continue;
+      const delaCategoria = await this.grupos.find({ where: { categoria: cat.clave } });
+      const idsDeGrupos = new Map(delaCategoria.map((g) => [g.clave, g.id]));
+      let orden = delaCategoria.reduce((mayor, g) => Math.max(mayor, g.orden), 0);
+      for (const grupo of cat.grupos) {
+        const yaExiste = delaCategoria.some(
+          (g) => g.clave === grupo.clave || normalizarNombre(g.etiqueta) === normalizarNombre(grupo.etiqueta),
         );
-        idsDeGrupos.set(grupo.clave, guardado.id);
-        for (const [k, opcion] of grupo.opciones.entries()) {
-          await this.opciones.save(
-            this.opciones.create({
-              grupoId: guardado.id,
-              valor: opcion.valor,
-              etiqueta: opcion.etiqueta,
-              activa: true,
-              orden: k + 1,
-              padres: opcion.padres?.length ? opcion.padres : null,
-            }),
-          );
-        }
+        if (yaExiste) continue;
+        idsDeGrupos.set(grupo.clave, await this.sembrarGrupo(cat.clave, grupo, ++orden, idsDeGrupos));
       }
     }
   }

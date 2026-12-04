@@ -293,3 +293,22 @@ describe('normalizarNombre', () => {
     expect(normalizarNombre('Pozos de Inspección')).toBe(normalizarNombre('pozos de inspeccion'));
   });
 });
+
+describe('Tipos de transformador del catálogo inicial', () => {
+  const tipos = CATALOGO_INICIAL.find((c) => c.clave === 'transformador')?.grupos.find((g) => g.clave === 'tipos');
+
+  it('es un grupo independiente llamado Tipos, con los 12 tipos', () => {
+    expect(tipos?.etiqueta).toBe('Tipos');
+    expect(tipos?.dependeDe).toBeUndefined();
+    expect(tipos?.opciones).toHaveLength(12);
+  });
+
+  it('cada valor es el que el sistema genera desde el nombre, cabe en 40 caracteres y no se repite en el catálogo', () => {
+    for (const o of tipos?.opciones ?? []) {
+      expect(o.valor).toBe(claveDesdeNombre(o.etiqueta));
+      expect(o.valor.length).toBeLessThanOrEqual(40);
+    }
+    const valores = CATALOGO_INICIAL.flatMap((c) => c.grupos.flatMap((g) => g.opciones.map((o) => o.valor)));
+    expect(new Set(valores).size).toBe(valores.length);
+  });
+});

@@ -17,7 +17,7 @@ export class SolicitudEntity {
   @Column({ type: 'varchar', length: 40, default: '' })
   categoria!: string;
 
-  @Column({ type: 'varchar', length: 30, nullable: true })
+  @Column({ type: 'varchar', length: 120, nullable: true })
   subcategoria!: string | null;
 
   @Column({ type: 'integer' })

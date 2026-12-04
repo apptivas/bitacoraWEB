@@ -159,7 +159,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
     const trafo = await crear(tokenA, {
       ...solicitudValida,
       categoria: 'transformador',
-      subcategoria: 'trifasico,300_kva',
+      subcategoria: 'trifasico,300_kva,transformador_trifasico_en_poste',
       cantidad: 2,
     }).expect(201);
     expect(trafo.body.map((s: { codigo: string }) => s.codigo)).toEqual(['EEPG2062', 'EEPG2063']);
@@ -190,7 +190,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
       proyecto: 'Proyecto de prueba', nombreSolicitante: 'Técnico de Prueba',
       elementos: [
         { categoria: 'poste', subcategoria: '12m,hormigon', cantidad: 2 },
-        { categoria: 'transformador', subcategoria: 'trifasico,300_kva', cantidad: 1 },
+        { categoria: 'transformador', subcategoria: 'trifasico,300_kva,transformador_trifasico_en_poste', cantidad: 1 },
       ],
     }).expect(201);
 
@@ -238,7 +238,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
       proyecto: 'Proyecto de prueba', nombreSolicitante: 'Técnico de Prueba',
       elementos: [
         { categoria: 'poste', subcategoria: '12m,hormigon', cantidad: 600 },
-        { categoria: 'transformador', subcategoria: 'trifasico,300_kva', cantidad: 600 },
+        { categoria: 'transformador', subcategoria: 'trifasico,300_kva,transformador_trifasico_en_poste', cantidad: 600 },
       ],
     }).expect(400);
   });
@@ -357,7 +357,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
   });
 
   it('filtra el historial por categoría y subcategoría, con la misma regla que el inventario', async () => {
-    await crear(tokenA, { ...solicitudValida, categoria: 'transformador', subcategoria: 'trifasico,300_kva', cantidad: 1 }).expect(201);
+    await crear(tokenA, { ...solicitudValida, categoria: 'transformador', subcategoria: 'trifasico,300_kva,transformador_trifasico_en_poste', cantidad: 1 }).expect(201);
 
     const solo = await request(app.getHttpServer())
       .get('/solicitudes/todas?categoria=transformador')
@@ -379,13 +379,13 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
       .expect(400);
 
     // Filtrar por la fase o por la capacidad encuentra el mismo transformador.
-    for (const filtro of ['trifasico', '300_kva', 'trifasico,300_kva']) {
+    for (const filtro of ['trifasico', '300_kva', 'transformador_trifasico_en_poste', 'trifasico,300_kva,transformador_trifasico_en_poste']) {
       const propias = await request(app.getHttpServer())
         .get(`/solicitudes?subcategoria=${filtro}`)
         .set('Authorization', `Bearer ${tokenA}`)
         .expect(200);
       expect(propias.body.length).toBeGreaterThanOrEqual(1);
-      expect(propias.body.every((s: { subcategoria: string }) => s.subcategoria === 'trifasico,300_kva')).toBe(true);
+      expect(propias.body.every((s: { subcategoria: string }) => s.subcategoria === 'trifasico,300_kva,transformador_trifasico_en_poste')).toBe(true);
     }
     // Una capacidad que ese transformador no tiene no lo encuentra.
     const otra = await request(app.getHttpServer())
