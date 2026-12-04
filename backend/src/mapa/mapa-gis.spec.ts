@@ -64,7 +64,7 @@ describe('polígono de una solicitud', () => {
   });
 
   it('resume el polígono para correos y tablas', () => {
-    expect(resumenPoligono(null)).toBe('Por marcar en el mapa');
+    expect(resumenPoligono(null)).toBe('Sin área marcada');
     expect(resumenPoligono([[-0.74, -90.31], [-0.75, -90.31], [-0.75, -90.32]])).toBe('3 puntos marcados');
   });
 });

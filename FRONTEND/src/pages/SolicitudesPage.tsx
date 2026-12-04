@@ -196,7 +196,7 @@ function TablaSolicitudes({
                 <td className="numero">{total}</td>
                 <td>{FECHA.format(new Date(primera.creadoEn))}</td>
                 <td>{primera.detalles || '—'}</td>
-                <td>{primera.poligono?.length ? `${primera.poligono.length} puntos` : <span className="sub">Por marcar en el mapa</span>}</td>
+                <td>{primera.poligono?.length ? `${primera.poligono.length} puntos` : <span className="sub">Sin área marcada</span>}</td>
                 <td>
                   {grupo.numero ? (
                     <button type="button" className="boton-texto" onClick={(e) => { e.stopPropagation(); void descargarDesde(grupo.numero as string) }}>
@@ -470,7 +470,8 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
         nombreSolicitante: formulario.nombreSolicitante.trim(),
         detalles: formulario.detalles,
         elementos: formulario.elementos.map(({ categoria, subcategoria, cantidad }) => ({ categoria, subcategoria, cantidad })),
-        poligono: areaMarcada ?? null,
+        // El área es opcional: con menos de 3 puntos no forma un área y la solicitud va sin ella.
+        poligono: areaMarcada && areaMarcada.length >= 3 ? areaMarcada : null,
       })
       setFormulario(crearFormulario())
       onEnviada?.()
@@ -687,7 +688,11 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
                   </>
                 ) : (
                   <>
-                    <p className="sub">Todavía no marcaste un área de trabajo. Se marca en el mapa principal.</p>
+                    <p className="sub">
+                      {areaMarcada && areaMarcada.length > 0
+                        ? `Marcaste ${areaMarcada.length} ${areaMarcada.length === 1 ? 'punto' : 'puntos'}: hacen falta al menos 3 para formar un área. Si envías la solicitud así, irá sin área.`
+                        : 'El área de trabajo es opcional: puedes enviar la solicitud sin marcarla. Si quieres, márcala en el mapa principal.'}
+                    </p>
                     <button type="button" className="boton-contorno" onClick={() => onMarcarArea?.()}>
                       Marcar el área en el mapa principal
                     </button>

@@ -147,7 +147,7 @@ export function generarComprobante(datos: DatosComprobante): Promise<Buffer> {
         documento.font('Helvetica').fontSize(9).text(`${String(i + 1).padStart(3, ' ')}.   ${lat.toFixed(6)}, ${lon.toFixed(6)}`);
       });
     } else {
-      campo('Área marcada', 'Por marcar en el mapa');
+      campo('Área marcada', 'Sin área marcada');
     }
 
     // Las especificaciones de marcado van al final, para no cortar la lectura de los códigos.

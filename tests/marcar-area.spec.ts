@@ -78,11 +78,11 @@ test('Solicitar lleva al formulario con el área ya marcada en un minimapa sin f
   await expect(page.getByRole('toolbar', { name: 'Marcar área de trabajo' })).toHaveAttribute('data-puntos', '3');
 });
 
-test('sin área marcada, el formulario invita a marcarla en el mapa principal', async ({ page }) => {
+test('sin área marcada, el formulario dice que el área es opcional e invita a marcarla', async ({ page }) => {
   await prepararInicio(page);
   await page.getByRole('button', { name: 'SOLICITUDES' }).click();
   await page.getByText('Solicitar elementos', { exact: true }).click();
-  await expect(page.getByText('Todavía no marcaste un área de trabajo.')).toBeVisible();
+  await expect(page.getByText('El área de trabajo es opcional: puedes enviar la solicitud sin marcarla.')).toBeVisible();
   await page.getByRole('button', { name: 'Marcar el área en el mapa principal' }).click();
   await expect(page.getByRole('toolbar', { name: 'Marcar área de trabajo' })).toBeVisible();
 });

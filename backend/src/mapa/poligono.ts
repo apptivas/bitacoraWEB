@@ -38,6 +38,6 @@ export function validarPoligono(valor: unknown): Vertice[] | null {
 
 // Texto corto para correos y tablas: "5 puntos marcados".
 export function resumenPoligono(poligono: Vertice[] | null): string {
-  if (!poligono) return 'Por marcar en el mapa';
+  if (!poligono) return 'Sin área marcada';
   return `${poligono.length} puntos marcados`;
 }
