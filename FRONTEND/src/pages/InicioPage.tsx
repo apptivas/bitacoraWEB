@@ -4,6 +4,7 @@ import logo from '../assets/logo-elecgalapagos.png'
 import { filtrarAreas, SIN_FILTRO, type FiltroAreas } from '../api/filtroAreas'
 import { pedirEnlaceGbd } from '../api/gbd'
 import FiltroAreasBarra from '../components/FiltroAreas'
+import AvisoInicial from '../components/AvisoInicial'
 import { IconoVolver } from '../components/Iconos'
 import MapaSolicitud from '../components/MapaSolicitud'
 import MenuLateral, { type GrupoLateral } from '../components/MenuLateral'
@@ -18,13 +19,16 @@ import { listarAreasDeTrabajo, type AreaDeTrabajo } from '../api/solicitudes'
 interface Props {
   usuario: Usuario
   onCerrarSesion: () => void
+  // Verdadero justo después de iniciar sesión: abre la ventana de bienvenida.
+  avisoInicial?: boolean
 }
 
 type Vista = 'mapa' | 'areas' | 'catalogo' | 'historial' | 'solicitar' | 'contacto' | 'cuentas' | 'catalogo-admin' | 'simbologia'
 
 // Pantalla principal: el mapa de Galápagos a pantalla completa y, a la derecha, la barra de secciones.
-export default function InicioPage({ usuario, onCerrarSesion }: Props) {
+export default function InicioPage({ usuario, avisoInicial = false, onCerrarSesion }: Props) {
   const [vista, setVista] = useState<Vista>('mapa')
+  const [mostrarAviso, setMostrarAviso] = useState(avisoInicial)
   // Tipo elegido en el catálogo, para abrir Solicitar ya rellenado.
   const [tipoElegido, setTipoElegido] = useState<TipoMaterial | null>(null)
   // Área de una solicitud que se abre desde el historial.
@@ -95,6 +99,7 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
 
   return (
     <main className="pagina-inicio">
+      {mostrarAviso && <AvisoInicial onCerrar={() => setMostrarAviso(false)} />}
       <header className="barra">
         <button type="button" className="barra-marca" aria-label="Mapa Principal" title="Mapa Principal" onClick={irAlMapa}>
           <img className="barra-logo" src={logo} alt="ElecGalápagos S.A." />

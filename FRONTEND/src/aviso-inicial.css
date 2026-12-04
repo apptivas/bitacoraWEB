@@ -1,0 +1,88 @@
+/* Ventana modal de bienvenida: fondo que oscurece la pantalla y tarjeta centrada en ambos ejes. */
+.aviso-inicial-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgb(31 45 74 / 0.4);
+  animation: aviso-inicial-fondo 180ms ease-out;
+}
+
+.aviso-inicial {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 40px 32px 32px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  text-align: center;
+  animation: aviso-inicial-entrada 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.aviso-inicial-icono {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.aviso-inicial-texto {
+  margin: 0;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.aviso-inicial-cerrar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+
+.aviso-inicial-cerrar:hover {
+  background: var(--surface-sunken);
+}
+
+@keyframes aviso-inicial-fondo {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes aviso-inicial-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aviso-inicial-fondo,
+  .aviso-inicial {
+    animation: none;
+  }
+}
