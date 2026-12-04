@@ -8,7 +8,7 @@ import {
   type RespuestaSesion,
 } from '../api/auth'
 import { cargarTurnstile } from '../api/turnstile'
-import logo from '../assets/logo-elecgalapagos.png'
+import Logo from '../components/Logo'
 import RecuperarClave from '../components/RecuperarClave'
 import { AYUDA_CLAVE_NUEVA, claveNuevaValida, LONGITUD_MAXIMA_CLAVE, MENSAJE_CLAVE_INVALIDA } from '../api/reglasClave'
 
@@ -176,7 +176,7 @@ export default function LoginPage({ onSesionIniciada }: Props) {
     <main className="pagina-login">
       <section className="tarjeta" aria-labelledby="titulo-login">
         <header className="cabecera">
-          <img className="logo-login" src={logo} alt="ElecGalápagos S.A." />
+          <Logo className="logo-login" ancho={232} conNombre />
           <h1 id="titulo-login">ETIQUETADO DE ELEMENTOS ELECTRICOS</h1>
           <p className="subtitulo">Registro de códigos seriales · ELECGALAPAGOS</p>
         </header>

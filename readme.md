@@ -8,7 +8,7 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
 - **Sistema de diseño (frontend):** paleta de blanco, azul marino claro y naranja pastel, sin degradados, y tipografía Satoshi variable (Fontshare, `FRONTEND/src/fonts/Satoshi-Variable.woff2`).
   - Los tokens (colores, espacios, radios, sombras y fuentes) están en `FRONTEND/src/tokens.css` y salen del sistema de diseño publicado como artefacto. `index.css` lo importa y conserva los nombres antiguos de las variables (`--azul`, `--texto`, `--borde`…) apuntando a los tokens, así que las hojas de cada pantalla se pintan con la misma paleta.
   - Acciones principales en azul marino (`--primary`), resaltes en naranja pastel (`--accent`), bordes de control con contraste 3:1 y anillo de foco sólido.
-  - Pantalla de ingreso y barra superior con el logotipo de ElecGalápagos (`FRONTEND/src/assets/logo-elecgalapagos.png`, con fondo transparente). Los iconos son SVG de contorno (`components/Iconos.tsx`); ya no hay emojis ni glifos como iconos.
+  - Pantalla de ingreso y barra superior con la silueta azul del logotipo de ElecGalápagos, sin el lema (`FRONTEND/src/components/Logo.tsx`, dibujo SVG en línea que usa los tokens de color y la fuente Satoshi). Los iconos son SVG de contorno (`components/Iconos.tsx`); ya no hay emojis ni glifos como iconos.
   - El mapa conserva los colores de su simbología (marcador y áreas en verde).
 
 - **Base del backend (NestJS + TypeORM + SQLite):** la API arranca desde `backend/` y guarda los datos en `SLQLITE/data/bitacora.sqlite`. El esquema se crea automáticamente al iniciar. La conexión TypeORM ↔ SQLite se verifica con `npm run test:e2e` (prueba en base en memoria).
