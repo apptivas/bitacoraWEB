@@ -177,8 +177,8 @@ export default function LoginPage({ onSesionIniciada }: Props) {
       <section className="tarjeta" aria-labelledby="titulo-login">
         <header className="cabecera">
           <img className="logo-login" src={logo} alt="ElecGalápagos S.A." />
-          <h1 id="titulo-login">Bitácora de elementos</h1>
-          <p className="subtitulo">Registro de códigos seriales · ElecGalápagos</p>
+          <h1 id="titulo-login">ETIQUETADO DE ELEMENTOS ELECTRICOS</h1>
+          <p className="subtitulo">Registro de códigos seriales · ELECGALAPAGOS</p>
         </header>
 
         {/* Las pestañas siempre se ven: también son la salida de la pantalla de recuperar la contraseña. */}
