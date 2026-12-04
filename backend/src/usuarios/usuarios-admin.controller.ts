@@ -42,6 +42,19 @@ function motivoParaNoDeshabilitar(
   return null;
 }
 
+// Quién puede restablecer la contraseña de una cuenta: cualquier administrador, salvo la propia (para eso está
+// "¿Olvidaste tu contraseña?") y la de la principal; a otro administrador solo la restablece la principal. Devuelve el
+// motivo si no puede, o null.
+function motivoParaNoRestablecer(
+  quien: { correo: string; esPrincipal: boolean },
+  objetivo: { correo: string; rol: string },
+): string | null {
+  if (objetivo.correo === quien.correo) return 'Para cambiar tu propia contraseña usa "¿Olvidaste tu contraseña?" en el inicio de sesión.';
+  if (esAdministradorPrincipal(objetivo.correo)) return 'La contraseña del administrador principal no se puede restablecer desde aquí.';
+  if (objetivo.rol === 'admin' && !quien.esPrincipal) return 'Solo el administrador principal puede restablecer la contraseña de otro administrador.';
+  return null;
+}
+
 // Gestión de cuentas: solo las cuentas con rol admin llegan aquí.
 @Controller('admin/usuarios')
 @UseGuards(JwtAuthGuard)
@@ -67,19 +80,29 @@ export class UsuariosAdminController {
         puedeCambiarRol: soyPrincipal && !esPrincipal,
         // Habilitar de nuevo una cuenta deshabilitada sigue las mismas reglas.
         puedeDeshabilitar: motivoParaNoDeshabilitar(quien, c) === null,
+        // Solo las cuentas activas tienen contraseña que restablecer.
+        puedeRestablecerClave: c.estado === 'activa' && motivoParaNoRestablecer(quien, c) === null,
       };
     });
   }
 
-  // Crea una cuenta de usuario con solo su correo. Queda pendiente: su dueño la activa desde "Crear cuenta".
-  @Post()
-  crear(@Req() req: PeticionAutenticada, @Body() body: unknown) {
+  // Ayuda a un usuario que olvidó su contraseña: genera una temporal, se la envía por correo y se la devuelve al
+  // administrador una sola vez. Mismas reglas que deshabilitar (no la propia, no la principal, a otro administrador solo
+  // la principal) y solo sobre cuentas activas.
+  @Post(':correo/restablecer-clave')
+  async restablecerClave(@Req() req: PeticionAutenticada, @Param('correo') correo: string) {
     exigirAdministrador(req);
-    const { correo } = (body ?? {}) as { correo?: unknown };
-    if (typeof correo !== 'string') {
-      throw new BadRequestException('Debes enviar el correo.');
+    const correoNormalizado = correo.trim().toLowerCase();
+    const objetivo = await this.usuarios.buscarPorCorreo(correoNormalizado);
+    if (!objetivo) {
+      throw new NotFoundException('No existe una cuenta con ese correo.');
     }
-    return this.auth.crearCuentaDeUsuario(correo, req.usuario!.sub);
+    const motivo = motivoParaNoRestablecer(
+      { correo: req.usuario!.sub, esPrincipal: esAdministradorPrincipal(req.usuario!.sub) },
+      objetivo,
+    );
+    if (motivo) throw new ForbiddenException(motivo);
+    return this.auth.restablecerClaveDeCuenta(correoNormalizado);
   }
 
   // Deshabilita o vuelve a habilitar una cuenta. Una cuenta deshabilitada no puede ingresar y sus sesiones dejan de servir.

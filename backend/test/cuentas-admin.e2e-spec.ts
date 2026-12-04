@@ -24,8 +24,8 @@ const PRINCIPAL = 'principal.cuentas@gmail.com';
 const CLAVE = 'ClaveSegura1';
 const MENSAJE_DESHABILITADA = 'Tu cuenta está deshabilitada. Comunícate con el administrador (opción "Contacto").';
 
-// Administración de cuentas: crear una cuenta de usuario y deshabilitarla o habilitarla.
-describe('Crear y deshabilitar cuentas (e2e)', () => {
+// Administración de cuentas: restablecer la contraseña de un usuario y deshabilitar o habilitar cuentas.
+describe('Restablecer contraseñas y deshabilitar cuentas (e2e)', () => {
   let app: INestApplication<App>;
   let datos: DataSource;
   let tokenPrincipal: string;
@@ -39,8 +39,6 @@ describe('Crear y deshabilitar cuentas (e2e)', () => {
   const OTRO_ADMIN = 'otro.admin@elecgalapagos.com.ec';
 
   const con = (token: string) => ({ Authorization: `Bearer ${token}` });
-  const crear = (token: string, cuerpo: unknown) =>
-    request(app.getHttpServer()).post('/admin/usuarios').set(con(token)).send(cuerpo as object);
   const habilitada = (token: string, correo: string, valor: unknown) =>
     request(app.getHttpServer())
       .patch(`/admin/usuarios/${encodeURIComponent(correo)}/habilitada`)
@@ -57,8 +55,6 @@ describe('Crear y deshabilitar cuentas (e2e)', () => {
   const iniciarSesion = (correo: string, clave = CLAVE) =>
     request(app.getHttpServer()).post('/auth/login').send({ correo, clave });
   const perfil = (token: string) => request(app.getHttpServer()).get('/auth/perfil').set(con(token));
-  const invitacionesA = (correo: string) =>
-    correosDePrueba.filter((c) => c.destinatario === correo && c.asunto.includes('Te crearon una cuenta'));
 
   beforeAll(async () => {
     // Restricción de dominio activa, con una cuenta principal externa.
@@ -112,108 +108,127 @@ describe('Crear y deshabilitar cuentas (e2e)', () => {
     jest.restoreAllMocks();
   });
 
-  describe('crear una cuenta', () => {
+  describe('restablecer la contraseña de una cuenta', () => {
+    const OLVIDADIZA = 'olvidadiza@elecgalapagos.com.ec';
+    const restablecer = (token: string, correo: string) =>
+      request(app.getHttpServer()).post(`/admin/usuarios/${encodeURIComponent(correo)}/restablecer-clave`).set(con(token));
+    const correosDeClaveA = (correo: string) =>
+      correosDePrueba.filter((c) => c.destinatario === correo && c.asunto.includes('Tu contraseña temporal'));
+
+    beforeAll(async () => {
+      await registrarCuentaDePrueba(app, OLVIDADIZA, CLAVE);
+    });
+
     it('exige sesión y ser administrador', async () => {
-      await request(app.getHttpServer()).post('/admin/usuarios').send({ correo: 'nuevo@elecgalapagos.com.ec' }).expect(401);
-      await crear(tokenAna, { correo: 'nuevo@elecgalapagos.com.ec' }).expect(403);
-      expect(await datos.getRepository(UsuarioEntity).findOneBy({ correo: 'nuevo@elecgalapagos.com.ec' })).toBeNull();
+      await request(app.getHttpServer()).post(`/admin/usuarios/${OLVIDADIZA}/restablecer-clave`).expect(401);
+      await restablecer(tokenAna, OLVIDADIZA).expect(403);
+      await iniciarSesion(OLVIDADIZA).expect(200);
     });
 
-    it('crea una cuenta pendiente con solo el correo y le avisa con los pasos para activarla', async () => {
-      const correo = 'carla@elecgalapagos.com.ec';
-      const res = await crear(tokenPrincipal, { correo }).expect(201);
-      expect(res.body).toEqual({ correo, rol: 'usuario', estado: 'pendiente', invitacionEnviada: true });
+    it('genera una contraseña temporal válida, se la envía por correo y la entrega al administrador', async () => {
+      const res = await restablecer(tokenOtroAdmin, OLVIDADIZA).expect(201);
+      expect(res.body).toMatchObject({ correo: OLVIDADIZA, correoEnviado: true });
+      const temporal = res.body.claveTemporal as string;
+      expect(temporal).toMatch(/^[A-Za-z0-9]{10}$/);
 
-      const aviso = invitacionesA(correo);
-      expect(aviso).toHaveLength(1);
-      expect(aviso[0].mensaje).toContain(`El administrador ${PRINCIPAL} te creó una cuenta`);
-      expect(aviso[0].mensaje).toContain('"Crear cuenta"');
-      // No lleva contraseñas ni códigos: el dueño los obtiene al activar la cuenta.
-      expect(aviso[0].mensaje).not.toMatch(/\d{6}/);
+      const correos = correosDeClaveA(OLVIDADIZA);
+      expect(correos).toHaveLength(1);
+      expect(correos[0].mensaje).toContain(temporal);
+      expect(correos[0].mensaje).toContain('"¿Olvidaste tu contraseña?"');
 
-      const guardada = await datos.getRepository(UsuarioEntity).findOneByOrFail({ correo });
-      expect(guardada).toMatchObject({ correoVerificado: false, habilitada: true, rol: 'usuario', claveHash: '' });
+      // La anterior deja de servir y la temporal entra.
+      const vieja = await iniciarSesion(OLVIDADIZA).expect(401);
+      expect(vieja.body.message).toBe('Correo o contraseña incorrectos.');
+      await iniciarSesion(OLVIDADIZA, temporal).expect(200);
     });
 
-    it('la cuenta nueva aparece en la lista como pendiente', async () => {
-      const cuenta = (await listar(tokenPrincipal)).find((c) => c.correo === 'carla@elecgalapagos.com.ec');
-      expect(cuenta).toMatchObject({ rol: 'usuario', estado: 'pendiente', habilitada: true });
+    it('cada vez genera una contraseña distinta', async () => {
+      const a = (await restablecer(tokenPrincipal, OLVIDADIZA).expect(201)).body.claveTemporal as string;
+      const b = (await restablecer(tokenPrincipal, OLVIDADIZA).expect(201)).body.claveTemporal as string;
+      expect(a).not.toBe(b);
+      await iniciarSesion(OLVIDADIZA, a).expect(401);
+      await iniciarSesion(OLVIDADIZA, b).expect(200);
     });
 
-    it('mientras no se active, no puede ingresar', async () => {
-      const res = await iniciarSesion('carla@elecgalapagos.com.ec').expect(403);
-      expect(res.body.message).toContain('todavía no está habilitada');
+    it('el correo de la ruta no distingue mayúsculas ni espacios', async () => {
+      const res = await restablecer(tokenPrincipal, ` ${OLVIDADIZA.toUpperCase()} `).expect(201);
+      expect(res.body.correo).toBe(OLVIDADIZA);
     });
 
-    it('el dueño la activa desde "Crear cuenta": recibe su código, elige su contraseña y entra como usuario común', async () => {
-      const correo = 'carla@elecgalapagos.com.ec';
-      await solicitarRegistroDePrueba(app, correo).expect(200);
-      const res = await confirmarRegistroDePrueba(app, correo, codigoDeVerificacionEnviadoA(correo), CLAVE).expect(201);
-      expect(res.body.usuario).toEqual({ correo, rol: 'usuario' });
-      await iniciarSesion(correo).expect(200);
-      expect((await listar(tokenPrincipal)).find((c) => c.correo === correo)?.estado).toBe('activa');
+    it('anula un código de recuperación que estuviera pendiente', async () => {
+      await request(app.getHttpServer()).post('/auth/recuperar').send({ correo: OLVIDADIZA }).expect(200);
+      const codigo = correosDePrueba.filter((c) => c.destinatario === OLVIDADIZA && c.asunto.includes('Código para recuperar')).pop()!
+        .mensaje.match(/\b\d{6}\b/)![0];
+      await restablecer(tokenPrincipal, OLVIDADIZA).expect(201);
+      const res = await request(app.getHttpServer())
+        .post('/auth/restablecer')
+        .send({ correo: OLVIDADIZA, codigo, clave: 'OtraClave123' })
+        .expect(400);
+      expect(res.body.message).toContain('código');
     });
 
-    it('un administrador no puede crear otro administrador: la cuenta siempre es de usuario', async () => {
-      const res = await crear(tokenPrincipal, { correo: 'daniel@elecgalapagos.com.ec', rol: 'admin' }).expect(201);
-      expect(res.body.rol).toBe('usuario');
-    });
-
-    it('cualquier administrador puede crear cuentas, no solo la principal', async () => {
-      await crear(tokenOtroAdmin, { correo: 'elena@elecgalapagos.com.ec' }).expect(201);
-      expect(invitacionesA('elena@elecgalapagos.com.ec')[0].mensaje).toContain(`El administrador ${OTRO_ADMIN}`);
-    });
-
-    it('quita los espacios y las mayúsculas del correo', async () => {
-      const res = await crear(tokenPrincipal, { correo: '  FABIAN@ElecGalapagos.com.ec ' }).expect(201);
-      expect(res.body.correo).toBe('fabian@elecgalapagos.com.ec');
-    });
-
-    it('rechaza un correo que ya existe, activo o pendiente, sin enviar nada', async () => {
-      const antes = correosDePrueba.length;
-      const activa = await crear(tokenPrincipal, { correo: ANA }).expect(409);
-      expect(activa.body.message).toBe('Ya existe una cuenta con ese correo.');
-      await crear(tokenPrincipal, { correo: ANA.toUpperCase() }).expect(409);
-      const pendiente = await crear(tokenPrincipal, { correo: 'daniel@elecgalapagos.com.ec' }).expect(409);
-      expect(pendiente.body.message).toBe('Esa cuenta ya fue creada y espera que su dueño la active.');
-      expect(correosDePrueba).toHaveLength(antes);
-    });
-
-    it('con la restricción activa solo acepta correos del dominio institucional, y valida el formato', async () => {
-      const antes = correosDePrueba.length;
-      const dominio = await crear(tokenPrincipal, { correo: 'persona@gmail.com' }).expect(400);
-      expect(dominio.body.message).toContain('@elecgalapagos.com.ec');
-      await crear(tokenPrincipal, { correo: '@elecgalapagos.com.ec' }).expect(400);
-      await crear(tokenPrincipal, { correo: 'sin-arroba' }).expect(400);
-      await crear(tokenPrincipal, {}).expect(400);
-      await crear(tokenPrincipal, { correo: 123 }).expect(400);
-      await crear(tokenPrincipal, undefined).expect(400);
-      expect(correosDePrueba).toHaveLength(antes);
-    });
-
-    it('con el modo de pruebas (cualquier dominio) acepta otros correos con formato válido', async () => {
-      process.env.PERMITIR_CUALQUIER_CORREO = 'true';
-      try {
-        await crear(tokenPrincipal, { correo: 'invitada@gmail.com' }).expect(201);
-        await crear(tokenPrincipal, { correo: 'sin-arroba' }).expect(400);
-      } finally {
-        delete process.env.PERMITIR_CUALQUIER_CORREO;
-      }
-    });
-
-    it('si el aviso no se puede enviar, la cuenta se crea igual y se indica', async () => {
+    it('si el correo no se puede enviar, la contraseña igual cambia y se indica', async () => {
       const original = mockMailService.enviarCorreo;
       mockMailService.enviarCorreo = async () => {
         throw new Error('SMTP caído');
       };
       jest.spyOn(console, 'error').mockImplementation(() => undefined);
       try {
-        const res = await crear(tokenPrincipal, { correo: 'gabriela@elecgalapagos.com.ec' }).expect(201);
-        expect(res.body).toMatchObject({ correo: 'gabriela@elecgalapagos.com.ec', estado: 'pendiente', invitacionEnviada: false });
+        const res = await restablecer(tokenPrincipal, OLVIDADIZA).expect(201);
+        expect(res.body.correoEnviado).toBe(false);
+        await iniciarSesion(OLVIDADIZA, res.body.claveTemporal as string).expect(200);
       } finally {
         mockMailService.enviarCorreo = original;
       }
-      expect(await datos.getRepository(UsuarioEntity).findOneBy({ correo: 'gabriela@elecgalapagos.com.ec' })).not.toBeNull();
+    });
+
+    it('no existe la cuenta: 404', async () => {
+      await restablecer(tokenPrincipal, 'nadie@elecgalapagos.com.ec').expect(404);
+    });
+
+    it('no se puede restablecer la propia contraseña: se usa "¿Olvidaste tu contraseña?"', async () => {
+      const res = await restablecer(tokenOtroAdmin, OTRO_ADMIN).expect(403);
+      expect(res.body.message).toContain('¿Olvidaste tu contraseña?');
+      await restablecer(tokenPrincipal, PRINCIPAL).expect(403);
+    });
+
+    it('la contraseña de la cuenta principal no se restablece, ni siquiera por otro administrador', async () => {
+      const res = await restablecer(tokenOtroAdmin, PRINCIPAL).expect(403);
+      expect(res.body.message).toContain('administrador principal');
+      await iniciarSesion(PRINCIPAL).expect(200);
+    });
+
+    it('un administrador común no restablece la de otro administrador; la principal sí', async () => {
+      await registrarCuentaDePrueba(app, 'jefe.olvidadizo@elecgalapagos.com.ec', CLAVE);
+      await request(app.getHttpServer())
+        .patch('/admin/usuarios/jefe.olvidadizo@elecgalapagos.com.ec/rol')
+        .set(con(tokenPrincipal))
+        .send({ rol: 'admin' })
+        .expect(200);
+      const res = await restablecer(tokenOtroAdmin, 'jefe.olvidadizo@elecgalapagos.com.ec').expect(403);
+      expect(res.body.message).toBe('Solo el administrador principal puede restablecer la contraseña de otro administrador.');
+      await restablecer(tokenPrincipal, 'jefe.olvidadizo@elecgalapagos.com.ec').expect(201);
+    });
+
+    it('no restablece una cuenta pendiente ni una deshabilitada', async () => {
+      const pendiente = 'pendiente.clave@elecgalapagos.com.ec';
+      await solicitarRegistroDePrueba(app, pendiente).expect(200);
+      const a = await restablecer(tokenPrincipal, pendiente).expect(409);
+      expect(a.body.message).toContain('todavía no fue activada');
+
+      await registrarCuentaDePrueba(app, 'bloqueada.clave@elecgalapagos.com.ec', CLAVE);
+      await habilitada(tokenPrincipal, 'bloqueada.clave@elecgalapagos.com.ec', false).expect(200);
+      const b = await restablecer(tokenPrincipal, 'bloqueada.clave@elecgalapagos.com.ec').expect(409);
+      expect(b.body.message).toContain('deshabilitada');
+    });
+
+    it('el servidor indica en qué cuentas se puede restablecer la contraseña', async () => {
+      const comoAdmin = (await listar(tokenOtroAdmin)) as { correo: string; puedeRestablecerClave: boolean }[];
+      expect(comoAdmin.find((c) => c.correo === OLVIDADIZA)?.puedeRestablecerClave).toBe(true);
+      expect(comoAdmin.find((c) => c.correo === PRINCIPAL)?.puedeRestablecerClave).toBe(false);
+      expect(comoAdmin.find((c) => c.correo === OTRO_ADMIN)?.puedeRestablecerClave).toBe(false);
+      expect(comoAdmin.find((c) => c.correo === 'pendiente.clave@elecgalapagos.com.ec')?.puedeRestablecerClave).toBe(false);
+      expect(comoAdmin.find((c) => c.correo === 'bloqueada.clave@elecgalapagos.com.ec')?.puedeRestablecerClave).toBe(false);
     });
   });
 
@@ -335,9 +350,9 @@ describe('Crear y deshabilitar cuentas (e2e)', () => {
       expect(comoAdmin.find((c) => c.correo === ANA)?.puedeDeshabilitar).toBe(true);
     });
 
-    it('se puede deshabilitar una cuenta pendiente: cancela la invitación y no se puede activar', async () => {
+    it('se puede deshabilitar una cuenta pendiente: no se puede activar', async () => {
       const correo = 'hector@elecgalapagos.com.ec';
-      await crear(tokenPrincipal, { correo }).expect(201);
+      await solicitarRegistroDePrueba(app, correo).expect(200);
       await habilitada(tokenPrincipal, correo, false).expect(200);
       expect((await listar(tokenPrincipal)).find((c) => c.correo === correo)?.estado).toBe('deshabilitada');
 

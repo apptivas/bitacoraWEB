@@ -14,13 +14,16 @@ export interface CuentaUsuario {
   puedeCambiarRol: boolean
   // Calculado por el servidor: no la propia, no la principal, y a otro administrador solo lo toca la principal.
   puedeDeshabilitar: boolean
+  // Calculado por el servidor: solo cuentas activas, con las mismas reglas de quién toca a quién.
+  puedeRestablecerClave: boolean
 }
 
-export interface CuentaCreada {
+export interface ClaveRestablecida {
   correo: string
-  estado: EstadoCuenta
-  // false si la cuenta se creó pero el aviso por correo no se pudo enviar.
-  invitacionEnviada: boolean
+  // La contraseña temporal: solo se entrega una vez, al administrador que la pidió.
+  claveTemporal: string
+  // false si la contraseña cambió pero el correo al usuario no se pudo enviar.
+  correoEnviado: boolean
 }
 
 function cabeceras(extra: Record<string, string> = {}): Record<string, string> {
@@ -54,15 +57,15 @@ export async function cambiarRolCuenta(correo: string, rol: 'admin' | 'usuario')
   if (!respuesta.ok) return leerError(respuesta, 'No se pudo cambiar el rol.')
 }
 
-// Solo administradores. Crea una cuenta de usuario con solo su correo: queda pendiente y su dueño la activa.
-export async function crearCuentaUsuario(correo: string): Promise<CuentaCreada> {
-  const respuesta = await fetch('/admin/usuarios', {
+// Solo administradores. Ayuda a un usuario que olvidó su contraseña: el servidor genera una temporal, se la envía por
+// correo y la devuelve aquí una sola vez.
+export async function restablecerClaveCuenta(correo: string): Promise<ClaveRestablecida> {
+  const respuesta = await fetch(`/admin/usuarios/${encodeURIComponent(correo)}/restablecer-clave`, {
     method: 'POST',
-    headers: cabeceras({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ correo }),
+    headers: cabeceras(),
   })
-  if (!respuesta.ok) return leerError(respuesta, 'No se pudo crear la cuenta.')
-  return (await respuesta.json()) as CuentaCreada
+  if (!respuesta.ok) return leerError(respuesta, 'No se pudo restablecer la contraseña.')
+  return (await respuesta.json()) as ClaveRestablecida
 }
 
 // Solo administradores. Una cuenta deshabilitada no puede ingresar y su sesión abierta deja de servir.

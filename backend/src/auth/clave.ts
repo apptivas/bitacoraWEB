@@ -1,4 +1,4 @@
-import { randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomInt, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
 const scrypt = promisify(scryptCb) as (
@@ -18,6 +18,15 @@ export const MENSAJE_CLAVE_INVALIDA = `La contraseña debe tener de ${LONGITUD_M
 
 export function claveNuevaValida(clave: string): boolean {
   return new RegExp(`^[A-Za-z0-9]{${LONGITUD_MINIMA_CLAVE},${LONGITUD_MAXIMA_CLAVE}}$`).test(clave);
+}
+
+// Contraseña temporal que genera el sistema cuando un administrador ayuda a recuperar una cuenta: 10 letras y números al
+// azar (cumple la regla de una contraseña nueva). Sin caracteres ambiguos (0/O, 1/l/I) para que se pueda dictar o copiar.
+const ALFABETO_TEMPORAL = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+export function generarClaveTemporal(): string {
+  let clave = '';
+  for (let i = 0; i < 10; i++) clave += ALFABETO_TEMPORAL[randomInt(ALFABETO_TEMPORAL.length)];
+  return clave;
 }
 
 // Formato guardado: "scrypt$<sal en hex>$<hash en hex>"

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { simularCatalogo } from './catalogo-simulado';
 
-// ADMINISTRACIÓN → Administradores y cuentas: crear un usuario y deshabilitar o habilitar una cuenta.
+// ADMINISTRACIÓN → Administradores y cuentas: restablecer la contraseña de un usuario y deshabilitar o habilitar una cuenta.
 type Estado = 'activa' | 'deshabilitada' | 'pendiente';
 interface Cuenta {
   correo: string;
@@ -11,6 +11,7 @@ interface Cuenta {
   esPrincipal: boolean;
   puedeCambiarRol: boolean;
   puedeDeshabilitar: boolean;
+  puedeRestablecerClave: boolean;
 }
 
 const cuenta = (correo: string, extra: Partial<Cuenta> = {}): Cuenta => ({
@@ -21,32 +22,31 @@ const cuenta = (correo: string, extra: Partial<Cuenta> = {}): Cuenta => ({
   esPrincipal: false,
   puedeCambiarRol: true,
   puedeDeshabilitar: true,
+  puedeRestablecerClave: extra.estado === undefined || extra.estado === 'activa',
   ...extra,
 });
 
 interface Servidor {
-  creadas: { correo: string }[];
+  restablecidas: string[];
   habilitadas: { correo: string; habilitada: boolean }[];
 }
 
 async function entrar(
   page: Page,
   cuentas: Cuenta[],
-  opciones: { crear?: { status: number; json: unknown }; habilitar?: { status: number; json: unknown } } = {},
+  opciones: { restablecer?: { status: number; json: unknown }; habilitar?: { status: number; json: unknown } } = {},
 ): Promise<Servidor> {
-  const servidor: Servidor = { creadas: [], habilitadas: [] };
+  const servidor: Servidor = { restablecidas: [], habilitadas: [] };
   await page.addInitScript(() => localStorage.setItem('bitacora.token', 'token-simulado'));
   await simularCatalogo(page);
   await page.route(/\/auth\/perfil$/, (ruta) =>
     ruta.fulfill({ json: { correo: 'bitacorasistema572@gmail.com', rol: 'admin' } }));
-  await page.route(/\/admin\/usuarios$/, (ruta) => {
-    if (ruta.request().method() === 'POST') {
-      const cuerpo = ruta.request().postDataJSON();
-      servidor.creadas.push(cuerpo);
-      const respuesta = opciones.crear ?? { status: 201, json: { correo: cuerpo.correo, rol: 'usuario', estado: 'pendiente', invitacionEnviada: true } };
-      return ruta.fulfill({ status: respuesta.status, json: respuesta.json });
-    }
-    return ruta.fulfill({ json: cuentas });
+  await page.route(/\/admin\/usuarios$/, (ruta) => ruta.fulfill({ json: cuentas }));
+  await page.route(/\/admin\/usuarios\/[^/]+\/restablecer-clave$/, (ruta) => {
+    const correo = decodeURIComponent(new URL(ruta.request().url()).pathname.split('/')[3]);
+    servidor.restablecidas.push(correo);
+    const respuesta = opciones.restablecer ?? { status: 201, json: { correo, claveTemporal: 'Kd7mRq3Xwp', correoEnviado: true } };
+    return ruta.fulfill({ status: respuesta.status, json: respuesta.json });
   });
   await page.route(/\/admin\/usuarios\/[^/]+\/habilitada$/, (ruta) => {
     const correo = decodeURIComponent(new URL(ruta.request().url()).pathname.split('/')[3]);
@@ -66,7 +66,7 @@ const fila = (page: Page, correo: string) => page.getByRole('row').filter({ hasT
 
 test('la lista muestra el estado de cada cuenta: activa, deshabilitada y pendiente', async ({ page }) => {
   await entrar(page, [
-    cuenta('bitacorasistema572@gmail.com', { rol: 'admin', esPrincipal: true, puedeCambiarRol: false, puedeDeshabilitar: false }),
+    cuenta('bitacorasistema572@gmail.com', { rol: 'admin', esPrincipal: true, puedeCambiarRol: false, puedeDeshabilitar: false, puedeRestablecerClave: false }),
     cuenta('ana@elecgalapagos.com.ec'),
     cuenta('beto@elecgalapagos.com.ec', { estado: 'deshabilitada' }),
     cuenta('carla@elecgalapagos.com.ec', { estado: 'pendiente' }),
@@ -85,9 +85,9 @@ test('la lista muestra el estado de cada cuenta: activa, deshabilitada y pendien
 
 test('el botón de deshabilitar solo sale donde el servidor lo permite', async ({ page }) => {
   await entrar(page, [
-    cuenta('bitacorasistema572@gmail.com', { rol: 'admin', esPrincipal: true, puedeCambiarRol: false, puedeDeshabilitar: false }),
+    cuenta('bitacorasistema572@gmail.com', { rol: 'admin', esPrincipal: true, puedeCambiarRol: false, puedeDeshabilitar: false, puedeRestablecerClave: false }),
     // Otro administrador visto por un administrador común: no puede tocarlo.
-    cuenta('otro.admin@elecgalapagos.com.ec', { rol: 'admin', puedeCambiarRol: false, puedeDeshabilitar: false }),
+    cuenta('otro.admin@elecgalapagos.com.ec', { rol: 'admin', puedeCambiarRol: false, puedeDeshabilitar: false, puedeRestablecerClave: false }),
     cuenta('ana@elecgalapagos.com.ec', { puedeCambiarRol: false }),
   ]);
   await expect(fila(page, 'otro.admin@elecgalapagos.com.ec').getByRole('button')).toHaveCount(0);
@@ -142,48 +142,72 @@ test('si el servidor rechaza el cambio de estado, muestra su mensaje', async ({ 
   await expect(page.getByRole('alert')).toHaveText('Solo el administrador principal puede deshabilitar a otro administrador.');
 });
 
-test('crear un usuario: se escribe solo el correo y se explica cómo la activa su dueño', async ({ page }) => {
+test('ya no hay formulario para crear usuarios', async ({ page }) => {
+  await entrar(page, [cuenta('ana@elecgalapagos.com.ec')]);
+  await expect(page.getByRole('form', { name: 'Crear usuario' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Crear usuario' })).toHaveCount(0);
+});
+
+test('restablecer la contraseña: pide confirmación y muestra la temporal una sola vez, con aviso del correo', async ({ page }) => {
   const servidor = await entrar(page, [cuenta('ana@elecgalapagos.com.ec')]);
-  const formulario = page.getByRole('form', { name: 'Crear usuario' });
-  await expect(formulario.getByText('queda pendiente de activación', { exact: false })).toBeVisible();
-  // Solo pide el correo: no hay campo de contraseña.
-  await expect(formulario.getByLabel('Correo del nuevo usuario')).toBeVisible();
-  await expect(formulario.locator('input[type="password"]')).toHaveCount(0);
+  const mensajes: string[] = [];
+  page.on('dialog', (dialogo) => {
+    mensajes.push(dialogo.message());
+    void dialogo.accept();
+  });
+  await fila(page, 'ana@elecgalapagos.com.ec').getByRole('button', { name: 'Restablecer contraseña' }).click();
 
-  await formulario.getByLabel('Correo del nuevo usuario').fill('  nuevo@elecgalapagos.com.ec ');
-  await formulario.getByRole('button', { name: 'Crear usuario' }).click();
+  const panel = page.getByRole('status', { name: 'Contraseña temporal' });
+  await expect(panel).toContainText('Contraseña temporal de ana@elecgalapagos.com.ec');
+  await expect(panel.locator('[data-clave-temporal]')).toHaveText('Kd7mRq3Xwp');
+  await expect(panel).toContainText('También se envió a su correo');
+  await expect(panel).toContainText('Se muestra solo ahora');
+  expect(servidor.restablecidas).toEqual(['ana@elecgalapagos.com.ec']);
+  expect(mensajes[0]).toContain('¿Restablecer la contraseña de ana@elecgalapagos.com.ec?');
 
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Se creó la cuenta de nuevo@elecgalapagos.com.ec. Se le envió un correo con los pasos para activarla.' }),
-  ).toBeVisible();
-  expect(servidor.creadas).toEqual([{ correo: 'nuevo@elecgalapagos.com.ec' }]);
-  // El campo queda vacío para crear otro.
-  await expect(formulario.getByLabel('Correo del nuevo usuario')).toHaveValue('');
+  await panel.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(panel).toHaveCount(0);
 });
 
-test('si el correo de aviso no se pudo enviar, se le dice al administrador que avise él', async ({ page }) => {
+test('si se cancela la confirmación, no se restablece nada', async ({ page }) => {
+  const servidor = await entrar(page, [cuenta('ana@elecgalapagos.com.ec')]);
+  page.on('dialog', (dialogo) => void dialogo.dismiss());
+  await fila(page, 'ana@elecgalapagos.com.ec').getByRole('button', { name: 'Restablecer contraseña' }).click();
+  await page.waitForTimeout(500);
+  expect(servidor.restablecidas).toHaveLength(0);
+  await expect(page.getByRole('status', { name: 'Contraseña temporal' })).toHaveCount(0);
+});
+
+test('si el correo no se pudo enviar, se le dice al administrador que entregue la contraseña por otro medio', async ({ page }) => {
   await entrar(page, [cuenta('ana@elecgalapagos.com.ec')], {
-    crear: { status: 201, json: { correo: 'nuevo@elecgalapagos.com.ec', rol: 'usuario', estado: 'pendiente', invitacionEnviada: false } },
+    restablecer: { status: 201, json: { correo: 'ana@elecgalapagos.com.ec', claveTemporal: 'Kd7mRq3Xwp', correoEnviado: false } },
   });
-  await page.getByLabel('Correo del nuevo usuario').fill('nuevo@elecgalapagos.com.ec');
-  await page.getByRole('button', { name: 'Crear usuario' }).click();
-  await expect(page.getByRole('status')).toContainText('pero no se pudo enviar el correo');
-  await expect(page.getByRole('status')).toContainText('desde "Crear cuenta"');
+  page.on('dialog', (dialogo) => void dialogo.accept());
+  await fila(page, 'ana@elecgalapagos.com.ec').getByRole('button', { name: 'Restablecer contraseña' }).click();
+  await expect(page.getByRole('status', { name: 'Contraseña temporal' })).toContainText('No se pudo enviar el correo');
 });
 
-test('crear un usuario sin correo avisa sin llamar al servidor, y los errores del servidor se muestran', async ({ page }) => {
-  const servidor = await entrar(page, [cuenta('ana@elecgalapagos.com.ec')], {
-    crear: { status: 409, json: { message: 'Ya existe una cuenta con ese correo.' } },
+test('los errores del servidor al restablecer se muestran', async ({ page }) => {
+  await entrar(page, [cuenta('ana@elecgalapagos.com.ec')], {
+    restablecer: { status: 409, json: { message: 'Esa cuenta está deshabilitada: habilítala primero.' } },
   });
-  await page.getByRole('button', { name: 'Crear usuario' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Escribe el correo del nuevo usuario.');
-  expect(servidor.creadas).toHaveLength(0);
+  page.on('dialog', (dialogo) => void dialogo.accept());
+  await fila(page, 'ana@elecgalapagos.com.ec').getByRole('button', { name: 'Restablecer contraseña' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Esa cuenta está deshabilitada: habilítala primero.');
+});
 
-  await page.getByLabel('Correo del nuevo usuario').fill('ana@elecgalapagos.com.ec');
-  await page.getByRole('button', { name: 'Crear usuario' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Ya existe una cuenta con ese correo.');
-  // El correo escrito se conserva para corregirlo.
-  await expect(page.getByLabel('Correo del nuevo usuario')).toHaveValue('ana@elecgalapagos.com.ec');
+test('el botón de restablecer solo sale donde el servidor lo permite', async ({ page }) => {
+  await entrar(page, [
+    cuenta('bitacorasistema572@gmail.com', { rol: 'admin', esPrincipal: true, puedeCambiarRol: false, puedeDeshabilitar: false, puedeRestablecerClave: false }),
+    cuenta('otro.admin@elecgalapagos.com.ec', { rol: 'admin', puedeCambiarRol: false, puedeDeshabilitar: false, puedeRestablecerClave: false }),
+    cuenta('ana@elecgalapagos.com.ec'),
+    cuenta('beto@elecgalapagos.com.ec', { estado: 'deshabilitada' }),
+    cuenta('carla@elecgalapagos.com.ec', { estado: 'pendiente' }),
+  ]);
+  await expect(fila(page, 'ana@elecgalapagos.com.ec').getByRole('button', { name: 'Restablecer contraseña' })).toBeVisible();
+  for (const correo of ['bitacorasistema572@gmail.com', 'otro.admin@elecgalapagos.com.ec', 'beto@elecgalapagos.com.ec', 'carla@elecgalapagos.com.ec']) {
+    await expect(fila(page, correo).getByRole('button', { name: 'Restablecer contraseña' })).toHaveCount(0);
+  }
 });
 
 test('un usuario común no ve la administración de cuentas', async ({ page }) => {

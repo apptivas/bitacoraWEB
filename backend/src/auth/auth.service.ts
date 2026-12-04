@@ -3,16 +3,17 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  NotFoundException,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomInt } from 'node:crypto';
 import { MailService } from '../mail/mail.service';
-import { bienvenida, claveActualizada, codigoRecuperacion, codigoVerificacion, invitacionCuenta } from '../mail/plantillas-correo';
+import { bienvenida, claveActualizada, codigoRecuperacion, claveTemporalPorAdministrador, codigoVerificacion } from '../mail/plantillas-correo';
 import { UsuariosService } from '../usuarios/usuarios.service';
 import { RolUsuario, UsuarioEntity } from '../usuarios/usuario.entity';
-import { claveNuevaValida, generarHash, MENSAJE_CLAVE_INVALIDA, verificarClave } from './clave';
+import { claveNuevaValida, generarClaveTemporal, generarHash, MENSAJE_CLAVE_INVALIDA, verificarClave } from './clave';
 
 export const DOMINIO_CORREO = '@elecgalapagos.com.ec';
 
@@ -117,32 +118,35 @@ export class AuthService {
     }
   }
 
-  // Un administrador crea una cuenta de usuario con solo su correo. La cuenta queda pendiente, sin contraseña: su dueño
-  // la activa desde "Crear cuenta" con el código que recibe en ese correo, y así se confirma que el correo es suyo. Se le
-  // envía un aviso con los pasos. Si el aviso no se puede enviar, la cuenta se crea igual y se indica.
-  async crearCuentaDeUsuario(correo: string, administrador: string) {
-    const correoNormalizado = this.normalizarCorreo(correo);
-    this.validarCorreoDeCuenta(correoNormalizado);
-
-    const existente = await this.usuarios.buscarPorCorreo(correoNormalizado);
-    if (existente) {
-      throw new ConflictException(
-        existente.correoVerificado || !existente.habilitada
-          ? 'Ya existe una cuenta con ese correo.'
-          : 'Esa cuenta ya fue creada y espera que su dueño la active.',
-      );
+  // Un administrador ayuda a un usuario que olvidó su contraseña: el sistema genera una contraseña temporal, la guarda
+  // (con hash), anula cualquier código de recuperación pendiente y se la envía al correo de la cuenta. También se le
+  // devuelve al administrador, una sola vez, por si debe dársela por otro medio. Las reglas de quién puede hacerlo las
+  // revisa el controlador; aquí solo se exige que la cuenta esté activa. Si el correo falla, la contraseña ya cambió y
+  // se indica.
+  async restablecerClaveDeCuenta(correo: string) {
+    const usuario = await this.usuarios.buscarPorCorreo(this.normalizarCorreo(correo));
+    if (!usuario) {
+      throw new NotFoundException('No existe una cuenta con ese correo.');
     }
-    const usuario = await this.usuarios.crearPendiente(correoNormalizado, 'usuario');
+    if (!usuario.correoVerificado) {
+      throw new ConflictException('Esa cuenta todavía no fue activada: su dueño debe terminar de crearla.');
+    }
+    if (!usuario.habilitada) {
+      throw new ConflictException('Esa cuenta está deshabilitada: habilítala primero.');
+    }
 
-    const plantilla = invitacionCuenta(usuario.correo, administrador);
-    let invitacionEnviada = true;
+    const claveTemporal = generarClaveTemporal();
+    await this.usuarios.cambiarClaveYLimpiarRecuperacion(usuario.correo, await generarHash(claveTemporal));
+
+    const plantilla = claveTemporalPorAdministrador(usuario.correo, claveTemporal);
+    let correoEnviado = true;
     try {
       await this.mail.enviarCorreo(usuario.correo, plantilla.asunto, plantilla.mensaje, [], plantilla.html);
     } catch (error) {
-      invitacionEnviada = false;
-      console.error('No se pudo enviar el aviso de la cuenta creada por un administrador:', error);
+      correoEnviado = false;
+      console.error('No se pudo enviar la contraseña temporal:', error);
     }
-    return { correo: usuario.correo, rol: usuario.rol, estado: 'pendiente' as const, invitacionEnviada };
+    return { correo: usuario.correo, claveTemporal, correoEnviado };
   }
 
   // Cuenta nueva, paso 2: con el código recibido se verifica el correo, se elige la contraseña y se habilita la cuenta.

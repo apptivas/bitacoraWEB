@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { correoAnulacion } from './plantillas-anulacion';
 import { correoCodigosAsignados } from './plantillas-codigos';
-import { bienvenida, claveActualizada, codigoRecuperacion, codigoVerificacion, enlaceGbd, invitacionCuenta } from './plantillas-correo';
+import { bienvenida, claveActualizada, codigoRecuperacion, codigoVerificacion, enlaceGbd, claveTemporalPorAdministrador } from './plantillas-correo';
 import { CID_LOGO, RUTA_LOGO, contenidoDelLogo, esc, layoutCorreo } from './correo-html';
 
 const datos = {
@@ -58,7 +58,7 @@ describe('diseño de los correos', () => {
       claveActualizada('a@b.ec'),
       codigoVerificacion('a@b.ec', '654321', 15),
       enlaceGbd('a@b.ec', 'https://ejemplo.test/gbd'),
-      invitacionCuenta('a@b.ec', 'admin@b.ec'),
+      claveTemporalPorAdministrador('a@b.ec', 'Abc23456xy'),
       correoAnulacion({ numero: 'SOL-0010', codigos: ['143533'] }),
       correoCodigosAsignados(datos),
     ];

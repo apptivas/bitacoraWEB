@@ -249,41 +249,39 @@
   gap: 8px;
 }
 
-.cuenta-nueva {
+/* Contraseña temporal que el administrador entrega al usuario: se muestra una sola vez. */
+.clave-temporal {
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 16px 18px;
   margin-bottom: 16px;
+  border: 1px solid var(--naranja-borde, #ffd3ae);
+  background: var(--naranja-claro, #fff4ea);
+  border-radius: 14px;
 }
 
-.cuenta-nueva-campos {
+.clave-temporal-fila {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 12px;
   flex-wrap: wrap;
 }
 
-.cuenta-nueva-campos label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1 1 280px;
-  font-weight: 600;
-  color: var(--azul-oscuro);
-}
-
-.cuenta-nueva-campos input {
-  padding: 9px 11px;
+.clave-temporal code {
+  padding: 8px 14px;
   border: 1px solid var(--borde);
   border-radius: 8px;
-  font: inherit;
-  font-weight: 400;
+  background: #fff;
+  font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  font-size: 1.25rem;
+  letter-spacing: 0.08em;
+  color: var(--azul-oscuro);
+  user-select: all;
 }
 
-.cuenta-nueva-campos .boton-principal {
-  width: auto;
-  padding: 10px 20px;
+.clave-temporal p {
+  margin: 0;
 }
 
 /* Catálogo: a qué opciones del grupo del que depende aplica una opción (capacidad según fases). */

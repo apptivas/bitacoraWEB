@@ -175,20 +175,20 @@ ${enlace}`) +
   };
 }
 
-// Aviso a quien un administrador le creó una cuenta: debe activarla él mismo, con su correo, para elegir su contraseña.
-export function invitacionCuenta(correo: string, administrador: string): CorreoPlantilla {
+// Contraseña temporal que genera un administrador para quien olvidó la suya. La contraseña va en el correo porque es la
+// única vía con la que su dueño la recibe; por eso se le pide cambiarla de inmediato desde "¿Olvidaste tu contraseña?".
+export function claveTemporalPorAdministrador(correo: string, claveTemporal: string): CorreoPlantilla {
   return {
-    asunto: 'Te crearon una cuenta - Bitácora de elementos',
+    asunto: 'Tu contraseña temporal - Bitácora de elementos',
     mensaje: `Hola, ${correo}:
 
-El administrador ${administrador} te creó una cuenta en la Bitácora de elementos de ELECGALAPAGOS S.A.
+Un administrador restableció la contraseña de tu cuenta en la Bitácora de elementos de ELECGALAPAGOS S.A.
 
-Para activarla y elegir tu contraseña:
-  1. Abre la Bitácora de elementos y entra a la pestaña "Crear cuenta".
-  2. Escribe este mismo correo y pulsa "Enviar código de verificación".
-  3. Escribe el código que te llegará por correo y elige tu contraseña.
+Tu contraseña temporal es: ${claveTemporal}
 
-Si no esperabas este mensaje, puedes ignorarlo: la cuenta no se activa hasta que alguien con acceso a este correo complete esos pasos.
+Ingresa con tu correo y esta contraseña. Para elegir una propia, usa "¿Olvidaste tu contraseña?" en la pantalla de inicio de sesión.
+
+Si no pediste este cambio, comunícate con el área de Plataforma SIG. No compartas esta contraseña con nadie.
 
 Atentamente,
 Plataforma SIG
@@ -196,19 +196,19 @@ ELECGALAPAGOS S.A.
 
 Este es un mensaje automático: no es necesario responderlo.`,
     html: layoutCorreo({
-      titulo: 'Te crearon una cuenta',
+      titulo: 'Tu contraseña temporal',
       subtitulo: 'Bitácora de elementos de ELECGALAPAGOS S.A.',
-      vistaPrevia: 'Actívala con tu correo para elegir tu contraseña.',
+      vistaPrevia: 'Un administrador restableció tu contraseña. Ingresa con la temporal.',
       contenido:
         saludo(correo) +
-        parrafo(`El administrador ${administrador} te creó una cuenta en la Bitácora de elementos de ELECGALAPAGOS S.A.`) +
-        seccion('Para activarla y elegir tu contraseña') +
+        parrafo('Un administrador restableció la contraseña de tu cuenta en la Bitácora de elementos de ELECGALAPAGOS S.A. Tu contraseña temporal es:') +
+        codigoDestacado(claveTemporal) +
+        seccion('Cómo continuar') +
         pasos([
-          'Abre la Bitácora de elementos y entra a la pestaña "Crear cuenta".',
-          'Escribe este mismo correo y pulsa "Enviar código de verificación".',
-          'Escribe el código que te llegará por correo y elige tu contraseña.',
+          'Ingresa con tu correo y esta contraseña temporal.',
+          'Para elegir una propia, usa "¿Olvidaste tu contraseña?" en la pantalla de inicio de sesión.',
         ]) +
-        nota('Si no esperabas este mensaje, puedes ignorarlo: la cuenta no se activa hasta que alguien con acceso a este correo complete esos pasos.'),
+        aviso('No compartas esta contraseña con nadie.', 'Si no pediste este cambio, comunícate con el área de Plataforma SIG.'),
     }),
   };
 }
