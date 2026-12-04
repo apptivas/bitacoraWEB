@@ -20,4 +20,9 @@ export class OpcionCatalogoEntity {
 
   @Column({ type: 'integer', default: 0 })
   orden!: number;
+
+  // En un grupo que depende de otro: valores de las opciones de ese grupo a las que aplica esta opción ("15 kVA" aplica a
+  // monofásico y a trifásico). Nulo o vacío: aplica a todas.
+  @Column({ type: 'simple-json', nullable: true })
+  padres!: string[] | null;
 }

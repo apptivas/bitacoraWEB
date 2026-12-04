@@ -5,6 +5,8 @@ import {
   etiquetaSubcategoria,
   gruposDeCategoria,
   mapaGrupos,
+  normalizarSubcategoria,
+  opcionesDisponibles,
   useCatalogo,
   type Categoria,
 } from '../api/catalogo'
@@ -583,23 +585,40 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
                         </select>
                       </label>
 
-                      {gruposDeCategoria(linea.categoria).map((g) => (
-                        <label key={g.id}>
-                          {g.etiqueta}
-                          <select
-                            required
-                            value={valorDeGrupo(linea.subcategoria, String(g.id))}
-                            onChange={(e) =>
-                              cambiarLinea(linea.clave, { subcategoria: cambiarGrupo(linea.subcategoria, String(g.id), e.target.value) })
-                            }
-                          >
-                            <option value="" disabled>Elige una opción</option>
-                            {g.opciones.map((o) => (
-                              <option key={o.valor} value={o.valor}>{o.etiqueta}</option>
-                            ))}
-                          </select>
-                        </label>
-                      ))}
+                      {gruposDeCategoria(linea.categoria).map((g, _i, grupos) => {
+                        // Un grupo que depende de otro (Capacidad según Fases) ofrece solo lo que corresponde a lo elegido allí.
+                        const padre = grupos.find((p) => p.id === g.dependeDeGrupoId)
+                        const elegidas = (linea.subcategoria ?? '').split(',')
+                        const disponibles = opcionesDisponibles(g, grupos, elegidas, 'ninguna')
+                        const padreElegido = padre ? padre.opciones.some((o) => elegidas.includes(o.valor)) : true
+                        // Si a lo elegido no le corresponde ninguna opción, el grupo no se pide.
+                        if (padreElegido && disponibles.length === 0) return null
+                        return (
+                          <label key={g.id}>
+                            {g.etiqueta}
+                            <select
+                              required
+                              disabled={!padreElegido}
+                              value={valorDeGrupo(linea.subcategoria, String(g.id))}
+                              onChange={(e) =>
+                                cambiarLinea(linea.clave, {
+                                  subcategoria: normalizarSubcategoria(
+                                    linea.categoria,
+                                    cambiarGrupo(linea.subcategoria, String(g.id), e.target.value),
+                                  ),
+                                })
+                              }
+                            >
+                              <option value="" disabled>
+                                {padreElegido ? 'Elige una opción' : `Elige primero ${padre?.etiqueta ?? ''}`}
+                              </option>
+                              {disponibles.map((o) => (
+                                <option key={o.valor} value={o.valor}>{o.etiqueta}</option>
+                              ))}
+                            </select>
+                          </label>
+                        )
+                      })}
                     </div>
 
                     <label>

@@ -9,12 +9,15 @@ import {
   quitarGrupoCatalogo,
   quitarOpcionCatalogo,
   type CategoriaCatalogo,
+  type GrupoCatalogo,
 } from '../api/catalogo'
 
 const PREFIJO = /^[A-Z]{0,6}$/
 
 // Catálogo de materiales: el administrador agrega y quita categorías, grupos y opciones.
 // Quitar no borra: lo quitado deja de ofrecerse, y las solicitudes existentes lo siguen mostrando.
+// Un grupo puede depender de otro (la capacidad de un transformador depende de sus fases): cada opción dice a cuáles
+// opciones del otro grupo aplica.
 export default function CatalogoAdminPage() {
   const [categorias, setCategorias] = useState<CategoriaCatalogo[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -97,11 +100,14 @@ export default function CatalogoAdminPage() {
 
           {c.activa && (
             <>
-              {c.grupos.map((g) => (
+              {c.grupos.map((g) => {
+                const padre = g.dependeDeGrupoId === null ? undefined : c.grupos.find((p) => p.id === g.dependeDeGrupoId)
+                return (
                 <div key={g.id} className="catalogo-grupo">
                   <div className="catalogo-cabecera">
                     <span>
                       {g.etiqueta}
+                      {padre && <span className="sub"> · depende de {padre.etiqueta}</span>}
                       {!g.activo && <span className="sub"> · quitado</span>}
                     </span>
                     {g.activo && (
@@ -118,6 +124,9 @@ export default function CatalogoAdminPage() {
                     {g.opciones.map((o) => (
                       <li key={o.id}>
                         {o.etiqueta}
+                        {padre && o.padres.length > 0 && (
+                          <span className="sub"> · aplica a {etiquetasDe(padre, o.padres)}</span>
+                        )}
                         {o.activa ? (
                           <button
                             type="button"
@@ -134,14 +143,17 @@ export default function CatalogoAdminPage() {
                   </ul>
                   {g.activo && (
                     <FormularioOpcion
+                      padre={padre?.activo ? padre : undefined}
                       onAgregar={(datos) =>
                         ejecutar(() => crearOpcionCatalogo(g.id, datos), `Opción "${datos.etiqueta}" agregada.`)
                       }
                     />
                   )}
                 </div>
-              ))}
+                )
+              })}
               <FormularioGrupo
+                grupos={c.grupos.filter((g) => g.activo)}
                 onAgregar={(datos) =>
                   ejecutar(() => crearGrupoCatalogo(c.clave, datos), `Grupo "${datos.etiqueta}" agregado.`)
                 }
@@ -197,16 +209,30 @@ function FormularioCategoria({
   )
 }
 
-function FormularioGrupo({ onAgregar }: { onAgregar: (datos: { etiqueta: string }) => Promise<boolean> }) {
+// Nombres de las opciones de un grupo según su valor (también las quitadas, que pueden seguir en las asociaciones).
+function etiquetasDe(grupo: GrupoCatalogo, valores: string[]): string {
+  return valores.map((v) => grupo.opciones.find((o) => o.valor === v)?.etiqueta ?? v).join(', ')
+}
+
+function FormularioGrupo({
+  grupos,
+  onAgregar,
+}: {
+  // Grupos activos de la categoría: de uno de ellos puede depender el nuevo.
+  grupos: GrupoCatalogo[]
+  onAgregar: (datos: { etiqueta: string; dependeDeGrupoId?: number }) => Promise<boolean>
+}) {
   const [etiqueta, setEtiqueta] = useState('')
+  const [dependeDe, setDependeDe] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
     setError(null)
-    void onAgregar({ etiqueta: etiqueta.trim() }).then((ok) => {
+    void onAgregar({ etiqueta: etiqueta.trim(), ...(dependeDe !== '' ? { dependeDeGrupoId: Number(dependeDe) } : {}) }).then((ok) => {
       if (!ok) return
       setEtiqueta('')
+      setDependeDe('')
     })
   }
 
@@ -215,20 +241,47 @@ function FormularioGrupo({ onAgregar }: { onAgregar: (datos: { etiqueta: string 
       {error && <p className="mensaje error" role="alert">{error}</p>}
       <div className="catalogo-campos">
         <label>Nombre del grupo<input value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)} maxLength={80} placeholder="Color" required /></label>
+        {grupos.length > 0 && (
+          <label>
+            Depende de (opcional)
+            <select value={dependeDe} onChange={(e) => setDependeDe(e.target.value)}>
+              <option value="">Ninguno (independiente)</option>
+              {grupos.map((g) => (
+                <option key={g.id} value={g.id}>{g.etiqueta}</option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       <button type="submit" className="boton-texto">Agregar grupo</button>
     </form>
   )
 }
 
-function FormularioOpcion({ onAgregar }: { onAgregar: (datos: { etiqueta: string }) => Promise<boolean> }) {
+function FormularioOpcion({
+  padre,
+  onAgregar,
+}: {
+  // Grupo activo del que depende el de esta opción: hay que marcar a cuáles de sus opciones aplica.
+  padre?: GrupoCatalogo
+  onAgregar: (datos: { etiqueta: string; padres?: string[] }) => Promise<boolean>
+}) {
   const [etiqueta, setEtiqueta] = useState('')
+  const [marcadas, setMarcadas] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
+  const opcionesDelPadre = padre?.opciones.filter((o) => o.activa) ?? []
+
+  function alternar(valor: string) {
+    setMarcadas((actuales) => (actuales.includes(valor) ? actuales.filter((v) => v !== valor) : [...actuales, valor]))
+  }
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
     setError(null)
-    void onAgregar({ etiqueta: etiqueta.trim() }).then((ok) => {
+    const padres = opcionesDelPadre.map((o) => o.valor).filter((v) => marcadas.includes(v))
+    if (padre && padres.length === 0) return setError(`Marca al menos una opción de ${padre.etiqueta}.`)
+    // Se conservan las marcas: se suelen agregar varias opciones seguidas para la misma opción del otro grupo.
+    void onAgregar({ etiqueta: etiqueta.trim(), ...(padre ? { padres } : {}) }).then((ok) => {
       if (!ok) return
       setEtiqueta('')
     })
@@ -239,6 +292,17 @@ function FormularioOpcion({ onAgregar }: { onAgregar: (datos: { etiqueta: string
       {error && <p className="mensaje error" role="alert">{error}</p>}
       <div className="catalogo-campos">
         <label>Nombre<input value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)} maxLength={80} placeholder="Rojo" required /></label>
+        {padre && (
+          <fieldset className="catalogo-aplica">
+            <legend>Aplica a ({padre.etiqueta})</legend>
+            {opcionesDelPadre.map((o) => (
+              <label key={o.valor} className="catalogo-aplica-opcion">
+                <input type="checkbox" checked={marcadas.includes(o.valor)} onChange={() => alternar(o.valor)} />
+                {o.etiqueta}
+              </label>
+            ))}
+          </fieldset>
+        )}
       </div>
       <button type="submit" className="boton-texto">Agregar opción</button>
     </form>

@@ -285,3 +285,30 @@
   width: auto;
   padding: 10px 20px;
 }
+
+/* Catálogo: a qué opciones del grupo del que depende aplica una opción (capacidad según fases). */
+.catalogo-aplica {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 6px 12px 8px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+}
+
+.catalogo-aplica legend {
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.catalogo-aplica-opcion {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+}

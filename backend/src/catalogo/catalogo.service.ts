@@ -29,6 +29,8 @@ export interface OpcionVista {
   valor: string;
   etiqueta: string;
   activa: boolean;
+  // Valores de las opciones del grupo del que depende su grupo a las que aplica. Vacío: aplica a todas.
+  padres: string[];
 }
 
 export interface GrupoVista {
@@ -36,6 +38,8 @@ export interface GrupoVista {
   clave: string;
   etiqueta: string;
   activo: boolean;
+  // Id del grupo de la misma categoría del que depende (Capacidad depende de Fases), o null.
+  dependeDeGrupoId: number | null;
   opciones: OpcionVista[];
 }
 
@@ -61,11 +65,15 @@ export interface NuevaCategoria {
 export interface NuevoGrupo {
   clave?: string;
   etiqueta: string;
+  // Id de otro grupo activo de la categoría: las opciones de este se ofrecen según lo elegido en aquel.
+  dependeDeGrupoId?: unknown;
 }
 
 export interface NuevaOpcion {
   valor?: string;
   etiqueta: string;
+  // Obligatorio si el grupo depende de otro: valores de las opciones de aquel a las que aplica.
+  padres?: unknown;
 }
 
 function textoEtiqueta(valor: unknown, nombre: string): string {
@@ -101,6 +109,7 @@ export class CatalogoService implements OnModuleInit {
           orden: i + 1,
         }),
       );
+      const idsDeGrupos = new Map<string, number>();
       for (const [j, grupo] of cat.grupos.entries()) {
         const guardado = await this.grupos.save(
           this.grupos.create({
@@ -109,8 +118,10 @@ export class CatalogoService implements OnModuleInit {
             etiqueta: grupo.etiqueta,
             activo: true,
             orden: j + 1,
+            dependeDeGrupoId: grupo.dependeDe ? (idsDeGrupos.get(grupo.dependeDe) ?? null) : null,
           }),
         );
+        idsDeGrupos.set(grupo.clave, guardado.id);
         for (const [k, opcion] of grupo.opciones.entries()) {
           await this.opciones.save(
             this.opciones.create({
@@ -119,6 +130,7 @@ export class CatalogoService implements OnModuleInit {
               etiqueta: opcion.etiqueta,
               activa: true,
               orden: k + 1,
+              padres: opcion.padres?.length ? opcion.padres : null,
             }),
           );
         }
@@ -149,9 +161,10 @@ export class CatalogoService implements OnModuleInit {
             clave: g.clave,
             etiqueta: g.etiqueta,
             activo: g.activo,
+            dependeDeGrupoId: g.dependeDeGrupoId ?? null,
             opciones: opciones
               .filter((o) => o.grupoId === g.id && (!soloActivos || o.activa))
-              .map((o) => ({ id: o.id, valor: o.valor, etiqueta: o.etiqueta, activa: o.activa })),
+              .map((o) => ({ id: o.id, valor: o.valor, etiqueta: o.etiqueta, activa: o.activa, padres: o.padres ?? [] })),
           })),
       }));
   }
@@ -171,7 +184,8 @@ export class CatalogoService implements OnModuleInit {
     return vista.grupos.map((g) => ({
       clave: String(g.id),
       etiqueta: g.etiqueta,
-      opciones: g.opciones.map((o) => ({ valor: o.valor, etiqueta: o.etiqueta })),
+      dependeDe: g.dependeDeGrupoId !== null ? String(g.dependeDeGrupoId) : undefined,
+      opciones: g.opciones.map((o) => ({ valor: o.valor, etiqueta: o.etiqueta, padres: o.padres })),
     }));
   }
 
@@ -301,6 +315,16 @@ export class CatalogoService implements OnModuleInit {
       throw new ConflictException('Ya existe un grupo con esa clave en esta categoría.');
     }
     const clave = claveEscrita !== '' ? claveEscrita : claveLibre(claveDesdeNombre(etiqueta), (c) => clavesUsadas.has(c));
+    // Si depende de otro grupo, ese debe ser un grupo activo de la misma categoría.
+    let dependeDeGrupoId: number | null = null;
+    if (datos.dependeDeGrupoId !== undefined && datos.dependeDeGrupoId !== null) {
+      const idPadre = datos.dependeDeGrupoId;
+      const padre = typeof idPadre === 'number' && Number.isInteger(idPadre) ? delaCategoria.find((g) => g.id === idPadre) : undefined;
+      if (!padre || !padre.activo) {
+        throw new BadRequestException('El grupo del que depende debe ser otro grupo activo de esta categoría.');
+      }
+      dependeDeGrupoId = padre.id;
+    }
     const ultimo = await this.grupos.find({ where: { categoria: categoriaClave }, order: { orden: 'DESC' }, take: 1 });
     return this.grupos.save(
       this.grupos.create({
@@ -309,6 +333,7 @@ export class CatalogoService implements OnModuleInit {
         etiqueta,
         activo: true,
         orden: (ultimo[0]?.orden ?? 0) + 1,
+        dependeDeGrupoId,
       }),
     );
   }
@@ -335,6 +360,7 @@ export class CatalogoService implements OnModuleInit {
       throw new ConflictException('Ya existe una opción con ese valor.');
     }
     const valor = valorEscrito !== '' ? valorEscrito : claveLibre(claveDesdeNombre(etiqueta), (v) => valoresUsados.has(v));
+    const padres = await this.validarPadres(grupo, datos.padres, todas);
     const ultimo = await this.opciones.find({ where: { grupoId }, order: { orden: 'DESC' }, take: 1 });
     return this.opciones.save(
       this.opciones.create({
@@ -343,8 +369,35 @@ export class CatalogoService implements OnModuleInit {
         etiqueta,
         activa: true,
         orden: (ultimo[0]?.orden ?? 0) + 1,
+        padres,
       }),
     );
+  }
+
+  // En un grupo que depende de otro, la opción debe indicar a qué opciones de aquel aplica (al menos una, todas activas).
+  // En un grupo independiente no lleva nada. Si el grupo del que depende ya fue quitado, la dependencia no cuenta.
+  private async validarPadres(grupo: GrupoCatalogoEntity, padres: unknown, opciones: OpcionCatalogoEntity[]): Promise<string[] | null> {
+    const grupoPadre = grupo.dependeDeGrupoId === null ? null : await this.grupos.findOneBy({ id: grupo.dependeDeGrupoId, activo: true });
+    const indicados = padres === undefined || padres === null ? [] : padres;
+    if (!Array.isArray(indicados) || indicados.some((p) => typeof p !== 'string')) {
+      throw new BadRequestException('Indica a qué opciones aplica como una lista de valores.');
+    }
+    if (!grupoPadre) {
+      if (indicados.length > 0) {
+        throw new BadRequestException('Este grupo no depende de otro: la opción no lleva "aplica a".');
+      }
+      return null;
+    }
+    const unicos = [...new Set(indicados as string[])];
+    if (unicos.length === 0) {
+      throw new BadRequestException(`Indica a qué opciones de ${grupoPadre.etiqueta} aplica.`);
+    }
+    const activasDelPadre = new Set(opciones.filter((o) => o.grupoId === grupoPadre.id && o.activa).map((o) => o.valor));
+    const invalida = unicos.find((p) => !activasDelPadre.has(p));
+    if (invalida !== undefined) {
+      throw new BadRequestException(`"${invalida}" no es una opción activa de ${grupoPadre.etiqueta}.`);
+    }
+    return unicos;
   }
 
   // Desactivar no borra: la opción deja de ofrecerse, pero las solicitudes existentes la siguen mostrando.

@@ -5,6 +5,8 @@ import {
   etiquetaCategoria,
   etiquetaSubcategoria,
   gruposDeCategoria,
+  opcionesDisponibles,
+  podarSeleccion,
   type Categoria,
 } from '../api/catalogo'
 import './filtro-categorias.css'
@@ -44,7 +46,8 @@ export default function FiltroCategorias({ categorias, subcategorias, onCambiar 
     const nuevas = subcategorias.includes(valor)
       ? subcategorias.filter((s) => s !== valor)
       : [...subcategorias, valor]
-    onCambiar(categorias, nuevas)
+    // Al cambiar la fase, las capacidades que ya no le corresponden se quitan de la selección.
+    onCambiar(categorias, podarSeleccion(nuevas))
   }
 
   return (
@@ -79,7 +82,7 @@ export default function FiltroCategorias({ categorias, subcategorias, onCambiar 
                 {grupos.map((g) => (
                   <div key={g.id} className="filtro-subgrupo">
                     <span className="filtro-subgrupo-titulo">{g.etiqueta}</span>
-                    {g.opciones.map((s) => (
+                    {opcionesDisponibles(g, grupos, subcategorias, 'todas').map((s) => (
                       <label key={s.valor} className="filtro-opcion subopcion">
                         <input
                           type="checkbox"

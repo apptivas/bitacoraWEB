@@ -57,7 +57,7 @@ test('el administrador agrega una categoría, un grupo y una opción escribiendo
   await expect(page.getByRole('heading', { name: 'Catálogo de materiales' })).toBeVisible();
 
   // La lista muestra solo nombres: ni la clave de la categoría ni la del grupo ni el valor de la opción.
-  await expect(page.getByText('Altura')).toBeVisible();
+  await expect(page.locator('.catalogo-grupo span', { hasText: 'Altura' })).toBeVisible();
   await expect(page.getByText('12 m')).toBeVisible();
   await expect(page.getByText('clave poste')).toHaveCount(0);
   await expect(page.getByText('(altura)')).toHaveCount(0);

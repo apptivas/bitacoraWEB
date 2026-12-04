@@ -8,6 +8,7 @@ import {
   formatearCodigo,
   GrupoVigente,
   limiteCodigo,
+  opcionesQueAplican,
   PATRON_CLAVE,
   PATRON_PREFIJO,
   validarSubcategoriaEn,
@@ -72,6 +73,100 @@ describe('validarSubcategoriaEn', () => {
   });
 });
 
+// Transformadores: la capacidad depende de las fases. 15 kVA existe en ambas; 5 kVA solo en monofásico y 30 kVA solo en
+// trifásico.
+const transformadores: GrupoVigente[] = [
+  {
+    clave: 'fases',
+    etiqueta: 'Fases',
+    opciones: [
+      { valor: 'monofasico', etiqueta: 'Monofásico' },
+      { valor: 'trifasico', etiqueta: 'Trifásico' },
+    ],
+  },
+  {
+    clave: 'capacidad',
+    etiqueta: 'Capacidad',
+    dependeDe: 'fases',
+    opciones: [
+      { valor: '5_kva', etiqueta: '5 kVA', padres: ['monofasico'] },
+      { valor: '15_kva', etiqueta: '15 kVA', padres: ['monofasico', 'trifasico'] },
+      { valor: '30_kva', etiqueta: '30 kVA', padres: ['trifasico'] },
+    ],
+  },
+];
+
+describe('grupos que dependen de otro (capacidad según fases)', () => {
+  it('acepta una capacidad que corresponde a la fase elegida', () => {
+    expect(validarSubcategoriaEn(transformadores, 'monofasico,5_kva')).toBe('monofasico,5_kva');
+    expect(validarSubcategoriaEn(transformadores, 'trifasico,30_kva')).toBe('trifasico,30_kva');
+    // Una capacidad que existe en ambas fases sirve para las dos.
+    expect(validarSubcategoriaEn(transformadores, 'monofasico,15_kva')).toBe('monofasico,15_kva');
+    expect(validarSubcategoriaEn(transformadores, 'trifasico,15_kva')).toBe('trifasico,15_kva');
+    // El orden en que llegan no importa.
+    expect(validarSubcategoriaEn(transformadores, '30_kva,trifasico')).toBe('trifasico,30_kva');
+  });
+
+  it('rechaza una capacidad que no existe para la fase elegida, y dice cuál', () => {
+    expect(() => validarSubcategoriaEn(transformadores, 'monofasico,30_kva')).toThrow(
+      'Capacidad "30 kVA" no está disponible para Fases "Monofásico".',
+    );
+    expect(() => validarSubcategoriaEn(transformadores, 'trifasico,5_kva')).toThrow(
+      'Capacidad "5 kVA" no está disponible para Fases "Trifásico".',
+    );
+  });
+
+  it('la capacidad sigue siendo obligatoria', () => {
+    expect(() => validarSubcategoriaEn(transformadores, 'monofasico')).toThrow('Debe elegir: Capacidad');
+    expect(() => validarSubcategoriaEn(transformadores, 'trifasico')).toThrow('Debe elegir: Capacidad');
+  });
+
+  it('sin la fase se pide primero la fase, no la capacidad', () => {
+    expect(() => validarSubcategoriaEn(transformadores, undefined)).toThrow('Debe elegir: Fases.');
+    expect(() => validarSubcategoriaEn(transformadores, '')).toThrow('Debe elegir: Fases.');
+    // Una capacidad suelta tampoco basta: falta la fase.
+    expect(() => validarSubcategoriaEn(transformadores, '15_kva')).toThrow('Debe elegir: Fases.');
+  });
+
+  it('una fase sin capacidades no obliga a elegir capacidad', () => {
+    const conBifasico: GrupoVigente[] = [
+      {
+        ...transformadores[0],
+        opciones: [...transformadores[0].opciones, { valor: 'bifasico', etiqueta: 'Bifásico' }],
+      },
+      transformadores[1],
+    ];
+    expect(validarSubcategoriaEn(conBifasico, 'bifasico')).toBe('bifasico');
+    expect(() => validarSubcategoriaEn(conBifasico, 'bifasico,15_kva')).toThrow('no está disponible para Fases "Bifásico"');
+  });
+
+  it('una opción sin padres aplica a todas las fases', () => {
+    const grupo: GrupoVigente[] = [
+      transformadores[0],
+      { ...transformadores[1], opciones: [{ valor: 'comun', etiqueta: 'Común' }, ...transformadores[1].opciones] },
+    ];
+    expect(validarSubcategoriaEn(grupo, 'monofasico,comun')).toBe('monofasico,comun');
+    expect(validarSubcategoriaEn(grupo, 'trifasico,comun')).toBe('trifasico,comun');
+  });
+
+  it('si el grupo del que depende no se ofrece, el grupo funciona como independiente', () => {
+    const sinFases: GrupoVigente[] = [{ ...transformadores[1] }];
+    expect(validarSubcategoriaEn(sinFases, '30_kva')).toBe('30_kva');
+    expect(() => validarSubcategoriaEn(sinFases, undefined)).toThrow('Debe elegir: Capacidad');
+  });
+
+  it('un grupo que no depende de otro no cambia', () => {
+    expect(validarSubcategoriaEn(grupos, '12m,madera')).toBe('12m,madera');
+  });
+
+  it('opcionesQueAplican filtra por lo elegido en el grupo del que depende', () => {
+    const capacidad = transformadores[1];
+    expect(opcionesQueAplican(capacidad, 'monofasico').map((o) => o.valor)).toEqual(['5_kva', '15_kva']);
+    expect(opcionesQueAplican(capacidad, 'trifasico').map((o) => o.valor)).toEqual(['15_kva', '30_kva']);
+    expect(opcionesQueAplican(capacidad, undefined)).toEqual([]);
+  });
+});
+
 describe('coincideSubcategoria', () => {
   it('sin selección, todo coincide', () => {
     expect(coincideSubcategoria('12m,madera', [], grupoDe)).toBe(true);
@@ -116,6 +211,27 @@ describe('catálogo inicial', () => {
     expect(CATALOGO_INICIAL.find((c) => c.clave === 'transformador')?.inicio).toBe(2062);
     expect(CATALOGO_INICIAL.find((c) => c.clave === 'pozo')?.inicio).toBe(551);
     expect(CATALOGO_INICIAL.find((c) => c.clave === 'gabinete')?.inicio).toBe(1);
+  });
+
+  it('las capacidades del transformador son las de cada tipo, con las compartidas en ambos', () => {
+    const transformador = CATALOGO_INICIAL.find((c) => c.clave === 'transformador');
+    const capacidad = transformador?.grupos.find((g) => g.clave === 'capacidad');
+    expect(capacidad?.dependeDe).toBe('fases');
+    const de = (fase: string) =>
+      capacidad?.opciones.filter((o) => o.padres?.includes(fase)).map((o) => o.etiqueta);
+    expect(de('monofasico')).toEqual(['5 kVA', '10 kVA', '15 kVA', '25 kVA', '37.5 kVA', '50 kVA', '75 kVA', '100 kVA']);
+    expect(de('trifasico')).toEqual([
+      '15 kVA', '30 kVA', '45 kVA', '75 kVA', '112.5 kVA', '150 kVA', '225 kVA', '300 kVA', '500 kVA', '750 kVA',
+      '1000 kVA', '1500 kVA', '2000 kVA', '2500 kVA',
+    ]);
+    // Cada capacidad se escribe una sola vez (los valores son únicos en todo el catálogo).
+    expect(capacidad?.opciones).toHaveLength(20);
+    expect(new Set(capacidad?.opciones.map((o) => o.valor)).size).toBe(20);
+    // Y el valor es el que el sistema genera desde el nombre.
+    for (const o of capacidad?.opciones ?? []) expect(o.valor).toBe(claveDesdeNombre(o.etiqueta));
+    // Todas aplican al menos a una fase que existe.
+    const fases = transformador?.grupos.find((g) => g.clave === 'fases')?.opciones.map((o) => o.valor) ?? [];
+    for (const o of capacidad?.opciones ?? []) expect(o.padres?.every((p) => fases.includes(p))).toBe(true);
   });
 });
 

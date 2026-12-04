@@ -49,7 +49,28 @@ export const CATALOGO_SIMULADO = [
   { clave: 'gabinete', etiqueta: 'Gabinetes', prefijo: 'EEPG', digitos: 4, inicio: 1, activa: true, grupos: [] },
 ];
 
+// El mismo catálogo, pero con la capacidad de los transformadores según sus fases: 5 kVA solo monofásico, 30 kVA solo
+// trifásico y 15 kVA en los dos.
+export const CATALOGO_CON_CAPACIDADES = CATALOGO_SIMULADO.map((categoria) =>
+  categoria.clave !== 'transformador'
+    ? categoria
+    : {
+        ...categoria,
+        grupos: [
+          categoria.grupos[0],
+          {
+            id: 8, clave: 'capacidad', etiqueta: 'Capacidad', activo: true, dependeDeGrupoId: 5,
+            opciones: [
+              { id: 20, valor: '5_kva', etiqueta: '5 kVA', activa: true, padres: ['monofasico'] },
+              { id: 21, valor: '15_kva', etiqueta: '15 kVA', activa: true, padres: ['monofasico', 'trifasico'] },
+              { id: 22, valor: '30_kva', etiqueta: '30 kVA', activa: true, padres: ['trifasico'] },
+            ],
+          },
+        ],
+      },
+);
+
 // Simula GET /catalogo para que la pantalla cargue sin servidor.
-export async function simularCatalogo(page: Page): Promise<void> {
-  await page.route(/\/catalogo$/, (ruta) => ruta.fulfill({ json: CATALOGO_SIMULADO }));
+export async function simularCatalogo(page: Page, catalogo: unknown = CATALOGO_SIMULADO): Promise<void> {
+  await page.route(/\/catalogo$/, (ruta) => ruta.fulfill({ json: catalogo }));
 }

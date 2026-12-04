@@ -102,7 +102,7 @@ describe('Reporte PDF de solicitudes (e2e)', () => {
       .set('Authorization', `Bearer ${tokenA}`)
       .send({
         categoria: 'transformador',
-        subcategoria: 'trifasico',
+        subcategoria: 'trifasico,300_kva',
         cantidad: 3,
         detalles: 'Reemplazo en tramo de media tensión',
         proyecto: 'Proyecto de prueba', nombreSolicitante: 'Técnico de Prueba',

@@ -5,6 +5,8 @@ import { BadRequestException } from '@nestjs/common';
 export interface OpcionVigente {
   valor: string;
   etiqueta: string;
+  // Valores de las opciones del grupo del que depende el suyo a las que aplica. Vacío o ausente: aplica a todas.
+  padres?: string[];
 }
 
 // Grupo con sus opciones activas. Un grupo sin opciones activas no es obligatorio.
@@ -12,6 +14,16 @@ export interface GrupoVigente {
   clave: string;
   etiqueta: string;
   opciones: OpcionVigente[];
+  // Clave del grupo del que depende: sus opciones se ofrecen según lo elegido allí (Capacidad según Fases).
+  dependeDe?: string;
+}
+
+// Opciones de un grupo dependiente que corresponden a lo elegido en el grupo del que depende. Sin nada elegido allí solo
+// quedan las que aplican a todas.
+export function opcionesQueAplican(grupo: GrupoVigente, elegidoDelPadre: string | undefined): OpcionVigente[] {
+  return grupo.opciones.filter(
+    (o) => !o.padres || o.padres.length === 0 || (elegidoDelPadre !== undefined && o.padres.includes(elegidoDelPadre)),
+  );
 }
 
 // Un valor de opción por grupo, separados por coma: "12m,madera".
@@ -23,7 +35,8 @@ export function listarValores(valor: string | null | undefined): string[] {
 }
 
 // Valida la subcategoría de un elemento. Cada grupo con opciones es obligatorio:
-// una opción por grupo, todas de la categoría. Devuelve el texto normalizado (orden de los grupos).
+// una opción por grupo, todas de la categoría. Un grupo que depende de otro solo admite (y solo exige) las opciones que
+// aplican a lo elegido en aquel; si ninguna aplica, no es obligatorio. Devuelve el texto normalizado (orden de los grupos).
 export function validarSubcategoriaEn(grupos: GrupoVigente[], valor: unknown): string | null {
   const conOpciones = grupos.filter((g) => g.opciones.length > 0);
   if (valor !== undefined && valor !== null && valor !== '' && typeof valor !== 'string') {
@@ -41,19 +54,47 @@ export function validarSubcategoriaEn(grupos: GrupoVigente[], valor: unknown): s
   const grupoDe = new Map<string, string>();
   for (const g of conOpciones) for (const o of g.opciones) grupoDe.set(o.valor, g.clave);
 
-  const usados = new Set<string>();
+  // Una dependencia solo cuenta si el grupo del que depende también se ofrece.
+  const claves = new Set(conOpciones.map((g) => g.clave));
+  const padreDe = (g: GrupoVigente): GrupoVigente | undefined =>
+    g.dependeDe !== undefined && claves.has(g.dependeDe) ? conOpciones.find((p) => p.clave === g.dependeDe) : undefined;
+
+  const elegidoPorGrupo = new Map<string, string>();
   for (const opcion of elegidas) {
     const grupo = grupoDe.get(opcion);
     if (!grupo) {
       throw new BadRequestException(`"${opcion}" no corresponde a esta categoría o ya no está disponible.`);
     }
-    if (usados.has(grupo)) {
+    if (elegidoPorGrupo.has(grupo)) {
       throw new BadRequestException('Solo se puede elegir una opción por grupo.');
     }
-    usados.add(grupo);
+    elegidoPorGrupo.set(grupo, opcion);
+  }
+  const usados = new Set(elegidoPorGrupo.keys());
+
+  for (const g of conOpciones) {
+    const padre = padreDe(g);
+    const elegido = elegidoPorGrupo.get(g.clave);
+    const delPadre = padre ? elegidoPorGrupo.get(padre.clave) : undefined;
+    // Si falta el grupo del que depende, se pedirá primero ese.
+    if (!padre || elegido === undefined || delPadre === undefined) continue;
+    if (!opcionesQueAplican(g, delPadre).some((o) => o.valor === elegido)) {
+      const etiquetaDe = (grupo: GrupoVigente, valor: string) => grupo.opciones.find((o) => o.valor === valor)?.etiqueta ?? valor;
+      throw new BadRequestException(
+        `${g.etiqueta} "${etiquetaDe(g, elegido)}" no está disponible para ${padre.etiqueta} "${etiquetaDe(padre, delPadre)}".`,
+      );
+    }
   }
 
-  const faltan = conOpciones.filter((g) => !usados.has(g.clave));
+  const faltan = conOpciones.filter((g) => {
+    if (usados.has(g.clave)) return false;
+    const padre = padreDe(g);
+    if (!padre) return true;
+    const delPadre = elegidoPorGrupo.get(padre.clave);
+    // Sin lo elegido en el grupo del que depende todavía no se sabe qué opciones le tocan: se pide primero aquel.
+    // Y si a esa opción no le corresponde ninguna, el grupo no es obligatorio.
+    return delPadre !== undefined && opcionesQueAplican(g, delPadre).length > 0;
+  });
   if (faltan.length > 0) {
     throw new BadRequestException(`Debe elegir: ${faltan.map((g) => g.etiqueta).join(', ')}.`);
   }
