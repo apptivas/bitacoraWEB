@@ -36,8 +36,8 @@
   flex-direction: column;
   gap: 4px;
   padding: 12px 10px;
-  background: var(--surface-subtle);
-  border-left: 1px solid var(--borde);
+  background: var(--navy-100);
+  border-left: 1px solid var(--navy-200);
 }
 
 .menu-lateral-item,
@@ -66,11 +66,11 @@
 .menu-lateral-item:hover,
 .menu-lateral-titulo:hover,
 .menu-lateral-opcion:hover {
-  background: var(--surface-sunken);
+  background: rgb(255 255 255 / 0.6);
 }
 
 .menu-lateral-item.activo {
-  background: var(--navy-100);
+  background: var(--surface);
   color: var(--navy-700);
 }
 
@@ -240,20 +240,25 @@
 }
 
 .menu-lateral-conmutar {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-    padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  margin-bottom: 4px;
+  padding: 0 12px;
   border: 0;
   border-radius: var(--radius-md);
   background: none;
-  color: var(--ink-muted);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .menu-lateral-conmutar:hover {
-  background: var(--surface-sunken);
+  background: rgb(255 255 255 / 0.6);
   color: var(--ink);
 }
 
@@ -268,7 +273,7 @@
 .menu-lateral-icono {
   display: inline-flex;
   flex-shrink: 0;
-  color: var(--ink-muted);
+  color: var(--ink);
 }
 
 .menu-lateral-item.activo .menu-lateral-icono {
@@ -283,7 +288,9 @@
 }
 
 .menu-lateral.contraido .menu-lateral-conmutar {
-  align-self: center;
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
 }
 
 .menu-lateral.contraido .menu-lateral-item,
@@ -299,14 +306,6 @@
   display: none;
 }
 
-.menu-lateral-cabecera {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
-  white-space: nowrap;
-}
-
 .menu-lateral-nombre {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -314,10 +313,6 @@
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--ink);
-}
-
-.menu-lateral.contraido .menu-lateral-cabecera {
-  justify-content: center;
 }
 
 .menu-lateral.contraido .menu-lateral-nombre {

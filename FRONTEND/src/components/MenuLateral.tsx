@@ -68,20 +68,20 @@ export default function MenuLateral({ grupos, vistaActiva, onElegir, onDescargar
 
   return (
     <nav id="menu-lateral" className={`menu-lateral ${contraido ? 'contraido' : ''}`} aria-label="Secciones">
-      <div className="menu-lateral-cabecera">
-        <button
-          type="button"
-          className="menu-lateral-conmutar"
-          aria-expanded={!contraido}
-          aria-controls="menu-lateral"
-          aria-label={contraido ? 'Desplegar menú' : 'Contraer menú'}
-          title={contraido ? 'Desplegar menú' : 'Contraer menú'}
-          onClick={() => cambiarContraido(!contraido)}
-        >
+      <button
+        type="button"
+        className="menu-lateral-conmutar"
+        aria-expanded={!contraido}
+        aria-controls="menu-lateral"
+        aria-label={contraido ? 'Desplegar menú' : 'Contraer menú'}
+        title={contraido ? 'Desplegar menú' : 'Contraer menú'}
+        onClick={() => cambiarContraido(!contraido)}
+      >
+        <span className="menu-lateral-icono">
           <IconoPanel />
-        </button>
+        </span>
         <span className="menu-lateral-nombre">Sistema de Etiquetado</span>
-      </div>
+      </button>
 
       {grupos.map((grupo) => {
         const estaAbierto = abierto === grupo.titulo && !contraido
