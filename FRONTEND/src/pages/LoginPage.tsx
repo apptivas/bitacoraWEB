@@ -176,7 +176,7 @@ export default function LoginPage({ onSesionIniciada }: Props) {
     <main className="pagina-login">
       <section className="tarjeta" aria-labelledby="titulo-login">
         <header className="cabecera">
-          <Logo className="logo-login" ancho={232} conNombre />
+          <Logo className="logo-login" ancho={200} conNombre />
           <h1 id="titulo-login">ETIQUETADO DE ELEMENTOS ELECTRICOS</h1>
           <p className="subtitulo">Registro de códigos seriales · ELECGALAPAGOS</p>
         </header>

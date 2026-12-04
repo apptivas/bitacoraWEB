@@ -53,15 +53,15 @@ h2 {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: var(--fondo);
+  background: var(--navy-100);
 }
 
 .tarjeta {
   width: 100%;
   max-width: 420px;
   background: var(--tarjeta);
-  border: 1px solid var(--borde);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pop);
   overflow: hidden;
 }
 
@@ -69,7 +69,7 @@ h2 {
   background: var(--tarjeta);
   color: var(--ink);
   text-align: center;
-  padding: 32px 24px 20px;
+  padding: 28px 24px 16px;
 }
 
 .cabecera h1 {
