@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Usuario } from '../api/auth'
-import Logo from '../components/Logo'
+import logo from '../assets/logo-elecgalapagos.png'
 import { filtrarAreas, SIN_FILTRO, type FiltroAreas } from '../api/filtroAreas'
 import { pedirEnlaceGbd } from '../api/gbd'
 import FiltroAreasBarra from '../components/FiltroAreas'
@@ -86,7 +86,7 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
     <main className="pagina-inicio">
       <header className="barra">
         <div className="barra-marca">
-          <Logo className="barra-logo" ancho={70} />
+          <img className="barra-logo" src={logo} alt="ElecGalápagos S.A." />
           <span>ETIQUETADO DE ELEMENTOS ELECTRICOS</span>
         </div>
         <div className="usuario">

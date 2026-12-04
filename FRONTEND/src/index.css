@@ -83,6 +83,8 @@ h2 {
 
 .logo-login {
   display: block;
+  width: 168px;
+  height: auto;
   margin: 0 auto 16px;
 }
 
@@ -238,7 +240,8 @@ h2 {
 
 .barra-logo {
   display: block;
-  flex-shrink: 0;
+  height: 44px;
+  width: auto;
 }
 
 .usuario {
