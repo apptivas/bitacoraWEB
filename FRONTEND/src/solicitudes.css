@@ -35,11 +35,12 @@
 .guia {
   position: sticky;
   top: 16px;
-  background: linear-gradient(180deg, #eaf4f8, #ffffff 60%);
+  background: var(--navy-50);
 }
 
 .guia-icono {
-  font-size: 28px;
+  display: inline-flex;
+  color: var(--primary);
 }
 
 .guia h3,
@@ -147,7 +148,7 @@
 
 .destinos .opcion.activa {
   border-color: var(--azul);
-  background: #e6f2f7;
+  background: var(--navy-50);
   color: var(--azul-oscuro);
 }
 
@@ -166,8 +167,8 @@
 }
 
 .mensaje.exito {
-  background: #dcf5e7;
-  color: #166534;
+  background: var(--success-bg);
+  color: var(--success-ink);
 }
 
 .tarjeta-lista table {
@@ -190,7 +191,7 @@
 
 .tarjeta-lista td {
   padding: 10px 8px;
-  border-bottom: 1px solid #edf2f5;
+  border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
 
@@ -210,8 +211,8 @@
   font-size: 12px;
   font-weight: 600;
   text-transform: capitalize;
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--orange-100);
+  color: var(--orange-700);
 }
 
 @media (max-width: 900px) {
@@ -242,7 +243,7 @@
 
 /* Solicitud elegida en el historial, para verla en el mapa. */
 tr.seleccionada td {
-  background: #fff7d6;
+  background: var(--orange-50);
 }
 
 .ver-mapa {
@@ -290,7 +291,7 @@ tr.seleccionada td {
 }
 
 .boton-contorno:hover {
-  background: #eef3f6;
+  background: var(--surface-sunken);
 }
 
 /* Historial: una fila por solicitud, con el resumen de sus elementos y un detalle desplegable. */
@@ -329,7 +330,7 @@ tr.seleccionada td {
 
 .detalle-solicitud > td {
   padding: 0 12px 14px;
-  background: #f4f8fa;
+  background: var(--surface-subtle);
 }
 
 .tabla-detalle {

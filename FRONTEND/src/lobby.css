@@ -36,7 +36,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 12px 10px;
-  background: #fff;
+  background: var(--surface-subtle);
   border-left: 1px solid var(--borde);
 }
 
@@ -66,12 +66,12 @@
 .menu-lateral-item:hover,
 .menu-lateral-titulo:hover,
 .menu-lateral-opcion:hover {
-  background: #f3f8fb;
+  background: var(--surface-sunken);
 }
 
 .menu-lateral-item.activo {
-  background: var(--azul-oscuro, #0b4f6c);
-  color: #fff;
+  background: var(--navy-100);
+  color: var(--navy-700);
 }
 
 .menu-lateral-grupo {
@@ -100,7 +100,7 @@
   padding: 12px 22px;
   border: 0;
   border-radius: 999px;
-  background: #1b6b3a;
+  background: var(--primary);
   color: #fff;
   font-size: 15px;
   font-weight: 700;
@@ -109,7 +109,7 @@
 }
 
 .seguir-solicitud:hover {
-  background: #15552e;
+  background: var(--primary-hover);
 }
 
 /* Filtro de la vista de áreas de trabajo: parte superior central del mapa. Compacto, en una sola fila, para tapar lo
@@ -178,7 +178,7 @@
 
 .filtro-areas-error {
   margin: 4px 0 0;
-  color: #b42318;
+  color: var(--danger-ink);
 }
 
 .filtro-areas-conteo {
@@ -205,16 +205,26 @@
 }
 
 .menu-lateral-aviso.exito {
-  background: #e6f4ea;
-  color: #1b5e20;
+  background: var(--success-bg);
+  color: var(--success-ink);
 }
 
 .menu-lateral-aviso.error {
-  background: #fdecea;
-  color: #b42318;
+  background: var(--danger-bg);
+  color: var(--danger-ink);
 }
 
 .menu-lateral-item:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+.menu-lateral-flecha {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+  transition: transform 120ms;
+}
+
+.menu-lateral-flecha.abierta {
+  transform: rotate(180deg);
 }

@@ -1,0 +1,72 @@
+/* Sistema de diseño de Bitácora (ElecGalápagos): blanco, azul marino claro y naranja pastel, sin degradados.
+   Los valores salen de tokens.json del sistema de diseño. */
+
+@font-face {
+  font-family: 'Satoshi';
+  src: url('./fonts/Satoshi-Variable.woff2') format('woff2');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --surface: #ffffff;
+  --surface-subtle: #f6f8fc;
+  --surface-sunken: #edf1f8;
+  --ink: #1f2d4a;
+  --ink-muted: #55647f;
+  --border: #dce3ef;
+  --border-strong: #8196b8;
+
+  --navy-50: #eef2f9;
+  --navy-100: #dce4f2;
+  --navy-200: #bfcce4;
+  --navy-300: #9aaed0;
+  --navy-600: #3d5a8c;
+  --navy-700: #314a75;
+
+  --orange-50: #fff4ea;
+  --orange-100: #ffe8d2;
+  --orange-200: #ffd3ae;
+  --orange-300: #fbba8a;
+  --orange-700: #a14e17;
+
+  --primary: var(--navy-600);
+  --primary-hover: var(--navy-700);
+  --on-primary: #ffffff;
+  --accent: var(--orange-200);
+  --accent-hover: var(--orange-300);
+  --on-accent: var(--ink);
+  --focus-ring: var(--navy-600);
+
+  --success-bg: #e1f3e8;
+  --success-ink: #1e6a48;
+  --danger-bg: #fbe6e6;
+  --danger-ink: #a23b3b;
+  --marker-green: #3fa46e;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+
+  --shadow-sm: 0 1px 2px #1f2d4a14;
+  --shadow-pop: 0 8px 24px #1f2d4a1f;
+
+  --font-sans: 'Satoshi', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}

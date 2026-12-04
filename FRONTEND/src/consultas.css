@@ -69,7 +69,7 @@
   position: absolute;
   left: 12px;
   bottom: 9px;
-  font-size: 18px;
+  display: inline-flex;
   color: var(--texto-suave);
   pointer-events: none;
 }
@@ -120,14 +120,14 @@ thead th {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--texto-suave);
-  background: #f5f8fa;
+  background: var(--surface-subtle);
   padding: 12px 14px;
   border-bottom: 1px solid var(--borde);
 }
 
 tbody td {
   padding: 12px 14px;
-  border-bottom: 1px solid #edf2f5;
+  border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
 
@@ -137,7 +137,7 @@ tbody tr {
 }
 
 tbody tr:hover {
-  background: #f3f8fb;
+  background: var(--surface-subtle);
 }
 
 tbody tr:focus-visible {
@@ -146,7 +146,7 @@ tbody tr:focus-visible {
 }
 
 tbody tr.seleccionada {
-  background: #e3f0f6;
+  background: var(--navy-100);
 }
 
 .numero {
@@ -155,7 +155,7 @@ tbody tr.seleccionada {
 }
 
 .codigo {
-  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-family: var(--font-mono);
   font-weight: 600;
   color: var(--azul-oscuro);
   white-space: nowrap;
@@ -165,7 +165,7 @@ tbody tr.seleccionada {
   display: inline-block;
   padding: 3px 8px;
   border-radius: 6px;
-  background: #eef3f6;
+  background: var(--surface-sunken);
   color: var(--texto);
   font-size: 13px;
 }
@@ -177,28 +177,28 @@ tbody tr.seleccionada {
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  background: #eef0f2;
-  color: #4b5563;
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
 }
 
 .estado-disponible {
-  background: #dcf5e7;
-  color: #166534;
+  background: var(--success-bg);
+  color: var(--success-ink);
 }
 
 .estado-en-uso {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--navy-100);
+  color: var(--navy-700);
 }
 
 .estado-en-mantenimiento {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--orange-100);
+  color: var(--orange-700);
 }
 
 .estado-usado {
-  background: #eceff1;
-  color: #546e7a;
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
 }
 
 .cambio-estado {
@@ -213,8 +213,8 @@ tbody tr.seleccionada {
 }
 
 .estado-retirado {
-  background: #eceff1;
-  color: #546e7a;
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
 }
 
 .vacio {
@@ -237,7 +237,7 @@ tbody tr.seleccionada {
 }
 
 .detalle-codigo {
-  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 600;
   color: var(--texto-suave);

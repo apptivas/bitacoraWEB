@@ -20,6 +20,7 @@ import {
   type Solicitud,
 } from '../api/solicitudes'
 import { descargarManualEtiquetado } from '../api/manuales'
+import { IconoLibro } from '../components/Iconos'
 import MapaSolicitud from '../components/MapaSolicitud'
 import FiltroCategorias from '../components/FiltroCategorias'
 import '../solicitudes.css'
@@ -509,7 +510,9 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
       >
         {vista === 'solicitar' && (
           <aside className="guia">
-            <span className="guia-icono" aria-hidden="true">📘</span>
+            <span className="guia-icono" aria-hidden="true">
+              <IconoLibro tamano={28} />
+            </span>
             <h3>Antes de solicitar</h3>
             <p>
               El manual explica cómo debe ser el código, dónde se coloca y qué datos necesita

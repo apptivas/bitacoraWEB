@@ -8,6 +8,7 @@ import {
   type RespuestaSesion,
 } from '../api/auth'
 import { cargarTurnstile } from '../api/turnstile'
+import logo from '../assets/logo-elecgalapagos.png'
 import RecuperarClave from '../components/RecuperarClave'
 import { AYUDA_CLAVE_NUEVA, claveNuevaValida, LONGITUD_MAXIMA_CLAVE, MENSAJE_CLAVE_INVALIDA } from '../api/reglasClave'
 
@@ -175,9 +176,9 @@ export default function LoginPage({ onSesionIniciada }: Props) {
     <main className="pagina-login">
       <section className="tarjeta" aria-labelledby="titulo-login">
         <header className="cabecera">
-          <span className="sello" aria-hidden="true">⚡</span>
+          <img className="logo-login" src={logo} alt="ElecGalápagos S.A." />
           <h1 id="titulo-login">Bitácora de elementos</h1>
-          <p className="subtitulo">Red eléctrica · Elecgalapagos</p>
+          <p className="subtitulo">Registro de códigos seriales · ElecGalápagos</p>
         </header>
 
         {/* Las pestañas siempre se ven: también son la salida de la pantalla de recuperar la contraseña. */}

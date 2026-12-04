@@ -71,7 +71,7 @@
   background: #fff;
   border: 1px solid var(--borde);
   border-radius: 10px;
-  box-shadow: 0 12px 28px -12px rgba(7, 58, 80, 0.35);
+  box-shadow: 0 12px 28px -12px rgba(31, 45, 74, 0.35);
   font-size: 13px;
 }
 
@@ -121,7 +121,7 @@
   font-weight: 600;
   color: var(--azul-oscuro);
   cursor: pointer;
-  box-shadow: 0 6px 16px -10px rgba(7, 58, 80, 0.5);
+  box-shadow: 0 6px 16px -10px rgba(31, 45, 74, 0.5);
 }
 
 .leyenda-panel {
@@ -132,7 +132,7 @@
   background: #fff;
   border: 1px solid var(--borde);
   border-radius: 10px;
-  box-shadow: 0 12px 28px -12px rgba(7, 58, 80, 0.35);
+  box-shadow: 0 12px 28px -12px rgba(31, 45, 74, 0.35);
   font-size: 12px;
 }
 
@@ -225,7 +225,7 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #0b4f6c;
+  background: var(--navy-600);
   flex-shrink: 0;
 }
 
@@ -269,7 +269,7 @@
   box-shadow: none;
   font-size: 9px;
   font-weight: 600;
-  color: #1d2b36;
+  color: var(--ink);
   text-shadow: 0 0 2px #fff, 0 0 2px #fff;
 }
 
@@ -286,7 +286,7 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--azul-oscuro);
-  box-shadow: 0 6px 16px -10px rgba(7, 58, 80, 0.5);
+  box-shadow: 0 6px 16px -10px rgba(31, 45, 74, 0.5);
   pointer-events: none;
 }
 
@@ -323,7 +323,7 @@
   background: #fff;
   border: 1px solid var(--borde);
   border-radius: 10px;
-  box-shadow: 0 6px 16px -10px rgba(7, 58, 80, 0.5);
+  box-shadow: 0 6px 16px -10px rgba(31, 45, 74, 0.5);
 }
 
 .busqueda-fila input {
@@ -372,7 +372,7 @@
   background: #fff;
   border: 1px solid var(--borde);
   border-radius: 10px;
-  box-shadow: 0 6px 16px -10px rgba(7, 58, 80, 0.5);
+  box-shadow: 0 6px 16px -10px rgba(31, 45, 74, 0.5);
 }
 
 .busqueda-lista button {
@@ -390,11 +390,11 @@
 }
 
 .busqueda-lista button:hover {
-  background: #eef3f6;
+  background: var(--surface-sunken);
 }
 
 .busqueda-lista span {
-  color: #5b6b76;
+  color: var(--ink-muted);
 }
 
 /* Herramientas para marcar el área en el mapa principal (debajo del buscador): botones sueltos y compactos. */
@@ -415,7 +415,7 @@
   border: 1px solid var(--borde);
   border-radius: 6px;
   background: #fff;
-  box-shadow: 0 4px 10px -8px rgba(7, 58, 80, 0.6);
+  box-shadow: 0 4px 10px -8px rgba(31, 45, 74, 0.6);
   color: var(--azul-oscuro);
   font: inherit;
   font-size: 12px;

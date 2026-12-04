@@ -9,6 +9,7 @@ import {
   podarSeleccion,
   type Categoria,
 } from '../api/catalogo'
+import { IconoFlecha } from './Iconos'
 import './filtro-categorias.css'
 
 interface Props {
@@ -61,7 +62,7 @@ export default function FiltroCategorias({ categorias, subcategorias, onCambiar 
         onClick={() => setAbierto((v) => !v)}
       >
         {total === 0 ? 'Todas' : `${total} seleccionada${total === 1 ? '' : 's'}`}
-        <span aria-hidden="true"> ▾</span>
+        <IconoFlecha tamano={16} className="filtro-flecha" />
       </button>
 
       {abierto && (

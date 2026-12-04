@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Usuario } from '../api/auth'
+import logo from '../assets/logo-elecgalapagos.png'
 import { filtrarAreas, SIN_FILTRO, type FiltroAreas } from '../api/filtroAreas'
 import { pedirEnlaceGbd } from '../api/gbd'
 import FiltroAreasBarra from '../components/FiltroAreas'
@@ -84,7 +85,10 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
   return (
     <main className="pagina-inicio">
       <header className="barra">
-        <strong>Bitácora de elementos</strong>
+        <div className="barra-marca">
+          <img className="barra-logo" src={logo} alt="ElecGalápagos S.A." />
+          <span>Bitácora</span>
+        </div>
         <div className="usuario">
           <span>{usuario.correo}</span>
           <button type="button" className="boton-secundario" onClick={onCerrarSesion}>

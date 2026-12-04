@@ -1,19 +1,23 @@
-:root {
-  --azul: #0b4f6c;
-  --azul-oscuro: #073a50;
-  --amarillo: #f4b400;
-  --fondo: #eef3f6;
-  --tarjeta: #ffffff;
-  --texto: #1d2b36;
-  --texto-suave: #5b6b78;
-  --borde: #d5dfe6;
-  --error: #b42318;
-  --error-fondo: #fdecea;
-  --aviso: #0b4f6c;
-  --aviso-fondo: #e6f2f7;
+@import './tokens.css';
 
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
-  color: var(--texto);
+/* Nombres antiguos de las variables: apuntan a los tokens del sistema de diseño (tokens.css). */
+:root {
+  --azul: var(--primary);
+  --azul-oscuro: var(--primary-hover);
+  --amarillo: var(--accent);
+  --fondo: var(--surface-subtle);
+  --tarjeta: var(--surface);
+  --texto: var(--ink);
+  --texto-suave: var(--ink-muted);
+  --borde: var(--border);
+  --error: var(--danger-ink);
+  --error-fondo: var(--danger-bg);
+  --aviso: var(--navy-700);
+  --aviso-fondo: var(--navy-50);
+  --mono: var(--font-mono);
+
+  font-family: var(--font-sans);
+  color: var(--ink);
   background: var(--fondo);
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
@@ -28,10 +32,18 @@ body {
   min-height: 100svh;
 }
 
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 h1,
 h2 {
   margin: 0;
-  color: var(--azul-oscuro);
+  color: var(--ink);
+  letter-spacing: -0.015em;
 }
 
 /* ---------- Login ---------- */
@@ -41,49 +53,42 @@ h2 {
   display: grid;
   place-items: center;
   padding: 24px;
-  background:
-    radial-gradient(circle at 15% 10%, #cfe6f0 0, transparent 40%),
-    radial-gradient(circle at 90% 90%, #fbe8a6 0, transparent 35%),
-    var(--fondo);
+  background: var(--fondo);
 }
 
 .tarjeta {
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
   background: var(--tarjeta);
-  border-radius: 16px;
-  box-shadow: 0 18px 40px -18px rgba(7, 58, 80, 0.35);
+  border: 1px solid var(--borde);
+  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 
 .cabecera {
-  background: linear-gradient(135deg, var(--azul), var(--azul-oscuro));
-  color: #fff;
+  background: var(--tarjeta);
+  color: var(--ink);
   text-align: center;
-  padding: 28px 24px 24px;
+  padding: 32px 24px 20px;
 }
 
 .cabecera h1 {
-  color: #fff;
-  font-size: 22px;
-  font-weight: 600;
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 700;
 }
 
-.sello {
-  display: inline-grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  margin-bottom: 10px;
-  border-radius: 50%;
-  background: var(--amarillo);
-  font-size: 24px;
+.logo-login {
+  display: block;
+  width: 168px;
+  height: auto;
+  margin: 0 auto 16px;
 }
 
 .subtitulo {
-  margin-top: 6px;
+  margin: 6px 0 0;
   font-size: 14px;
-  opacity: 0.8;
+  color: var(--ink-muted);
 }
 
 .pestanas {
@@ -97,15 +102,19 @@ h2 {
   border: 0;
   background: none;
   font: inherit;
-  font-weight: 500;
-  color: var(--texto-suave);
+  font-weight: 600;
+  color: var(--ink-muted);
   cursor: pointer;
   border-bottom: 3px solid transparent;
 }
 
+.pestanas button:hover {
+  background: var(--surface-subtle);
+}
+
 .pestanas button.activa {
-  color: var(--azul);
-  border-bottom-color: var(--azul);
+  color: var(--primary);
+  border-bottom-color: var(--primary);
 }
 
 .formulario {
@@ -119,45 +128,53 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .formulario input {
   padding: 11px 12px;
-  border: 1px solid var(--borde);
-  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
   font: inherit;
   font-size: 15px;
 }
 
+.formulario input:hover {
+  background: var(--surface-subtle);
+}
+
 .formulario input:focus {
-  outline: 2px solid var(--azul);
-  outline-offset: 1px;
-  border-color: transparent;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .boton-principal,
 .boton-secundario {
   padding: 12px;
-  border: 0;
-  border-radius: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 120ms, border-color 120ms;
 }
 
 .boton-principal {
-  background: var(--azul);
-  color: #fff;
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
 .boton-principal:hover:not(:disabled) {
-  background: var(--azul-oscuro);
+  background: var(--primary-hover);
 }
 
 .boton-principal:disabled {
-  opacity: 0.6;
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
   cursor: wait;
 }
 
@@ -165,7 +182,7 @@ h2 {
   align-self: center;
   border: 0;
   background: none;
-  color: var(--azul);
+  color: var(--primary);
   font: inherit;
   font-size: 14px;
   cursor: pointer;
@@ -175,7 +192,7 @@ h2 {
 .mensaje {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-size: 14px;
 }
 
@@ -195,15 +212,33 @@ h2 {
   min-height: 100svh;
 }
 
+/* La altura de 64px la suponen el mapa y el menú lateral (calc(100vh - 64px)). */
 .barra {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  padding: 14px 24px;
-  background: var(--azul);
-  color: #fff;
+  min-height: 64px;
+  padding: 8px 24px;
+  background: var(--surface);
+  color: var(--ink);
+  border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
+}
+
+.barra-marca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.barra-logo {
+  display: block;
+  height: 44px;
+  width: auto;
 }
 
 .usuario {
@@ -211,20 +246,26 @@ h2 {
   align-items: center;
   gap: 12px;
   font-size: 14px;
+  color: var(--ink-muted);
 }
 
 .boton-secundario {
-  background: rgba(255, 255, 255, 0.15);
-  color: #fff;
+  background: var(--surface);
+  color: var(--primary);
+  border-color: var(--border-strong);
   padding: 8px 12px;
   font-size: 14px;
+}
+
+.boton-secundario:hover {
+  background: var(--surface-sunken);
 }
 
 .menu-principal {
   display: flex;
   gap: 4px;
   padding: 0 24px;
-  background: var(--tarjeta);
+  background: var(--surface-subtle);
   border-bottom: 1px solid var(--borde);
 }
 
@@ -233,15 +274,15 @@ h2 {
   border: 0;
   background: none;
   font: inherit;
-  font-weight: 500;
-  color: var(--texto-suave);
+  font-weight: 600;
+  color: var(--ink-muted);
   border-bottom: 3px solid transparent;
   cursor: pointer;
 }
 
 .menu-principal button.activa {
-  color: var(--azul);
-  border-bottom-color: var(--azul);
+  color: var(--primary);
+  border-bottom-color: var(--primary);
 }
 
 .menu-principal button:disabled {
@@ -261,7 +302,7 @@ h2 {
 }
 
 .contenido p {
-  color: var(--texto-suave);
+  color: var(--ink-muted);
   line-height: 1.5;
 }
 
@@ -274,12 +315,19 @@ h2 {
 
 .recuperar-titulo {
   font-size: 20px;
-  color: var(--azul-oscuro);
+  color: var(--ink);
 }
 
 .recuperar-ayuda {
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
-  color: var(--texto-suave);
+  color: var(--ink-muted);
+}
+
+/* Los controles se distinguen del fondo con un borde de 3:1 (border-strong), también los de pantallas con su propia hoja. */
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  border-color: var(--border-strong);
 }

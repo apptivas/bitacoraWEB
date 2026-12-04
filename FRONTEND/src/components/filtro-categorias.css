@@ -44,7 +44,7 @@
   background: #fff;
   border: 1px solid var(--borde);
   border-radius: 10px;
-  box-shadow: 0 12px 28px -12px rgba(7, 58, 80, 0.35);
+  box-shadow: 0 12px 28px -12px rgba(31, 45, 74, 0.35);
 }
 
 .filtro-grupo {
@@ -70,7 +70,7 @@
 }
 
 .filtro-opcion:hover {
-  background: #f3f8fb;
+  background: var(--surface-subtle);
 }
 
 .filtro-opcion input {
@@ -105,15 +105,15 @@
   gap: 6px;
   padding: 4px 6px 4px 10px;
   border-radius: 999px;
-  background: #e6f2f7;
+  background: var(--navy-50);
   color: var(--azul-oscuro);
   font-size: 13px;
   font-weight: 500;
 }
 
 .chip-sub {
-  background: #fdf3d0;
-  color: #7a5b00;
+  background: var(--orange-100);
+  color: var(--orange-700);
 }
 
 .chip button {

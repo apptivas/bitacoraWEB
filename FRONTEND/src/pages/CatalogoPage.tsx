@@ -8,6 +8,7 @@ import {
   type Categoria,
 } from '../api/catalogo'
 import FiltroCategorias from '../components/FiltroCategorias'
+import { IconoLupa } from '../components/Iconos'
 import '../consultas.css'
 
 // Un tipo de material del catálogo: una categoría, o una subcategoría dentro de ella.
@@ -86,7 +87,9 @@ export default function CatalogoPage({ onSolicitar }: Props) {
 
       <div className="filtros" role="search">
         <label className="campo-buscar">
-          <span className="icono-lupa" aria-hidden="true">⌕</span>
+          <span className="icono-lupa" aria-hidden="true">
+            <IconoLupa tamano={18} />
+          </span>
           <input
             type="search"
             placeholder="Buscar material"

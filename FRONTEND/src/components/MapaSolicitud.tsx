@@ -678,7 +678,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
               new LabelClass({
                 labelExpressionInfo: { expression: `DefaultValue($feature.${etiqueta}, '')` },
                 symbol: new TextSymbol({
-                  color: '#1d2b36',
+                  color: '#1f2d4a',
                   haloColor: '#ffffff',
                   haloSize: 1.5,
                   font: { size: 9, weight: 'bold' },
