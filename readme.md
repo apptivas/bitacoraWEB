@@ -119,6 +119,7 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   3. Envía al solicitante un correo con el número de solicitud, sus códigos y las especificaciones de marcado del manual de su tipo.
   No revisa existencias ni descuenta de ninguna bodega. Todo ocurre en una sola transacción. "Otros" no genera códigos y no se puede solicitar.
 - **Pendiente para diseños privados:** el prefijo `P` del manual no está implementado, porque no hay un campo que marque el destino como privado.
+- **Base de datos en Turso y despliegue en Vercel (backend):** si existen `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN`, el backend usa la base de Turso (SQLite en la nube) con el cliente `libsql`, que TypeORM recibe en su opción `driver` (`backend/src/base-de-datos/opciones-base-de-datos.ts`). Sin esas variables sigue usando `SLQLITE/data/bitacora.sqlite`. `DB_SINCRONIZAR=false` desactiva la creación automática de tablas al arrancar (recomendado en Vercel una vez creadas). `backend/vercel.json` incluye la carpeta `archivos/` (logotipo y manuales) en la función, y `backend/.env.example` lista todas las variables.
 
 ### Pendiente
 

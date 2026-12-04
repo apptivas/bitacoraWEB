@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { carpetaArchivos } from '../archivos';
 
 // Diseño común de los correos HTML del sistema: logotipo de ELECGALAPAGOS S.A., título, contenido y pie. Los clientes de
 // correo solo entienden tablas y estilos en línea, así que todo el marcado es así. Los colores son los del sistema de
@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 // Identificador con el que el correo pide el logotipo adjunto (<img src="cid:...">).
 export const CID_LOGO = 'logo-elecgalapagos';
-export const RUTA_LOGO = join(__dirname, '..', '..', 'archivos', 'logo-elecgalapagos.png');
+export const RUTA_LOGO = carpetaArchivos('logo-elecgalapagos.png');
 
 let logo: Buffer | null | undefined;
 

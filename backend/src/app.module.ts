@@ -2,8 +2,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { resolve } from 'node:path';
 
+import { opcionesBaseDeDatos } from './base-de-datos/opciones-base-de-datos';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ArreglosModule } from './arreglos/arreglos.module';
@@ -23,19 +23,10 @@ import { MailAdminModule } from './mail/mail-admin.module';
     ConfigModule.forRoot({
   isGlobal: true,
 }),
-    TypeOrmModule.forRoot({
-      type: 'better-sqlite3',
-
-      database: resolve(
-        process.cwd(),
-        '..',
-        'SLQLITE',
-        'data',
-        'bitacora.sqlite',
-      ),
-
-      autoLoadEntities: true,
-      synchronize: true,
+    // Turso si están TURSO_DATABASE_URL y TURSO_AUTH_TOKEN; si no, el archivo SQLite local (ver opciones-base-de-datos.ts).
+    // forRootAsync espera a ConfigModule, así las variables de backend/.env ya están cargadas.
+    TypeOrmModule.forRootAsync({
+      useFactory: () => opcionesBaseDeDatos(process.env),
     }),
 
     ArreglosModule,

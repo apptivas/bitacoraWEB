@@ -87,6 +87,7 @@ npx playwright show-report
 - `src/main.ts` crea la app desde `AppModule` y escucha en `PORT` (3000 por defecto).
 - `src/app.module.ts` configura TypeORM con `better-sqlite3`, `autoLoadEntities: true` y `synchronize: true`. El esquema se crea y se modifica al arrancar, sin migraciones. Cuando el esquema cambie de forma incompatible, habrá que decidir si se añaden migraciones.
 - La ruta de la base de datos se resuelve como `process.cwd()/../SLQLITE/data/bitacora.sqlite`. Por eso el backend debe arrancarse desde `backend/`.
+- **Turso:** con `TURSO_DATABASE_URL` (y `TURSO_AUTH_TOKEN`) el backend se conecta a Turso en lugar del archivo local (`src/base-de-datos/opciones-base-de-datos.ts`): sigue siendo `type: 'better-sqlite3'`, pero con `driver` = `conectorTurso` (paquete `libsql`, misma API que better-sqlite3) y `database: ':memory:'` solo como etiqueta. `DB_SINCRONIZAR=false` apaga `synchronize`. Despliegue en Vercel con Root Directory `backend` (detección de NestJS sin configuración, entrada `src/main.ts`); `vercel.json` incluye `archivos/**`. Las rutas a `backend/archivos` se obtienen con `carpetaArchivos()` (`src/archivos.ts`), no con `__dirname` directo. `test/turso-conexion.e2e-spec.ts` prueba TypeORM con libsql sobre un archivo temporal.
 - Los módulos de funcionalidad siguen el patrón de Nest: `*.entity.ts`, `*.service.ts` (repositorios con `@InjectRepository`), `*.controller.ts` (rutas y validación) y `*.module.ts` (`TypeOrmModule.forFeature`).
 - La validación se hace a mano en los controladores. No hay DTOs ni `ValidationPipe` configurados.
 
