@@ -14,6 +14,7 @@ import CatalogoAdminPage from './CatalogoAdminPage'
 import UsuariosAdminPage from './UsuariosAdminPage'
 import ContactoPage from './ContactoPage'
 import SimbologiaAdminPage from './SimbologiaAdminPage'
+import GbdAdminPage from './GbdAdminPage'
 import { listarAreasDeTrabajo, type AreaDeTrabajo } from '../api/solicitudes'
 
 interface Props {
@@ -23,7 +24,7 @@ interface Props {
   avisoInicial?: boolean
 }
 
-type Vista = 'mapa' | 'areas' | 'catalogo' | 'historial' | 'solicitar' | 'contacto' | 'cuentas' | 'catalogo-admin' | 'simbologia'
+type Vista = 'mapa' | 'areas' | 'catalogo' | 'historial' | 'solicitar' | 'contacto' | 'cuentas' | 'catalogo-admin' | 'simbologia' | 'gbd-enlace'
 
 // Pantalla principal: el mapa de Galápagos a pantalla completa y, a la derecha, la barra de secciones.
 export default function InicioPage({ usuario, avisoInicial = false, onCerrarSesion }: Props) {
@@ -93,6 +94,7 @@ export default function InicioPage({ usuario, avisoInicial = false, onCerrarSesi
         { id: 'cuentas', etiqueta: 'Administradores y cuentas' },
         { id: 'catalogo-admin', etiqueta: 'Catálogo de materiales' },
         { id: 'simbologia', etiqueta: 'Cambiar simbología' },
+        { id: 'gbd-enlace', etiqueta: 'Enlace de la GBD' },
       ],
     })
   }
@@ -185,6 +187,7 @@ export default function InicioPage({ usuario, avisoInicial = false, onCerrarSesi
           {vista === 'cuentas' && esAdmin && <UsuariosAdminPage />}
           {vista === 'catalogo-admin' && esAdmin && <CatalogoAdminPage />}
           {vista === 'simbologia' && esAdmin && <SimbologiaAdminPage />}
+          {vista === 'gbd-enlace' && esAdmin && <GbdAdminPage />}
         </section>
 
         <MenuLateral

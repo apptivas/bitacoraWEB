@@ -7,6 +7,7 @@ import { ArregloEntity } from '../src/arreglos/arreglo.entity';
 import { AuthModule } from '../src/auth/auth.module';
 import { TurnstileService } from '../src/auth/turnstile.service';
 import { ENLACE_GBD_POR_DEFECTO } from '../src/gbd/gbd.service';
+import { GbdEnlaceEntity } from '../src/gbd/gbd-enlace.entity';
 import { GbdModule } from '../src/gbd/gbd.module';
 import { MailService } from '../src/mail/mail.service';
 import { UsuarioEntity } from '../src/usuarios/usuario.entity';
@@ -35,7 +36,7 @@ describe('Descargar la GBD (e2e)', () => {
         TypeOrmModule.forRoot({
           type: 'better-sqlite3',
           database: ':memory:',
-          entities: [ArregloEntity, UsuarioEntity],
+          entities: [ArregloEntity, UsuarioEntity, GbdEnlaceEntity],
           synchronize: true,
         }),
         UsuariosModule,
