@@ -73,6 +73,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+  min-width: 0;
 }
 
 .tarjeta-form {
@@ -217,7 +218,7 @@
 
 @media (max-width: 900px) {
   .solicitudes-cuerpo {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .guia {
@@ -345,4 +346,16 @@ tr.seleccionada td {
   margin: 10px 0 0;
   font-size: 14px;
   color: var(--azul-oscuro);
+}
+
+/* Una tabla más ancha que la pantalla se desplaza dentro de su tarjeta y no pasa por encima de la barra lateral. El
+   desplazamiento va solo en la tabla: la tarjeta no recorta el menú desplegable del filtro. */
+.tarjeta-lista {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tabla-desplazable {
+  max-width: 100%;
+  overflow-x: auto;
 }

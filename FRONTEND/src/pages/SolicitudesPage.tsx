@@ -135,6 +135,7 @@ function TablaSolicitudes({
   return (
     <>
     {errorReporte && <p className="mensaje error" role="alert">{errorReporte}</p>}
+    <div className="tabla-desplazable">
     <table>
       <thead>
         <tr>
@@ -236,6 +237,7 @@ function TablaSolicitudes({
         })}
       </tbody>
     </table>
+    </div>
     </>
   )
 }

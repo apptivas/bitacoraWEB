@@ -7,6 +7,8 @@
 .lobby-contenido {
   flex: 1;
   min-width: 0;
+  /* El contenido nunca se sale de su columna ni tapa la barra lateral. */
+  overflow-x: clip;
   position: relative;
 }
 
