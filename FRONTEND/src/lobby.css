@@ -36,8 +36,8 @@
   flex-direction: column;
   gap: 4px;
   padding: 12px 10px;
-  background: var(--navy-100);
-  border-left: 1px solid var(--navy-200);
+  background: var(--navy-600);
+  border-left: 1px solid var(--navy-700);
 }
 
 .menu-lateral-item,
@@ -317,4 +317,55 @@
 
 .menu-lateral.contraido .menu-lateral-nombre {
   display: none;
+}
+
+/* Barra lateral en azul marino con el listado en blanco. Blanco sobre navy-600: 6.9:1; navy-200 y naranja pastel en la
+   opción activa: más de 4.5:1. */
+.menu-lateral .menu-lateral-item,
+.menu-lateral .menu-lateral-titulo,
+.menu-lateral .menu-lateral-opcion,
+.menu-lateral .menu-lateral-conmutar {
+  color: var(--on-primary);
+}
+
+.menu-lateral .menu-lateral-icono,
+.menu-lateral .menu-lateral-flecha {
+  color: var(--on-primary);
+}
+
+.menu-lateral .menu-lateral-item:hover,
+.menu-lateral .menu-lateral-titulo:hover,
+.menu-lateral .menu-lateral-opcion:hover,
+.menu-lateral .menu-lateral-conmutar:hover {
+  background: rgb(255 255 255 / 0.14);
+  color: var(--on-primary);
+}
+
+.menu-lateral .menu-lateral-item.activo {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.menu-lateral .menu-lateral-item.activo .menu-lateral-icono {
+  color: var(--on-accent);
+}
+
+.menu-lateral .menu-lateral-opcion.activo {
+  color: var(--orange-200);
+  font-weight: 700;
+}
+
+.menu-lateral .menu-lateral-item:disabled {
+  opacity: 0.7;
+}
+
+.menu-lateral .menu-lateral-conmutar:focus-visible,
+.menu-lateral .menu-lateral-item:focus-visible,
+.menu-lateral .menu-lateral-titulo:focus-visible,
+.menu-lateral .menu-lateral-opcion:focus-visible {
+  outline-color: var(--on-primary);
+}
+
+.menu-lateral .menu-lateral-nombre {
+  color: var(--on-primary);
 }
