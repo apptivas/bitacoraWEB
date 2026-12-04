@@ -4,6 +4,7 @@ import logo from '../assets/logo-elecgalapagos.png'
 import { filtrarAreas, SIN_FILTRO, type FiltroAreas } from '../api/filtroAreas'
 import { pedirEnlaceGbd } from '../api/gbd'
 import FiltroAreasBarra from '../components/FiltroAreas'
+import { IconoVolver } from '../components/Iconos'
 import MapaSolicitud from '../components/MapaSolicitud'
 import MenuLateral, { type GrupoLateral } from '../components/MenuLateral'
 import CatalogoPage, { type TipoMaterial } from './CatalogoPage'
@@ -57,7 +58,7 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
     }
   }, [vista])
 
-  // El logotipo de la barra superior es la vuelta al mapa principal.
+  // El logotipo de la barra superior y el botón Volver llevan al inicio, que es el mapa principal.
   function irAlMapa() {
     setTipoElegido(null)
     setPoligonoVer(null)
@@ -109,6 +110,12 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
 
       <div className="lobby-cuerpo">
         <section className="lobby-contenido">
+          {vista !== 'mapa' && (
+            <button type="button" className="boton-volver" onClick={irAlMapa}>
+              <IconoVolver tamano={18} />
+              Volver
+            </button>
+          )}
           {vista === 'mapa' && (
             <MapaSolicitud
               soloVer

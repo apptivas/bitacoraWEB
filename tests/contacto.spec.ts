@@ -67,6 +67,14 @@ test('desde Contacto se vuelve al mapa principal', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Contactar al administrador' })).toHaveCount(0);
 });
 
+test('el botón Volver lleva de Contacto al mapa y no aparece en el mapa', async ({ page }) => {
+  await entrar(page, 'usuario');
+  await expect(page.getByRole('heading', { name: 'Contactar al administrador' })).toBeVisible();
+  await page.getByRole('button', { name: 'Volver' }).click();
+  await expect(page.getByRole('application', { name: 'Mapa de Galápagos' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Volver' })).toHaveCount(0);
+});
+
 test('solo el administrador ve el botón para editar el contacto', async ({ page }) => {
   await entrar(page, 'usuario');
   await expect(tarjeta(page)).toBeVisible();

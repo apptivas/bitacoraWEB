@@ -5,7 +5,7 @@ PROYECTO BITACORA DE ELEMENTOS DE LA RED ELECTRICA
 
 Esta sección se actualiza con cada feature terminada. La especificación original sigue más abajo.
 
-- **Sistema de diseño (frontend):** paleta de blanco, azul marino claro y naranja pastel, sin degradados, y tipografía Satoshi variable (Fontshare, `FRONTEND/src/fonts/Satoshi-Variable.woff2`).
+- **Sistema de diseño (frontend):** paleta de blanco, azul marino claro y naranja pastel, sin degradados, y tipografía Satoshi variable (Fontshare, `FRONTEND/src/fonts/Satoshi-Variable.woff2`). El logotipo de la barra superior y el botón **Volver** (flecha, arriba a la derecha, en toda pantalla que no sea el mapa) llevan al inicio, que es el mapa principal.
   - Los tokens (colores, espacios, radios, sombras y fuentes) están en `FRONTEND/src/tokens.css` y salen del sistema de diseño publicado como artefacto. `index.css` lo importa y conserva los nombres antiguos de las variables (`--azul`, `--texto`, `--borde`…) apuntando a los tokens, así que las hojas de cada pantalla se pintan con la misma paleta.
   - Acciones principales en azul marino (`--primary`), resaltes en naranja pastel (`--accent`), bordes de control con contraste 3:1 y anillo de foco sólido.
   - Pantalla de ingreso y barra superior con el logotipo de ElecGalápagos (`FRONTEND/src/assets/logo-elecgalapagos.png`, con fondo transparente). Los iconos son SVG de contorno (`components/Iconos.tsx`); ya no hay emojis ni glifos como iconos.

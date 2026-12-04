@@ -371,3 +371,28 @@
 .menu-lateral .menu-lateral-nombre {
   color: var(--on-primary);
 }
+
+/* Botón Volver: arriba a la derecha del contenido, en toda pantalla que no sea el mapa. */
+.boton-volver {
+  position: absolute;
+  top: 16px;
+  right: 24px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms, border-color 120ms;
+}
+
+.boton-volver:hover {
+  background: var(--surface-sunken);
+}

@@ -106,3 +106,11 @@ export function IconoDescarga(props: Props) {
     </Base>
   )
 }
+
+export function IconoVolver(props: Props) {
+  return (
+    <Base {...props}>
+      <path d="M19 12H5.5M11 6l-6 6 6 6" />
+    </Base>
+  )
+}
