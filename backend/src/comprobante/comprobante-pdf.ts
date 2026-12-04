@@ -206,7 +206,7 @@ export function generarComprobante(datos: DatosComprobante): Promise<Buffer> {
       .fillColor(COLOR.suave)
       .font('Helvetica')
       .fontSize(10)
-      .text('Bitácora de elementos de red eléctrica · ELECGALAPAGOS S.A.', xTitulo, y + 33, { lineBreak: false });
+      .text('ETIQUETADO DE ELEMENTOS ELECTRICOS · ELECGALAPAGOS S.A.', xTitulo, y + 33, { lineBreak: false });
     documento.font('Helvetica-Bold').fontSize(12);
     const anchoInsignia = documento.widthOfString(datos.numero) + 24;
     documento.roundedRect(xTitulo, y + 52, anchoInsignia, 22, 11).fill(COLOR.naranja);
