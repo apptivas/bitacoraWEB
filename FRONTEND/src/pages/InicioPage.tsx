@@ -57,9 +57,17 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
     }
   }, [vista])
 
+  // El logotipo de la barra superior es la vuelta al mapa principal.
+  function irAlMapa() {
+    setTipoElegido(null)
+    setPoligonoVer(null)
+    setVista('mapa')
+  }
+
   const grupos: GrupoLateral[] = [
     {
       titulo: 'CONSULTAS',
+      icono: 'consultas',
       opciones: [
         { id: 'catalogo', etiqueta: 'Catálogo' },
         { id: 'historial', etiqueta: 'Historial de solicitudes' },
@@ -68,12 +76,14 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
     },
     {
       titulo: 'SOLICITUDES',
+      icono: 'solicitudes',
       opciones: [{ id: 'solicitar', etiqueta: 'Solicitar elementos' }],
     },
   ]
   if (esAdmin) {
     grupos.push({
       titulo: 'ADMINISTRACIÓN',
+      icono: 'administracion',
       opciones: [
         { id: 'cuentas', etiqueta: 'Administradores y cuentas' },
         { id: 'catalogo-admin', etiqueta: 'Catálogo de materiales' },
@@ -85,10 +95,10 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
   return (
     <main className="pagina-inicio">
       <header className="barra">
-        <div className="barra-marca">
+        <button type="button" className="barra-marca" aria-label="Mapa Principal" title="Mapa Principal" onClick={irAlMapa}>
           <img className="barra-logo" src={logo} alt="ElecGalápagos S.A." />
-          <span>ETIQUETADO DE ELEMENTOS ELECTRICOS</span>
-        </div>
+        </button>
+        <span className="barra-titulo">ETIQUETADO DE ELEMENTOS ELECTRICOS</span>
         <div className="usuario">
           <span>{usuario.correo}</span>
           <button type="button" className="boton-secundario" onClick={onCerrarSesion}>

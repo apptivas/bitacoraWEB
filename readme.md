@@ -10,6 +10,7 @@ Esta sección se actualiza con cada feature terminada. La especificación origin
   - Acciones principales en azul marino (`--primary`), resaltes en naranja pastel (`--accent`), bordes de control con contraste 3:1 y anillo de foco sólido.
   - Pantalla de ingreso y barra superior con el logotipo de ElecGalápagos (`FRONTEND/src/assets/logo-elecgalapagos.png`, con fondo transparente). Los iconos son SVG de contorno (`components/Iconos.tsx`); ya no hay emojis ni glifos como iconos.
   - El mapa conserva los colores de su simbología (marcador y áreas en verde).
+  - Barra superior con el título centrado ("ETIQUETADO DE ELEMENTOS ELECTRICOS"); el logotipo lleva al mapa principal (ya no hay opción "Mapa Principal" en la barra lateral). La barra lateral se contrae a una columna de iconos con el botón de la parte superior (el estado se guarda en `localStorage`, clave `bitacora.menuLateral`) y cada opción lleva su icono. La pantalla de ingreso muestra el crédito "Creado por Fernando H. · Jefatura de Geomática".
 
 - **Base del backend (NestJS + TypeORM + SQLite):** la API arranca desde `backend/` y guarda los datos en `SLQLITE/data/bitacora.sqlite`. El esquema se crea automáticamente al iniciar. La conexión TypeORM ↔ SQLite se verifica con `npm run test:e2e` (prueba en base en memoria).
 - **Login y registro:**

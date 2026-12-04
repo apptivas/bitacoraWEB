@@ -61,9 +61,8 @@ for (const rol of ['usuario', 'admin'] as const) {
 
 test('desde Contacto se vuelve al mapa principal', async ({ page }) => {
   await entrar(page, 'usuario');
-  const menu = page.getByRole('navigation', { name: 'Secciones' });
   await expect(page.getByRole('heading', { name: 'Contactar al administrador' })).toBeVisible();
-  await menu.getByRole('button', { name: 'Mapa Principal' }).click();
+  await page.getByRole('button', { name: 'Mapa Principal' }).click();
   await expect(page.getByRole('application', { name: 'Mapa de Galápagos' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Contactar al administrador' })).toHaveCount(0);
 });

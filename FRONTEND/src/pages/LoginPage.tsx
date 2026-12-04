@@ -325,6 +325,7 @@ export default function LoginPage({ onSesionIniciada }: Props) {
           </>
         )}
       </section>
+      <footer className="pie-login">Creado por Fernando H. · Jefatura de Geomática</footer>
     </main>
   )
 }

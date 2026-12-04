@@ -228,3 +228,98 @@
 .menu-lateral-flecha.abierta {
   transform: rotate(180deg);
 }
+
+/* Barra lateral desplegable: 240px con texto, o una columna de iconos de 64px. */
+.menu-lateral {
+  transition: width 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+}
+
+.menu-lateral.contraido {
+  width: 64px;
+}
+
+.menu-lateral-conmutar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+    padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.menu-lateral-conmutar:hover {
+  background: var(--surface-sunken);
+  color: var(--ink);
+}
+
+.menu-lateral-item,
+.menu-lateral-titulo {
+  gap: 12px;
+  justify-content: flex-start;
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+.menu-lateral-icono {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--ink-muted);
+}
+
+.menu-lateral-item.activo .menu-lateral-icono {
+  color: var(--navy-700);
+}
+
+.menu-lateral-texto {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-lateral.contraido .menu-lateral-conmutar {
+  align-self: center;
+}
+
+.menu-lateral.contraido .menu-lateral-item,
+.menu-lateral.contraido .menu-lateral-titulo {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.menu-lateral.contraido .menu-lateral-texto,
+.menu-lateral.contraido .menu-lateral-flecha,
+.menu-lateral.contraido .menu-lateral-aviso {
+  display: none;
+}
+
+.menu-lateral-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  white-space: nowrap;
+}
+
+.menu-lateral-nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.menu-lateral.contraido .menu-lateral-cabecera {
+  justify-content: center;
+}
+
+.menu-lateral.contraido .menu-lateral-nombre {
+  display: none;
+}

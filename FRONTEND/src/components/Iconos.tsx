@@ -50,3 +50,59 @@ export function IconoLibro(props: Props) {
     </Base>
   )
 }
+
+export function IconoPanel(props: Props) {
+  return (
+    <Base {...props}>
+      <rect x="3" y="4" width="18" height="16" rx="2.5" />
+      <path d="M15 4v16" />
+    </Base>
+  )
+}
+
+export function IconoConsultas(props: Props) {
+  return (
+    <Base {...props}>
+      <rect x="5.5" y="4.5" width="13" height="16" rx="2" />
+      <path d="M9 4.5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v.5" />
+      <path d="M9 10h6M9 13.5h6M9 17h3.5" />
+    </Base>
+  )
+}
+
+export function IconoSolicitud(props: Props) {
+  return (
+    <Base {...props}>
+      <path d="M14 3H7.5A1.5 1.5 0 0 0 6 4.5v15A1.5 1.5 0 0 0 7.5 21h9a1.5 1.5 0 0 0 1.5-1.5V7z" />
+      <path d="M14 3v4h4" />
+      <path d="M12 11v6M9 14h6" />
+    </Base>
+  )
+}
+
+export function IconoAdministracion(props: Props) {
+  return (
+    <Base {...props}>
+      <path d="M12 3l7 3v5.5c0 4.4-3 7.8-7 9.5-4-1.7-7-5.1-7-9.5V6z" />
+      <path d="M9 12l2.2 2.2L15.5 10" />
+    </Base>
+  )
+}
+
+export function IconoContacto(props: Props) {
+  return (
+    <Base {...props}>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="M3.5 7.5l8.5 6 8.5-6" />
+    </Base>
+  )
+}
+
+export function IconoDescarga(props: Props) {
+  return (
+    <Base {...props}>
+      <path d="M12 4v10.5M8 11l4 4 4-4" />
+      <path d="M5 19.5h14" />
+    </Base>
+  )
+}
