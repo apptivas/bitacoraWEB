@@ -6,6 +6,7 @@ import {
 
 import { ConfigService } from '@nestjs/config';
 import { createTransport, Transporter } from 'nodemailer';
+import { CID_LOGO, contenidoDelLogo } from './correo-html';
 
 // Archivo adjunto de un correo, por ejemplo el reporte PDF de una solicitud.
 export interface AdjuntoCorreo {
@@ -45,16 +46,23 @@ export class MailService {
     asunto: string,
     mensaje: string,
     adjuntos: AdjuntoCorreo[] = [],
+    // Versión con diseño del correo. Si viene, lleva el logotipo de ELECGALAPAGOS S.A. incrustado; `mensaje` queda como
+    // texto plano para los clientes que no muestran HTML.
+    html?: string,
   ) {
     try {
+      const logo = html ? contenidoDelLogo() : null;
+      const archivos = [
+        ...adjuntos.map((a) => ({ filename: a.nombre, content: a.contenido, contentType: a.tipo })),
+        ...(logo ? [{ filename: 'logo-elecgalapagos.png', content: logo, contentType: 'image/png', cid: CID_LOGO }] : []),
+      ];
       const resultado = await this.transporter.sendMail({
         from: `"Bitácora" <${this.correoRemitente}>`,
         to: destinatario,
         subject: asunto,
         text: mensaje,
-        ...(adjuntos.length > 0
-          ? { attachments: adjuntos.map((a) => ({ filename: a.nombre, content: a.contenido, contentType: a.tipo })) }
-          : {}),
+        ...(html ? { html } : {}),
+        ...(archivos.length > 0 ? { attachments: archivos } : {}),
       });
 
       // Registro de la respuesta del servidor SMTP: direcciones aceptadas y rechazadas.

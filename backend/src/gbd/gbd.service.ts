@@ -63,7 +63,7 @@ export class GbdService {
     this.ultimoEnvio.set(correo, ahora);
     const plantilla = enlaceGbd(correo, await this.enlaceVigente());
     try {
-      await this.mail.enviarCorreo(correo, plantilla.asunto, plantilla.mensaje);
+      await this.mail.enviarCorreo(correo, plantilla.asunto, plantilla.mensaje, [], plantilla.html);
     } catch (error) {
       // Sin el correo no hubo envío: se permite intentarlo de nuevo enseguida.
       this.ultimoEnvio.delete(correo);

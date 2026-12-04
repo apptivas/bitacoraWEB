@@ -137,6 +137,7 @@ export class SolicitudesService {
       const plantilla = correoCodigosAsignados({
         reporteAdjunto: reporte !== null,
         detalles: primera.detalles,
+        fecha: primera.creadoEn,
         proyecto: primera.proyecto,
         nombreSolicitante: primera.nombreSolicitante,
         grupos: await Promise.all(
@@ -160,6 +161,7 @@ export class SolicitudesService {
           reporte
             ? [{ nombre: `reporte-${primera.numero ?? formatearNumeroSolicitud(primera.id)}.pdf`, contenido: reporte, tipo: 'application/pdf' }]
             : [],
+          plantilla.html,
         );
       } catch (error) {
         console.error('No se pudo enviar el correo con los códigos:', error);
@@ -232,7 +234,7 @@ Ingresa a Bitácora para revisar esta solicitud.`,
         codigos,
       });
       try {
-        await this.mailService.enviarCorreo(solicitud.solicitante, plantilla.asunto, plantilla.mensaje);
+        await this.mailService.enviarCorreo(solicitud.solicitante, plantilla.asunto, plantilla.mensaje, [], plantilla.html);
       } catch (error) {
         console.error('No se pudo enviar el correo de anulación:', error);
       }

@@ -61,4 +61,17 @@ describe('MailService', () => {
       }),
     );
   });
+  it('con una versión HTML la envía junto con el texto plano y el logotipo incrustado', async () => {
+    const sendMail = jest.fn().mockResolvedValue({ messageId: 'id-789' });
+    (service as unknown as { transporter: { sendMail: typeof sendMail } }).transporter = { sendMail };
+    const contenido = Buffer.from('%PDF-1.4');
+
+    await service.enviarCorreo('destino@example.com', 'Asunto', 'Mensaje', [{ nombre: 'r.pdf', contenido, tipo: 'application/pdf' }], '<p>Hola</p>');
+
+    const enviado = sendMail.mock.calls[0][0] as { text: string; html: string; attachments: { filename: string; cid?: string }[] };
+    expect(enviado.text).toBe('Mensaje');
+    expect(enviado.html).toBe('<p>Hola</p>');
+    expect(enviado.attachments.map((a) => a.filename)).toEqual(['r.pdf', 'logo-elecgalapagos.png']);
+    expect(enviado.attachments[1].cid).toBe('logo-elecgalapagos');
+  });
 });

@@ -88,7 +88,7 @@ export class AuthService {
     if (codigo) {
       const plantilla = codigoVerificacion(usuario.correo, codigo, CODIGO_VIGENCIA_MINUTOS);
       try {
-        await this.mail.enviarCorreo(usuario.correo, plantilla.asunto, plantilla.mensaje);
+        await this.mail.enviarCorreo(usuario.correo, plantilla.asunto, plantilla.mensaje, [], plantilla.html);
       } catch (error) {
         // Quien se registra necesita saberlo: sin el correo no puede seguir. Se permite pedirlo de nuevo enseguida.
         console.error('No se pudo enviar el código de verificación:', error);
@@ -137,7 +137,7 @@ export class AuthService {
     const plantilla = invitacionCuenta(usuario.correo, administrador);
     let invitacionEnviada = true;
     try {
-      await this.mail.enviarCorreo(usuario.correo, plantilla.asunto, plantilla.mensaje);
+      await this.mail.enviarCorreo(usuario.correo, plantilla.asunto, plantilla.mensaje, [], plantilla.html);
     } catch (error) {
       invitacionEnviada = false;
       console.error('No se pudo enviar el aviso de la cuenta creada por un administrador:', error);
@@ -171,7 +171,7 @@ export class AuthService {
   private async enviarBienvenida(correo: string): Promise<void> {
     const plantilla = bienvenida(correo);
     try {
-      await this.mail.enviarCorreo(correo, plantilla.asunto, plantilla.mensaje);
+      await this.mail.enviarCorreo(correo, plantilla.asunto, plantilla.mensaje, [], plantilla.html);
     } catch (error) {
       console.error('No se pudo enviar el correo de bienvenida:', error);
     }
@@ -282,9 +282,9 @@ export class AuthService {
   }
 
   // Si el correo falla, lo ocurrido ya quedó guardado: solo se registra el error.
-  private async enviarSinFallar(correo: string, plantilla: { asunto: string; mensaje: string }, que: string): Promise<void> {
+  private async enviarSinFallar(correo: string, plantilla: { asunto: string; mensaje: string; html?: string }, que: string): Promise<void> {
     try {
-      await this.mail.enviarCorreo(correo, plantilla.asunto, plantilla.mensaje);
+      await this.mail.enviarCorreo(correo, plantilla.asunto, plantilla.mensaje, [], plantilla.html);
     } catch (error) {
       console.error(`No se pudo enviar ${que}:`, error);
     }

@@ -4,13 +4,15 @@ export interface CorreoDePrueba {
   destinatario: string;
   asunto: string;
   mensaje: string;
+  // Versión con diseño del correo, si la tiene.
+  html?: string;
 }
 
 export const correosDePrueba: CorreoDePrueba[] = [];
 
 export const mockMailService = {
-  enviarCorreo: async (destinatario: string, asunto: string, mensaje: string) => {
-    correosDePrueba.push({ destinatario, asunto, mensaje });
+  enviarCorreo: async (destinatario: string, asunto: string, mensaje: string, _adjuntos?: unknown[], html?: string) => {
+    correosDePrueba.push({ destinatario, asunto, mensaje, html });
     return { messageId: 'prueba' };
   },
 };
