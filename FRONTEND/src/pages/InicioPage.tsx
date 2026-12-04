@@ -87,7 +87,7 @@ export default function InicioPage({ usuario, onCerrarSesion }: Props) {
       <header className="barra">
         <div className="barra-marca">
           <img className="barra-logo" src={logo} alt="ElecGalápagos S.A." />
-          <span>Bitácora</span>
+          <span>ETIQUETADO DE ELEMENTOS ELECTRICOS</span>
         </div>
         <div className="usuario">
           <span>{usuario.correo}</span>
