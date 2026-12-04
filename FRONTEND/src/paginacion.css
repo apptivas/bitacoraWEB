@@ -1,0 +1,73 @@
+/* Pie de las listas paginadas. */
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.paginacion-resumen {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.paginacion-botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.paginacion-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms, border-color 120ms;
+}
+
+.paginacion-boton:hover:not(:disabled):not(.activa) {
+  background: var(--surface-sunken);
+}
+
+.paginacion-boton.activa {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: default;
+}
+
+.paginacion-boton:disabled {
+  border-color: var(--border);
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+.paginacion-anterior {
+  transform: rotate(90deg);
+}
+
+.paginacion-siguiente {
+  transform: rotate(-90deg);
+}
+
+.paginacion-puntos {
+  min-width: 24px;
+  text-align: center;
+  color: var(--ink-muted);
+}

@@ -1,3 +1,5 @@
+import { POR_PAGINA } from '../api/paginacion'
+import Paginacion from '../components/Paginacion'
 import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import {
   categoriasCatalogo,
@@ -96,6 +98,7 @@ function TablaSolicitudes({
   seleccionada,
   onSeleccionar,
   expandirTodo = false,
+  etiquetaPaginacion,
 }: {
   solicitudes: Solicitud[] | null
   mensajeVacio: string
@@ -106,6 +109,8 @@ function TablaSolicitudes({
   accion?: (s: Solicitud) => ReactNode
   // Muestra el detalle de todas las solicitudes (por ejemplo, mientras se busca un código).
   expandirTodo?: boolean
+  // Nombre accesible de la paginación (hay una por tabla).
+  etiquetaPaginacion: string
 }) {
   const [errorReporte, setErrorReporte] = useState<string | null>(null)
   // Solicitudes con el detalle abierto.
@@ -129,7 +134,15 @@ function TablaSolicitudes({
     })
   }
 
-  const grupos = agruparSolicitudes(solicitudes ?? [])
+  const todosLosGrupos = agruparSolicitudes(solicitudes ?? [])
+  // Se muestran 10 solicitudes por página. Si cambia la cantidad (búsqueda, filtro, eliminación), vuelve a la primera.
+  const [pagina, setPagina] = useState(1)
+  const [totalAnterior, setTotalAnterior] = useState(todosLosGrupos.length)
+  if (totalAnterior !== todosLosGrupos.length) {
+    setTotalAnterior(todosLosGrupos.length)
+    setPagina(1)
+  }
+  const grupos = todosLosGrupos.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA)
   const columnas = 9
 
   return (
@@ -238,6 +251,13 @@ function TablaSolicitudes({
       </tbody>
     </table>
     </div>
+    <Paginacion
+      pagina={pagina}
+      totalElementos={todosLosGrupos.length}
+      onCambiar={setPagina}
+      etiqueta={etiquetaPaginacion}
+      elementos="solicitudes"
+    />
     </>
   )
 }
@@ -739,6 +759,7 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
               <TablaSolicitudes
                 solicitudes={errorLista ? [] : solicitudes}
                 mensajeVacio="Todavía no has enviado solicitudes."
+                etiquetaPaginacion="Paginación de mis solicitudes"
                 seleccionada={seleccionadaId}
                 onSeleccionar={(s) => setSeleccionadaId(s.id)}
               />
@@ -773,6 +794,7 @@ export default function SolicitudesPage({ vista, esAdmin = false, inicial, onVer
                     : 'Ningún código coincide con la búsqueda.'
                 }
                 accion={esAdmin ? accionEliminar : undefined}
+                etiquetaPaginacion="Paginación de todas las solicitudes"
                 expandirTodo={busquedaCodigo.trim() !== ''}
               />
             </div>
