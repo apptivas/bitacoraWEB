@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { simularCatalogo } from './catalogo-simulado';
+import { acercarAlZoom } from './zoom-mapa';
 
 // Al marcar el área en el mapa principal desde el formulario de solicitud, lo que ya se había escrito no se pierde y
 // el mapa ofrece un botón para seguir con la solicitud.
@@ -33,6 +34,7 @@ async function llenarFormulario(page: Page) {
 async function marcarArea(page: Page) {
   const mapa = page.getByRole('application', { name: 'Mapa de Galápagos' });
   await expect(page.locator('[data-listo="true"]')).toBeAttached();
+  await acercarAlZoom(page);
   await page.getByRole('toolbar', { name: 'Marcar área de trabajo' }).getByRole('button', { name: 'Marcar', exact: true }).click();
   const caja = (await mapa.boundingBox())!;
   for (const [x, y] of [[0.3, 0.3], [0.6, 0.3], [0.45, 0.6]]) {

@@ -31,6 +31,13 @@
   margin: 0;
 }
 
+/* El aviso del zoom mínimo para marcar va abajo y centrado, para no quedar debajo del buscador. */
+.lobby-contenido .mapa-pantalla .mensaje[data-aviso-zoom] {
+  top: auto;
+  bottom: 40px;
+  box-shadow: var(--shadow-pop);
+}
+
 .menu-lateral {
   width: 240px;
   flex-shrink: 0;

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { simularCatalogo } from './catalogo-simulado';
+import { acercarAlZoom } from './zoom-mapa';
 
 // Desde el mapa principal se marca el área de trabajo, y el formulario de solicitud la muestra en un minimapa.
 async function prepararInicio(page: Page) {
@@ -36,6 +37,8 @@ test('en el mapa principal se marca el área con los botones y se corrige', asyn
   await marcarPuntos(page, [[0.5, 0.5]]);
   await expect(herramientas).toHaveAttribute('data-puntos', '0');
 
+  await acercarAlZoom(page);
+
   await herramientas.getByRole('button', { name: 'Marcar', exact: true }).click();
   await marcarPuntos(page, TRES);
   await expect(herramientas).toHaveAttribute('data-puntos', '3');
@@ -47,6 +50,7 @@ test('en el mapa principal se marca el área con los botones y se corrige', asyn
 
   await herramientas.getByRole('button', { name: 'Deshacer', exact: true }).click();
   await expect(herramientas).toHaveAttribute('data-puntos', '3');
+  await acercarAlZoom(page);
   await herramientas.getByRole('button', { name: 'Marcar', exact: true }).click();
   await expect(herramientas).toHaveAttribute('data-puntos', '3');
 
@@ -57,6 +61,7 @@ test('en el mapa principal se marca el área con los botones y se corrige', asyn
 
 test('Solicitar lleva al formulario con el área ya marcada en un minimapa sin filtros', async ({ page }) => {
   await prepararInicio(page);
+  await acercarAlZoom(page);
   await page.getByRole('toolbar', { name: 'Marcar área de trabajo' }).getByRole('button', { name: 'Marcar', exact: true }).click();
   await marcarPuntos(page, TRES);
   await page.getByRole('button', { name: 'Solicitar', exact: true }).click();
@@ -80,4 +85,30 @@ test('sin área marcada, el formulario invita a marcarla en el mapa principal', 
   await expect(page.getByText('Todavía no marcaste un área de trabajo.')).toBeVisible();
   await page.getByRole('button', { name: 'Marcar el área en el mapa principal' }).click();
   await expect(page.getByRole('toolbar', { name: 'Marcar área de trabajo' })).toBeVisible();
+});
+
+test('el área solo se marca desde el zoom 16: más lejos, Marcar está deshabilitado y el mapa lo explica', async ({ page }) => {
+  await prepararInicio(page);
+  const herramientas = page.getByRole('toolbar', { name: 'Marcar área de trabajo' });
+  const marcar = herramientas.getByRole('button', { name: 'Marcar', exact: true });
+  await expect(page.locator('.indicador-zoom')).toContainText('Zoom 9');
+  await expect(marcar).toBeDisabled();
+  await expect(page.getByText('Acerca el mapa al zoom 16 o más para marcar el área.')).toBeVisible();
+
+  await acercarAlZoom(page, 15);
+  await expect(marcar).toBeDisabled();
+
+  await acercarAlZoom(page, 16);
+  await expect(marcar).toBeEnabled();
+  await expect(page.getByText('Acerca el mapa al zoom 16 o más para marcar el área.')).toHaveCount(0);
+  await marcar.click();
+  await expect(marcar).toHaveAttribute('aria-pressed', 'true');
+
+  // Al alejar el mapa por debajo del zoom 16, termina el modo de marcar.
+  await page.getByTitle('Alejar', { exact: true }).click();
+  await expect(page.locator('.indicador-zoom')).toContainText('Zoom 15');
+  await expect(marcar).toBeDisabled();
+  await expect(marcar).toHaveAttribute('aria-pressed', 'false');
+  await marcarPuntos(page, [[0.5, 0.5]]);
+  await expect(herramientas).toHaveAttribute('data-puntos', '0');
 });

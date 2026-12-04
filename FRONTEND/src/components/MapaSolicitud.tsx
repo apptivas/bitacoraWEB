@@ -299,6 +299,8 @@ const ZOOM_INICIAL = 11
 const CENTRO_ARCHIPIELAGO: [number, number] = [-90.6, -0.4]
 const ZOOM_PRINCIPAL = 9
 const ZOOM_MAXIMO = 19
+// Menor zoom desde el que se puede marcar el área de trabajo: más lejos los puntos quedarían muy imprecisos.
+const ZOOM_MINIMO_PARA_MARCAR = 16
 // Los símbolos miden lo mismo en cualquier zoom. Una imagen de N píxeles se dibuja a N píxeles (1 píxel = 0,75 puntos).
 const PUNTOS_POR_PIXEL = 0.75
 const VERTICES_MAXIMOS = 200
@@ -548,6 +550,10 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
     })
 
     // initial: lee el zoom real desde el principio (el mapa puede abrir en un zoom distinto al de la constante inicial).
+    // Si se aleja por debajo del zoom 16 mientras se marca, termina el modo de marcar.
+    reactiveUtils.watch(() => view.zoom, (z) => {
+      if (Math.round(z) < ZOOM_MINIMO_PARA_MARCAR) setMarcando(false)
+    })
     reactiveUtils.watch(() => view.zoom, (z) => setZoomActual(Math.round(z)), { initial: true })
     // Al cambiar el zoom, solo se vuelve a dibujar el grosor de las redes.
     reactiveUtils.watch(() => view.zoom, (z) => {
@@ -583,6 +589,8 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
         })
         return
       }
+      // Con el mapa más alejado que el zoom 16 no se agregan puntos.
+      if (Math.round(view.zoom) < ZOOM_MINIMO_PARA_MARCAR) return
       const punto = webMercatorUtils.webMercatorToGeographic(evento.mapPoint) as Point
       const actual = poligonoActual.current ?? []
       if (actual.length >= VERTICES_MAXIMOS) {
@@ -911,6 +919,7 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
   }
 
   const puntos = poligono?.length ?? 0
+  const zoomSuficiente = zoomActual >= ZOOM_MINIMO_PARA_MARCAR
 
   const leyenda = (
     <div className="leyenda-mapa">
@@ -968,6 +977,11 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
           Zoom {zoomActual} · {Math.round((zoomActual / ZOOM_MAXIMO) * 100)} %
         </div>
         {aviso && <p className="mensaje aviso" role="status">{aviso}</p>}
+        {editable && !zoomSuficiente && (
+          <p className="mensaje aviso" role="status" data-aviso-zoom>
+            Acerca el mapa al zoom {ZOOM_MINIMO_PARA_MARCAR} o más para marcar el área.
+          </p>
+        )}
         {leyenda}
         <div className="columna-mapa">
         <form className="busqueda-mapa" role="search" onSubmit={buscarCodigo}>
@@ -1006,7 +1020,14 @@ export default function MapaSolicitud({ poligono, onCambiar, soloVer = false, ar
             <button
               type="button"
               aria-label="Marcar"
-              title={marcando ? 'Marcar: terminar de marcar puntos' : 'Marcar: agregar puntos del área en el mapa'}
+              disabled={!zoomSuficiente}
+              title={
+                !zoomSuficiente
+                  ? `Marcar: acerca el mapa al zoom ${ZOOM_MINIMO_PARA_MARCAR} o más`
+                  : marcando
+                    ? 'Marcar: terminar de marcar puntos'
+                    : 'Marcar: agregar puntos del área en el mapa'
+              }
               aria-pressed={marcando}
               className={marcando ? 'activo' : ''}
               onClick={() => setMarcando((v) => !v)}
