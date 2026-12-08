@@ -2,9 +2,9 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
-import { ArregloEntity } from './arreglo.entity';
-import { ArreglosService } from './arreglos.service';
-import { ArreglosController } from './arreglos.controller';
+import { ArregloEntity } from './arreglo.entity.js';
+import { ArreglosService } from './arreglos.service.js';
+import { ArreglosController } from './arreglos.controller.js';
 
 @Module({
   imports: [

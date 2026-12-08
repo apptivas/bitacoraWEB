@@ -1,10 +1,10 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
-import { CatalogoService } from '../catalogo/catalogo.service';
-import { formatearCodigo, limiteCodigo } from '../catalogo/catalogo-reglas';
-import { SolicitudEntity } from '../solicitudes/solicitud.entity';
-import { CodigoLiberadoEntity } from './codigo-liberado.entity';
-import { ContadorCodigoEntity } from './contador-codigo.entity';
+import { CatalogoService } from '../catalogo/catalogo.service.js';
+import { formatearCodigo, limiteCodigo } from '../catalogo/catalogo-reglas.js';
+import { SolicitudEntity } from '../solicitudes/solicitud.entity.js';
+import { CodigoLiberadoEntity } from './codigo-liberado.entity.js';
+import { ContadorCodigoEntity } from './contador-codigo.entity.js';
 
 @Injectable()
 export class CodigosService {

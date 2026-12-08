@@ -6,7 +6,7 @@ import {
 
 import { ConfigService } from '@nestjs/config';
 import { createTransport, Transporter } from 'nodemailer';
-import { CID_LOGO, contenidoDelLogo } from './correo-html';
+import { CID_LOGO, contenidoDelLogo } from './correo-html.js';
 
 // Archivo adjunto de un correo, por ejemplo el reporte PDF de una solicitud.
 export interface AdjuntoCorreo {

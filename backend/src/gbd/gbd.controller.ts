@@ -1,8 +1,8 @@
 import { Body, Controller, ForbiddenException, Get, HttpCode, Post, Put, Req, UseGuards } from '@nestjs/common';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import type { PeticionAutenticada } from '../auth/tipos';
-import { validarEnlaceGbd } from './gbd-enlace.reglas';
-import { GbdService } from './gbd.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import type { PeticionAutenticada } from '../auth/tipos.js';
+import { validarEnlaceGbd } from './gbd-enlace.reglas.js';
+import { GbdService } from './gbd.service.js';
 
 export const MENSAJE_GBD_ADMINISTRADOR =
   'Como administrador, descarga la GBD desde el apartado «Enlace de la GBD». El envío por correo es para los usuarios.';

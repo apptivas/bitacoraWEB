@@ -1,9 +1,9 @@
 import { HttpException, HttpStatus, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { GbdEnlaceEntity } from './gbd-enlace.entity';
-import { MailService } from '../mail/mail.service';
-import { enlaceGbd } from '../mail/plantillas-correo';
+import { GbdEnlaceEntity } from './gbd-enlace.entity.js';
+import { MailService } from '../mail/mail.service.js';
+import { enlaceGbd } from '../mail/plantillas-correo.js';
 
 // Enlace por defecto para descargar la GBD (archivo compartido en Google Drive). Lo que el administrador guarda desde el
 // sistema tiene prioridad; después, GBD_ENLACE en backend/.env, y al final este.

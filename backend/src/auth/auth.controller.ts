@@ -8,10 +8,10 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { AuthService, DOMINIO_CORREO, dominioRestringido } from './auth.service';
-import { JwtAuthGuard } from './jwt-auth.guard';
-import { TurnstileService } from './turnstile.service';
-import type { PeticionAutenticada } from './tipos';
+import { AuthService, DOMINIO_CORREO, dominioRestringido } from './auth.service.js';
+import { JwtAuthGuard } from './jwt-auth.guard.js';
+import { TurnstileService } from './turnstile.service.js';
+import type { PeticionAutenticada } from './tipos.js';
 
 function validarCredenciales(body: unknown): { correo: string; clave: string } {
   const datos = (body ?? {}) as { correo?: unknown; clave?: unknown };

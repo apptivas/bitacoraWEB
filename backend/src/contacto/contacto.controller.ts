@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Put, Req, UseGuards } from '@nestjs/common';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import type { PeticionAutenticada } from '../auth/tipos';
-import { ContactoService, DatosContacto } from './contacto.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import type { PeticionAutenticada } from '../auth/tipos.js';
+import { ContactoService, DatosContacto } from './contacto.service.js';
 
 const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NOMBRE_MAXIMO = 150;

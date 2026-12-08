@@ -4,19 +4,19 @@ import { join } from 'node:path';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TypeOrmModule, getDataSourceToken } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { ArregloEntity } from '../src/arreglos/arreglo.entity';
-import { ArreglosService } from '../src/arreglos/arreglos.service';
-import { opcionesBaseDeDatos } from '../src/base-de-datos/opciones-base-de-datos';
-import { CategoriaCatalogoEntity } from '../src/catalogo/categoria-catalogo.entity';
-import { GrupoCatalogoEntity } from '../src/catalogo/grupo-catalogo.entity';
-import { OpcionCatalogoEntity } from '../src/catalogo/opcion-catalogo.entity';
-import { CodigoLiberadoEntity } from '../src/codigos/codigo-liberado.entity';
-import { ContadorCodigoEntity } from '../src/codigos/contador-codigo.entity';
-import { ContactoEntity } from '../src/contacto/contacto.entity';
-import { GbdEnlaceEntity } from '../src/gbd/gbd-enlace.entity';
-import { SimbologiaPersonalEntity } from '../src/mapa/simbologia-personal.entity';
-import { SolicitudEntity } from '../src/solicitudes/solicitud.entity';
-import { UsuarioEntity } from '../src/usuarios/usuario.entity';
+import { ArregloEntity } from '../src/arreglos/arreglo.entity.js';
+import { ArreglosService } from '../src/arreglos/arreglos.service.js';
+import { opcionesBaseDeDatos } from '../src/base-de-datos/opciones-base-de-datos.js';
+import { CategoriaCatalogoEntity } from '../src/catalogo/categoria-catalogo.entity.js';
+import { GrupoCatalogoEntity } from '../src/catalogo/grupo-catalogo.entity.js';
+import { OpcionCatalogoEntity } from '../src/catalogo/opcion-catalogo.entity.js';
+import { CodigoLiberadoEntity } from '../src/codigos/codigo-liberado.entity.js';
+import { ContadorCodigoEntity } from '../src/codigos/contador-codigo.entity.js';
+import { ContactoEntity } from '../src/contacto/contacto.entity.js';
+import { GbdEnlaceEntity } from '../src/gbd/gbd-enlace.entity.js';
+import { SimbologiaPersonalEntity } from '../src/mapa/simbologia-personal.entity.js';
+import { SolicitudEntity } from '../src/solicitudes/solicitud.entity.js';
+import { UsuarioEntity } from '../src/usuarios/usuario.entity.js';
 
 // Usa el mismo camino que Turso (TypeORM + cliente `libsql`), pero contra un archivo temporal en lugar de la base remota:
 // libsql abre un archivo local cuando la "URL" es una ruta.

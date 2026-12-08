@@ -9,11 +9,11 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomInt } from 'node:crypto';
-import { MailService } from '../mail/mail.service';
-import { bienvenida, claveActualizada, codigoRecuperacion, claveTemporalPorAdministrador, codigoVerificacion } from '../mail/plantillas-correo';
-import { UsuariosService } from '../usuarios/usuarios.service';
-import { RolUsuario, UsuarioEntity } from '../usuarios/usuario.entity';
-import { claveNuevaValida, generarClaveTemporal, generarHash, MENSAJE_CLAVE_INVALIDA, verificarClave } from './clave';
+import { MailService } from '../mail/mail.service.js';
+import { bienvenida, claveActualizada, codigoRecuperacion, claveTemporalPorAdministrador, codigoVerificacion } from '../mail/plantillas-correo.js';
+import { UsuariosService } from '../usuarios/usuarios.service.js';
+import { RolUsuario, UsuarioEntity } from '../usuarios/usuario.entity.js';
+import { claveNuevaValida, generarClaveTemporal, generarHash, MENSAJE_CLAVE_INVALIDA, verificarClave } from './clave.js';
 
 export const DOMINIO_CORREO = '@elecgalapagos.com.ec';
 

@@ -2,19 +2,19 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import request from 'supertest';
-import { App } from 'supertest/types';
-import { ArregloEntity } from '../src/arreglos/arreglo.entity';
-import { AuthModule } from '../src/auth/auth.module';
-import { TurnstileService } from '../src/auth/turnstile.service';
-import { ENLACE_GBD_POR_DEFECTO } from '../src/gbd/gbd.service';
-import { GbdEnlaceEntity } from '../src/gbd/gbd-enlace.entity';
-import { GbdModule } from '../src/gbd/gbd.module';
-import { MailService } from '../src/mail/mail.service';
-import { UsuarioEntity } from '../src/usuarios/usuario.entity';
-import { UsuariosModule } from '../src/usuarios/usuarios.module';
-import { correosDePrueba, mockMailService } from './mock-correo';
-import { mockTurnstileService } from './mock-turnstile';
-import { registrarCuentaDePrueba } from './registro-prueba';
+import type { App } from 'supertest/types.js';
+import { ArregloEntity } from '../src/arreglos/arreglo.entity.js';
+import { AuthModule } from '../src/auth/auth.module.js';
+import { TurnstileService } from '../src/auth/turnstile.service.js';
+import { ENLACE_GBD_POR_DEFECTO } from '../src/gbd/gbd.service.js';
+import { GbdEnlaceEntity } from '../src/gbd/gbd-enlace.entity.js';
+import { GbdModule } from '../src/gbd/gbd.module.js';
+import { MailService } from '../src/mail/mail.service.js';
+import { UsuarioEntity } from '../src/usuarios/usuario.entity.js';
+import { UsuariosModule } from '../src/usuarios/usuarios.module.js';
+import { correosDePrueba, mockMailService } from './mock-correo.js';
+import { mockTurnstileService } from './mock-turnstile.js';
+import { registrarCuentaDePrueba } from './registro-prueba.js';
 
 // Botón "Descargar GBD" de la barra lateral: envía por correo el enlace de descarga a quien lo pide.
 describe('Descargar la GBD (e2e)', () => {

@@ -1,5 +1,5 @@
-import { aviso, codigoSerial, esc, layoutCorreo, nota, parrafo, seccion, tablaDeColumnas, tablaDeDatos } from './correo-html';
-import { CorreoPlantilla } from './plantillas-correo';
+import { aviso, codigoSerial, esc, layoutCorreo, nota, parrafo, seccion, tablaDeColumnas, tablaDeDatos } from './correo-html.js';
+import { CorreoPlantilla } from './plantillas-correo.js';
 
 // Especificaciones de marcado según el Manual de etiquetado de nuevos elementos (GD.GG.851.MG.02).
 const ESPECIFICACIONES: Readonly<Record<string, string>> = {

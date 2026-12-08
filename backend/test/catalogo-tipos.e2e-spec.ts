@@ -2,22 +2,22 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getDataSourceToken, TypeOrmModule } from '@nestjs/typeorm';
 import request from 'supertest';
-import { App } from 'supertest/types';
+import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
-import { ArregloEntity } from '../src/arreglos/arreglo.entity';
-import { AuthModule } from '../src/auth/auth.module';
-import { TurnstileService } from '../src/auth/turnstile.service';
-import { CatalogoModule } from '../src/catalogo/catalogo.module';
-import { CatalogoService } from '../src/catalogo/catalogo.service';
-import { CategoriaCatalogoEntity } from '../src/catalogo/categoria-catalogo.entity';
-import { GrupoCatalogoEntity } from '../src/catalogo/grupo-catalogo.entity';
-import { OpcionCatalogoEntity } from '../src/catalogo/opcion-catalogo.entity';
-import { MailService } from '../src/mail/mail.service';
-import { UsuarioEntity } from '../src/usuarios/usuario.entity';
-import { UsuariosModule } from '../src/usuarios/usuarios.module';
-import { mockMailService } from './mock-correo';
-import { mockTurnstileService } from './mock-turnstile';
-import { registrarCuentaDePrueba } from './registro-prueba';
+import { ArregloEntity } from '../src/arreglos/arreglo.entity.js';
+import { AuthModule } from '../src/auth/auth.module.js';
+import { TurnstileService } from '../src/auth/turnstile.service.js';
+import { CatalogoModule } from '../src/catalogo/catalogo.module.js';
+import { CatalogoService } from '../src/catalogo/catalogo.service.js';
+import { CategoriaCatalogoEntity } from '../src/catalogo/categoria-catalogo.entity.js';
+import { GrupoCatalogoEntity } from '../src/catalogo/grupo-catalogo.entity.js';
+import { OpcionCatalogoEntity } from '../src/catalogo/opcion-catalogo.entity.js';
+import { MailService } from '../src/mail/mail.service.js';
+import { UsuarioEntity } from '../src/usuarios/usuario.entity.js';
+import { UsuariosModule } from '../src/usuarios/usuarios.module.js';
+import { mockMailService } from './mock-correo.js';
+import { mockTurnstileService } from './mock-turnstile.js';
+import { registrarCuentaDePrueba } from './registro-prueba.js';
 
 const TIPOS = [
   'Banco de 2 Transformadores en Cabina',

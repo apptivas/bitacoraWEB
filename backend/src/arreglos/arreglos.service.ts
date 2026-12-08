@@ -2,7 +2,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { ArregloEntity } from './arreglo.entity';
+import { ArregloEntity } from './arreglo.entity.js';
 
 @Injectable()
 export class ArreglosService {

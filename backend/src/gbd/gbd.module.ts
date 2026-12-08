@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AuthModule } from '../auth/auth.module';
-import { MailModule } from '../mail/mail.module';
-import { GbdEnlaceEntity } from './gbd-enlace.entity';
-import { GbdController } from './gbd.controller';
-import { GbdService } from './gbd.service';
+import { AuthModule } from '../auth/auth.module.js';
+import { MailModule } from '../mail/mail.module.js';
+import { GbdEnlaceEntity } from './gbd-enlace.entity.js';
+import { GbdController } from './gbd.controller.js';
+import { GbdService } from './gbd.service.js';
 
 @Module({
   imports: [TypeOrmModule.forFeature([GbdEnlaceEntity]), AuthModule, MailModule],

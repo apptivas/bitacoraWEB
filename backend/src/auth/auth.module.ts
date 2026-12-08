@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
-import { MailModule } from '../mail/mail.module';
-import { UsuariosModule } from '../usuarios/usuarios.module';
-import { AuthController } from './auth.controller';
-import { AuthService } from './auth.service';
-import { JwtAuthGuard } from './jwt-auth.guard';
-import { TurnstileService } from './turnstile.service';
+import { MailModule } from '../mail/mail.module.js';
+import { UsuariosModule } from '../usuarios/usuarios.module.js';
+import { AuthController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
+import { JwtAuthGuard } from './jwt-auth.guard.js';
+import { TurnstileService } from './turnstile.service.js';
 
 @Module({
   imports: [

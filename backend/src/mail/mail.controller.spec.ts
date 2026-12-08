@@ -1,8 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
-import { MailController } from './mail.controller';
-import { MailService } from './mail.service';
-import { UsuariosService } from '../usuarios/usuarios.service';
+import { MailController } from './mail.controller.js';
+import { MailService } from './mail.service.js';
+import { UsuariosService } from '../usuarios/usuarios.service.js';
 
 describe('MailController', () => {
   let controller: MailController;

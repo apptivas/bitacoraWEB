@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from '../auth/auth.module';
+import { AuthModule } from '../auth/auth.module.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { MapaController } from './mapa.controller';
-import { SimbologiaPersonalEntity } from './simbologia-personal.entity';
-import { MapaService } from './mapa.service';
+import { MapaController } from './mapa.controller.js';
+import { SimbologiaPersonalEntity } from './simbologia-personal.entity.js';
+import { MapaService } from './mapa.service.js';
 
 @Module({
   imports: [AuthModule, TypeOrmModule.forFeature([SimbologiaPersonalEntity])],

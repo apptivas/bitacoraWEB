@@ -1,16 +1,16 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { generarComprobante } from '../comprobante/comprobante-pdf';
+import { generarComprobante } from '../comprobante/comprobante-pdf.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, IsNull, Not, Repository } from 'typeorm';
-import { CodigosService } from '../codigos/codigos.service';
-import { correoCodigosAsignados, especificacionesDe } from '../mail/plantillas-codigos';
-import { correoAnulacion } from '../mail/plantillas-anulacion';
-import { SolicitudEntity } from './solicitud.entity';
-import { MailService } from '../mail/mail.service';
-import { aplicarFiltroCategorias, filtrarPorSubcategoria } from '../comun/filtro-categorias';
-import { CatalogoService } from '../catalogo/catalogo.service';
-import { ImagenAreaService } from '../mapa/imagen-area.service';
-import { Vertice, resumenPoligono } from '../mapa/poligono';
+import { CodigosService } from '../codigos/codigos.service.js';
+import { correoCodigosAsignados, especificacionesDe } from '../mail/plantillas-codigos.js';
+import { correoAnulacion } from '../mail/plantillas-anulacion.js';
+import { SolicitudEntity } from './solicitud.entity.js';
+import { MailService } from '../mail/mail.service.js';
+import { aplicarFiltroCategorias, filtrarPorSubcategoria } from '../comun/filtro-categorias.js';
+import { CatalogoService } from '../catalogo/catalogo.service.js';
+import { ImagenAreaService } from '../mapa/imagen-area.service.js';
+import { Vertice, resumenPoligono } from '../mapa/poligono.js';
 
 // Destinatario de las notificaciones de nuevas solicitudes.
 export const CORREO_ADMINISTRADOR = 'bitacorasistema572@gmail.com';

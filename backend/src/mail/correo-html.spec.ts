@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
-import { correoAnulacion } from './plantillas-anulacion';
-import { correoCodigosAsignados } from './plantillas-codigos';
-import { bienvenida, claveActualizada, codigoRecuperacion, codigoVerificacion, enlaceGbd, claveTemporalPorAdministrador } from './plantillas-correo';
-import { CID_LOGO, RUTA_LOGO, contenidoDelLogo, esc, layoutCorreo } from './correo-html';
+import { correoAnulacion } from './plantillas-anulacion.js';
+import { correoCodigosAsignados } from './plantillas-codigos.js';
+import { bienvenida, claveActualizada, codigoRecuperacion, codigoVerificacion, enlaceGbd, claveTemporalPorAdministrador } from './plantillas-correo.js';
+import { CID_LOGO, RUTA_LOGO, contenidoDelLogo, esc, layoutCorreo } from './correo-html.js';
 
 const datos = {
   reporteAdjunto: true,

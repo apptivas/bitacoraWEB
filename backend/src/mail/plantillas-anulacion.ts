@@ -1,5 +1,5 @@
-import { aviso, codigoSerial, layoutCorreo, nota, parrafo, tablaDeColumnas, tablaDeDatos } from './correo-html';
-import { CorreoPlantilla } from './plantillas-correo';
+import { aviso, codigoSerial, layoutCorreo, nota, parrafo, tablaDeColumnas, tablaDeDatos } from './correo-html.js';
+import { CorreoPlantilla } from './plantillas-correo.js';
 
 // Correo que avisa al solicitante que su solicitud fue anulada y sus códigos quedan cancelados.
 export function correoAnulacion(datos: { numero: string; codigos: string[] }): CorreoPlantilla {

@@ -2,17 +2,17 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken, TypeOrmModule } from '@nestjs/typeorm';
 import request from 'supertest';
-import { App } from 'supertest/types';
+import type { App } from 'supertest/types.js';
 import { Repository } from 'typeorm';
-import { ArregloEntity } from '../src/arreglos/arreglo.entity';
-import { AuthModule } from '../src/auth/auth.module';
-import { TurnstileService } from '../src/auth/turnstile.service';
-import { MailService } from '../src/mail/mail.service';
-import { UsuarioEntity } from '../src/usuarios/usuario.entity';
-import { UsuariosModule } from '../src/usuarios/usuarios.module';
-import { correosDePrueba, mockMailService } from './mock-correo';
-import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
-import { registrarCuentaDePrueba } from './registro-prueba';
+import { ArregloEntity } from '../src/arreglos/arreglo.entity.js';
+import { AuthModule } from '../src/auth/auth.module.js';
+import { TurnstileService } from '../src/auth/turnstile.service.js';
+import { MailService } from '../src/mail/mail.service.js';
+import { UsuarioEntity } from '../src/usuarios/usuario.entity.js';
+import { UsuariosModule } from '../src/usuarios/usuarios.module.js';
+import { correosDePrueba, mockMailService } from './mock-correo.js';
+import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile.js';
+import { registrarCuentaDePrueba } from './registro-prueba.js';
 
 // Recuperar la contraseña: se pide un código de 6 dígitos al correo y con él se elige una contraseña nueva.
 describe('Recuperar la contraseña (e2e)', () => {

@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AuthModule } from '../auth/auth.module';
-import { ContactoController } from './contacto.controller';
-import { ContactoEntity } from './contacto.entity';
-import { ContactoService } from './contacto.service';
+import { AuthModule } from '../auth/auth.module.js';
+import { ContactoController } from './contacto.controller.js';
+import { ContactoEntity } from './contacto.entity.js';
+import { ContactoService } from './contacto.service.js';
 
 @Module({
   imports: [TypeOrmModule.forFeature([ContactoEntity]), AuthModule],

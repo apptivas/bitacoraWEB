@@ -1,8 +1,8 @@
 import PDFDocument from 'pdfkit';
-import { contenidoDelLogo } from '../mail/correo-html';
-import type { ImagenArea } from '../mapa/imagen-area.service';
-import { dibujarElementos, dibujarRedes } from './elementos-pdf';
-import { Vertice } from '../mapa/poligono';
+import { contenidoDelLogo } from '../mail/correo-html.js';
+import type { ImagenArea } from '../mapa/imagen-area.service.js';
+import { dibujarElementos, dibujarRedes } from './elementos-pdf.js';
+import { Vertice } from '../mapa/poligono.js';
 
 // Reporte de una solicitud: un PDF por número de solicitud, con todas sus unidades y sus códigos.
 // Un tipo de elemento de la solicitud, con sus unidades y códigos.

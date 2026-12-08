@@ -1,4 +1,4 @@
-import { formatearFechaDelReporte, generarComprobante } from './comprobante-pdf';
+import { formatearFechaDelReporte, generarComprobante } from './comprobante-pdf.js';
 
 describe('generarComprobante', () => {
   it('genera un PDF válido con todas las unidades', async () => {

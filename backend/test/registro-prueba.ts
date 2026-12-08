@@ -1,8 +1,8 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { App } from 'supertest/types';
-import { correosDePrueba } from './mock-correo';
-import { TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
+import type { App } from 'supertest/types.js';
+import { correosDePrueba } from './mock-correo.js';
+import { TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile.js';
 
 // Crear una cuenta tiene dos pasos: se pide un código de verificación al correo y luego se confirma con el código y la
 // contraseña. Estas funciones lo hacen en las pruebas leyendo el código del correo simulado.

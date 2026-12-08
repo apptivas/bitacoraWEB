@@ -1,4 +1,4 @@
-import { correoCodigosAsignados } from './plantillas-codigos';
+import { correoCodigosAsignados } from './plantillas-codigos.js';
 
 describe('correoCodigosAsignados', () => {
   it('muestra la subcategoría con la etiqueta que resuelve el catálogo', () => {

@@ -1,5 +1,5 @@
 import { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
-import { coincideSubcategoria } from '../catalogo/catalogo-reglas';
+import { coincideSubcategoria } from '../catalogo/catalogo-reglas.js';
 
 // Convierte "poste,pozo" en ["poste", "pozo"]. Acepta también el parámetro repetido.
 export function listaDeQuery(valor: unknown): string[] {

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { ContactoEntity } from './contacto.entity';
+import { ContactoEntity } from './contacto.entity.js';
 
 export interface DatosContacto {
   nombre: string;

@@ -1,4 +1,4 @@
-import { opcionesBaseDeDatos, rutaBaseLocal } from './opciones-base-de-datos';
+import { opcionesBaseDeDatos, rutaBaseLocal } from './opciones-base-de-datos.js';
 
 describe('opcionesBaseDeDatos', () => {
   it('sin TURSO_DATABASE_URL usa el archivo SQLite local y sincroniza', () => {

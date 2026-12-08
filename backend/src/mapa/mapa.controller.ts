@@ -15,10 +15,10 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { Area } from './mapa-gis';
-import { MapaService } from './mapa.service';
-import type { PeticionAutenticada } from '../auth/tipos';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { Area } from './mapa-gis.js';
+import { MapaService } from './mapa.service.js';
+import type { PeticionAutenticada } from '../auth/tipos.js';
 
 function exigirAdministrador(req: PeticionAutenticada): void {
   if (req.usuario?.rol !== 'admin') {

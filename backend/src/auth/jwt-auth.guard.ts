@@ -6,9 +6,9 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { UsuariosService } from '../usuarios/usuarios.service';
-import { MENSAJE_ACCESO_RESTRINGIDO, MENSAJE_CUENTA_DESHABILITADA, puedeAccederAlSistema } from './auth.service';
-import { PayloadSesion, PeticionAutenticada } from './tipos';
+import { UsuariosService } from '../usuarios/usuarios.service.js';
+import { MENSAJE_ACCESO_RESTRINGIDO, MENSAJE_CUENTA_DESHABILITADA, puedeAccederAlSistema } from './auth.service.js';
+import { PayloadSesion, PeticionAutenticada } from './tipos.js';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {

@@ -1,4 +1,4 @@
-import type { ElementoMapa, IconoElemento, LimitesImagen, TramoRed } from '../mapa/imagen-area.service';
+import type { ElementoMapa, IconoElemento, LimitesImagen, TramoRed } from '../mapa/imagen-area.service.js';
 
 // Dibujo de las redes eléctricas y de los postes y transformadores sobre la imagen del área de trabajo del reporte. Las
 // redes van debajo; cada elemento lleva su icono y su código al lado, sin que los códigos se encimen entre sí ni tapen

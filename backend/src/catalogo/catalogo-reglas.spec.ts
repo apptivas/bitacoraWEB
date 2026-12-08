@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { CATALOGO_INICIAL } from './catalogo-inicial';
+import { CATALOGO_INICIAL } from './catalogo-inicial.js';
 import {
   claveDesdeNombre,
   claveLibre,
@@ -12,7 +12,7 @@ import {
   PATRON_CLAVE,
   PATRON_PREFIJO,
   validarSubcategoriaEn,
-} from './catalogo-reglas';
+} from './catalogo-reglas.js';
 
 // Grupos del poste, como los devuelve el catálogo activo.
 const grupos: GrupoVigente[] = [

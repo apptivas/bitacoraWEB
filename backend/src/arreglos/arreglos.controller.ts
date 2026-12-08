@@ -7,7 +7,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 
-import { ArreglosService } from './arreglos.service';
+import { ArreglosService } from './arreglos.service.js';
 
 @Controller('arreglos')
 export class ArreglosController {

@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { carpetaArchivos } from '../archivos';
+import { carpetaArchivos } from '../archivos.js';
 
 // Diseño común de los correos HTML del sistema: logotipo de ELECGALAPAGOS S.A., título, contenido y pie. Los clientes de
 // correo solo entienden tablas y estilos en línea, así que todo el marcado es así. Los colores son los del sistema de

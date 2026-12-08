@@ -14,12 +14,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import type { PeticionAutenticada } from '../auth/tipos';
-import { CatalogoService } from '../catalogo/catalogo.service';
-import { listaDeQuery } from '../comun/filtro-categorias';
-import { validarPoligono } from '../mapa/poligono';
-import { DatosSolicitud, ElementoSolicitud, SolicitudesService } from './solicitudes.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import type { PeticionAutenticada } from '../auth/tipos.js';
+import { CatalogoService } from '../catalogo/catalogo.service.js';
+import { listaDeQuery } from '../comun/filtro-categorias.js';
+import { validarPoligono } from '../mapa/poligono.js';
+import { DatosSolicitud, ElementoSolicitud, SolicitudesService } from './solicitudes.service.js';
 
 const CANTIDAD_MAXIMA = 1000;
 

@@ -1,8 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { TypeOrmModule, getDataSourceToken } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { ArregloEntity } from '../src/arreglos/arreglo.entity';
-import { ArreglosService } from '../src/arreglos/arreglos.service';
+import { ArregloEntity } from '../src/arreglos/arreglo.entity.js';
+import { ArreglosService } from '../src/arreglos/arreglos.service.js';
 
 // Prueba de conexión TypeORM <-> SQLite usando una base en memoria,
 // para no tocar bitacora.sqlite.

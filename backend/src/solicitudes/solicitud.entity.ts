@@ -1,4 +1,4 @@
-import type { Vertice } from '../mapa/poligono';
+import type { Vertice } from '../mapa/poligono.js';
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity({ name: 'solicitudes' })

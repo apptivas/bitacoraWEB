@@ -2,16 +2,16 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import request from 'supertest';
-import { App } from 'supertest/types';
-import { ArregloEntity } from '../src/arreglos/arreglo.entity';
-import { AuthModule } from '../src/auth/auth.module';
-import { UsuarioEntity } from '../src/usuarios/usuario.entity';
-import { UsuariosModule } from '../src/usuarios/usuarios.module';
-import { MailService } from '../src/mail/mail.service';
-import { mockMailService } from './mock-correo';
-import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
-import { registrarCuentaDePrueba, solicitarRegistroDePrueba } from './registro-prueba';
-import { TurnstileService } from '../src/auth/turnstile.service';
+import type { App } from 'supertest/types.js';
+import { ArregloEntity } from '../src/arreglos/arreglo.entity.js';
+import { AuthModule } from '../src/auth/auth.module.js';
+import { UsuarioEntity } from '../src/usuarios/usuario.entity.js';
+import { UsuariosModule } from '../src/usuarios/usuarios.module.js';
+import { MailService } from '../src/mail/mail.service.js';
+import { mockMailService } from './mock-correo.js';
+import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile.js';
+import { registrarCuentaDePrueba, solicitarRegistroDePrueba } from './registro-prueba.js';
+import { TurnstileService } from '../src/auth/turnstile.service.js';
 
 // Prueba del interruptor PERMITIR_CUALQUIER_CORREO (modo de pruebas temporal).
 describe('Registro con correo libre (e2e)', () => {

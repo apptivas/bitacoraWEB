@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { ArregloEntity } from './arreglo.entity';
-import { ArreglosService } from './arreglos.service';
+import { ArregloEntity } from './arreglo.entity.js';
+import { ArreglosService } from './arreglos.service.js';
 
 describe('ArreglosService', () => {
   let service: ArreglosService;

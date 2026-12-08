@@ -1,5 +1,5 @@
-import { colorDeTramo, colorRgb, datosDeImagen, iconoDeElemento, ImagenAreaService, limitesDeLaZona } from './imagen-area.service';
-import type { MapaService } from './mapa.service';
+import { colorDeTramo, colorRgb, datosDeImagen, iconoDeElemento, ImagenAreaService, limitesDeLaZona } from './imagen-area.service.js';
+import type { MapaService } from './mapa.service.js';
 
 const AREA: [number, number][] = [
   [-0.74, -90.31],

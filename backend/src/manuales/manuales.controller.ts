@@ -9,8 +9,8 @@ import {
 import { createReadStream, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Response } from 'express';
-import { carpetaArchivos } from '../archivos';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { carpetaArchivos } from '../archivos.js';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 
 // Los archivos viven en backend/archivos (desde src/, dist/ o el paquete de Vercel).
 const CARPETA_MANUALES = carpetaArchivos('manuales');

@@ -1,4 +1,4 @@
-import { aviso, boton, codigoDestacado, layoutCorreo, lista, nota, parrafo, pasos, saludo, seccion } from './correo-html';
+import { aviso, boton, codigoDestacado, layoutCorreo, lista, nota, parrafo, pasos, saludo, seccion } from './correo-html.js';
 
 // Textos de los correos automáticos del sistema. Todo el contenido visible va en español. Cada correo tiene su versión
 // en texto plano (`mensaje`) y su versión con diseño (`html`).

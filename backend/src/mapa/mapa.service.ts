@@ -17,9 +17,9 @@ import {
   URL_MAPA_GIS,
   URL_SERVICIO_GIS,
   validarArea,
-} from './mapa-gis';
-import { condicionDeTipos, MetadatosCapaGis, SimbologiaCapa, simbologiaDeCapa } from './simbologia-gis';
-import { SimbologiaPersonalEntity } from './simbologia-personal.entity';
+} from './mapa-gis.js';
+import { condicionDeTipos, MetadatosCapaGis, SimbologiaCapa, simbologiaDeCapa } from './simbologia-gis.js';
+import { SimbologiaPersonalEntity } from './simbologia-personal.entity.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 

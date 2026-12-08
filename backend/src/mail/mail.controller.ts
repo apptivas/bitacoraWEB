@@ -7,9 +7,9 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import type { PeticionAutenticada } from '../auth/tipos';
-import { MailService } from './mail.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import type { PeticionAutenticada } from '../auth/tipos.js';
+import { MailService } from './mail.service.js';
 
 // Envío manual de correos. Solo para administradores: sin esta protección,
 // cualquiera podría usar la cuenta SMTP del sistema.

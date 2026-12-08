@@ -11,9 +11,9 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import type { PeticionAutenticada } from '../auth/tipos';
-import { CatalogoService } from './catalogo.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import type { PeticionAutenticada } from '../auth/tipos.js';
+import { CatalogoService } from './catalogo.service.js';
 
 function exigirAdministrador(req: PeticionAutenticada): void {
   if (req.usuario?.rol !== 'admin') {

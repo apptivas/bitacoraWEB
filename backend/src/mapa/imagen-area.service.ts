@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { URL_MAPA_GIS } from './mapa-gis';
-import { MapaService } from './mapa.service';
-import { Vertice } from './poligono';
-import { VALOR_SIN_ALIMENTADOR, type Simbolo } from './simbologia-gis';
+import { URL_MAPA_GIS } from './mapa-gis.js';
+import { MapaService } from './mapa.service.js';
+import { Vertice } from './poligono.js';
+import { VALOR_SIN_ALIMENTADOR, type Simbolo } from './simbologia-gis.js';
 
 // Límites de la imagen, en grados. Sirven para ubicar el polígono sobre la imagen.
 export interface LimitesImagen {

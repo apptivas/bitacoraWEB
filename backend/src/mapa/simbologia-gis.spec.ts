@@ -1,4 +1,4 @@
-import { condicionDeTipos, convertirSimbolo, simbologiaDeCapa, VALOR_SIN_ALIMENTADOR } from './simbologia-gis';
+import { condicionDeTipos, convertirSimbolo, simbologiaDeCapa, VALOR_SIN_ALIMENTADOR } from './simbologia-gis.js';
 
 describe('simbología del mapa', () => {
   it('convierte una imagen de punto a un icono con su tamaño', () => {

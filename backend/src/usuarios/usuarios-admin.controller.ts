@@ -11,11 +11,11 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { AuthService, esAdministradorPrincipal } from '../auth/auth.service';
-import type { PeticionAutenticada } from '../auth/tipos';
-import { RolUsuario } from './usuario.entity';
-import { UsuariosService } from './usuarios.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { AuthService, esAdministradorPrincipal } from '../auth/auth.service.js';
+import type { PeticionAutenticada } from '../auth/tipos.js';
+import { RolUsuario } from './usuario.entity.js';
+import { UsuariosService } from './usuarios.service.js';
 
 function exigirAdministrador(req: PeticionAutenticada): void {
   if (req.usuario?.rol !== 'admin') {

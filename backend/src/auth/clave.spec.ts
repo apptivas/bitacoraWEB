@@ -1,4 +1,4 @@
-import { claveNuevaValida, generarHash, MENSAJE_CLAVE_INVALIDA, verificarClave } from './clave';
+import { claveNuevaValida, generarHash, MENSAJE_CLAVE_INVALIDA, verificarClave } from './clave.js';
 
 describe('clave (hash de contraseñas)', () => {
   it('verifica la contraseña original y rechaza una incorrecta', async () => {

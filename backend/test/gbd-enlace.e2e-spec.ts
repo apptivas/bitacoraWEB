@@ -2,21 +2,21 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getDataSourceToken, TypeOrmModule } from '@nestjs/typeorm';
 import request from 'supertest';
-import { App } from 'supertest/types';
+import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
-import { ArregloEntity } from '../src/arreglos/arreglo.entity';
-import { AuthModule } from '../src/auth/auth.module';
-import { TurnstileService } from '../src/auth/turnstile.service';
-import { GbdEnlaceEntity } from '../src/gbd/gbd-enlace.entity';
-import { GbdModule } from '../src/gbd/gbd.module';
-import { MENSAJE_GBD_ADMINISTRADOR } from '../src/gbd/gbd.controller';
-import { ENLACE_GBD_POR_DEFECTO } from '../src/gbd/gbd.service';
-import { MailService } from '../src/mail/mail.service';
-import { UsuarioEntity } from '../src/usuarios/usuario.entity';
-import { UsuariosModule } from '../src/usuarios/usuarios.module';
-import { correosDePrueba, mockMailService } from './mock-correo';
-import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
-import { registrarCuentaDePrueba } from './registro-prueba';
+import { ArregloEntity } from '../src/arreglos/arreglo.entity.js';
+import { AuthModule } from '../src/auth/auth.module.js';
+import { TurnstileService } from '../src/auth/turnstile.service.js';
+import { GbdEnlaceEntity } from '../src/gbd/gbd-enlace.entity.js';
+import { GbdModule } from '../src/gbd/gbd.module.js';
+import { MENSAJE_GBD_ADMINISTRADOR } from '../src/gbd/gbd.controller.js';
+import { ENLACE_GBD_POR_DEFECTO } from '../src/gbd/gbd.service.js';
+import { MailService } from '../src/mail/mail.service.js';
+import { UsuarioEntity } from '../src/usuarios/usuario.entity.js';
+import { UsuariosModule } from '../src/usuarios/usuarios.module.js';
+import { correosDePrueba, mockMailService } from './mock-correo.js';
+import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile.js';
+import { registrarCuentaDePrueba } from './registro-prueba.js';
 
 // El enlace de descarga de la GBD que se envía por correo a los usuarios: solo un administrador lo ve y lo cambia, y él
 // no lo recibe por correo.

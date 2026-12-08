@@ -1,5 +1,5 @@
 import { ServiceUnavailableException } from '@nestjs/common';
-import { TurnstileService } from './turnstile.service';
+import { TurnstileService } from './turnstile.service.js';
 
 describe('TurnstileService', () => {
   const secretoOriginal = process.env.TURNSTILE_SECRET_KEY;

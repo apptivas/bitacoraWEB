@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from '../auth/auth.module';
-import { MailModule } from './mail.module';
-import { MailController } from './mail.controller';
+import { AuthModule } from '../auth/auth.module.js';
+import { MailModule } from './mail.module.js';
+import { MailController } from './mail.controller.js';
 
 @Module({
   imports: [AuthModule, MailModule],

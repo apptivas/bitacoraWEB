@@ -1,5 +1,5 @@
-import { esriAGeoJson, envolventeGis, validarArea, CAPAS_GIS } from './mapa-gis';
-import { resumenPoligono, validarPoligono } from './poligono';
+import { esriAGeoJson, envolventeGis, validarArea, CAPAS_GIS } from './mapa-gis.js';
+import { resumenPoligono, validarPoligono } from './poligono.js';
 
 describe('mapa de Geomática', () => {
   it('convierte el área de la pantalla a la envolvente UTM del servicio', () => {

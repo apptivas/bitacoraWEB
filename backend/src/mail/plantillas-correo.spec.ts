@@ -1,4 +1,4 @@
-import { bienvenida, claveActualizada, codigoRecuperacion, codigoVerificacion, enlaceGbd } from './plantillas-correo';
+import { bienvenida, claveActualizada, codigoRecuperacion, codigoVerificacion, enlaceGbd } from './plantillas-correo.js';
 
 describe('plantillas de correo', () => {
   it('el correo de bienvenida saluda al usuario y no incluye contraseñas', () => {

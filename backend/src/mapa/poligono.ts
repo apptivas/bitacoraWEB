@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { LIMITES_GALAPAGOS } from './mapa-gis';
+import { LIMITES_GALAPAGOS } from './mapa-gis.js';
 
 // Vértice de un polígono: [latitud, longitud] en grados.
 export type Vertice = [number, number];

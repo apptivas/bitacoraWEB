@@ -1,7 +1,8 @@
 import type { TypeOrmModuleOptions } from '@nestjs/typeorm';
 import Libsql from 'libsql';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { ConexionTurso } from './conexion-turso';
+import { ConexionTurso } from './conexion-turso.js';
 
 // Variables de entorno que deciden a qué base se conecta el backend.
 export interface VariablesBaseDeDatos {
@@ -23,8 +24,7 @@ export function rutaBaseLocal(): string {
 function cargarBinarioDeVercel(): void {
   if (process.platform !== 'linux' || process.arch !== 'x64') return;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    require('@libsql/linux-x64-gnu');
+    createRequire(import.meta.url)('@libsql/linux-x64-gnu');
   } catch {
     // Otro Linux (por ejemplo musl): libsql elegirá su binario por su cuenta.
   }

@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit';
-import type { ElementoMapa, TramoRed } from '../mapa/imagen-area.service';
-import { dibujarElementos, dibujarRedes, medidasDelIcono, seSolapan, ubicarEtiqueta, type Rect } from './elementos-pdf';
+import type { ElementoMapa, TramoRed } from '../mapa/imagen-area.service.js';
+import { dibujarElementos, dibujarRedes, medidasDelIcono, seSolapan, ubicarEtiqueta, type Rect } from './elementos-pdf.js';
 
 const MARCO: Rect = { x: 50, y: 100, ancho: 400, alto: 250 };
 const LIMITES = { minLon: -90.31, maxLon: -90.30, minLat: -0.75, maxLat: -0.74 };

@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CATALOGO_INICIAL, type CategoriaInicial } from './catalogo-inicial';
+import { CATALOGO_INICIAL, type CategoriaInicial } from './catalogo-inicial.js';
 import {
   GrupoVigente,
   Numeracion,
@@ -19,10 +19,10 @@ import {
   normalizarNombre,
   validarSubcategoriaEn,
   listarValores,
-} from './catalogo-reglas';
-import { CategoriaCatalogoEntity } from './categoria-catalogo.entity';
-import { GrupoCatalogoEntity } from './grupo-catalogo.entity';
-import { OpcionCatalogoEntity } from './opcion-catalogo.entity';
+} from './catalogo-reglas.js';
+import { CategoriaCatalogoEntity } from './categoria-catalogo.entity.js';
+import { GrupoCatalogoEntity } from './grupo-catalogo.entity.js';
+import { OpcionCatalogoEntity } from './opcion-catalogo.entity.js';
 
 export interface OpcionVista {
   id: number;

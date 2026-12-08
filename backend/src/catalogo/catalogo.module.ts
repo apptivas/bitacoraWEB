@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AuthModule } from '../auth/auth.module';
-import { CatalogoController } from './catalogo.controller';
-import { CatalogoService } from './catalogo.service';
-import { CategoriaCatalogoEntity } from './categoria-catalogo.entity';
-import { GrupoCatalogoEntity } from './grupo-catalogo.entity';
-import { OpcionCatalogoEntity } from './opcion-catalogo.entity';
+import { AuthModule } from '../auth/auth.module.js';
+import { CatalogoController } from './catalogo.controller.js';
+import { CatalogoService } from './catalogo.service.js';
+import { CategoriaCatalogoEntity } from './categoria-catalogo.entity.js';
+import { GrupoCatalogoEntity } from './grupo-catalogo.entity.js';
+import { OpcionCatalogoEntity } from './opcion-catalogo.entity.js';
 
 @Module({
   imports: [

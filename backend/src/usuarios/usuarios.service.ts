@@ -1,7 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { UsuarioEntity, RolUsuario } from './usuario.entity';
+import { UsuarioEntity, RolUsuario } from './usuario.entity.js';
 
 export type EstadoCuenta = 'activa' | 'deshabilitada' | 'pendiente';
 

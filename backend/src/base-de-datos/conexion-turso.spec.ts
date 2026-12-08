@@ -1,4 +1,4 @@
-import { ConexionTurso, INACTIVIDAD_MAXIMA_MS, esStreamExpirado } from './conexion-turso';
+import { ConexionTurso, INACTIVIDAD_MAXIMA_MS, esStreamExpirado } from './conexion-turso.js';
 
 const ERROR_STREAM = new Error('Hrana(Api("status=404 Not Found, body={\\"error\\":\\"stream not found: b64:ace\\"}"))');
 
