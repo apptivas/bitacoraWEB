@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { simularCatalogo } from './catalogo-simulado';
 
-// Solo el administrador ve y edita el enlace de descarga de la GBD que se envía por correo.
+// Solo el administrador ve y edita el enlace de descarga de la GBD que se envía por correo a los usuarios, y él lo
+// descarga directamente desde ese apartado (no lo recibe por correo).
 const POR_DEFECTO = 'https://drive.google.com/file/d/POR-DEFECTO/view?usp=sharing';
 const NUEVO = 'https://drive.google.com/file/d/ENLACE-NUEVO/view?usp=sharing';
 
@@ -49,6 +50,29 @@ test('el administrador ve el enlace actual y de dónde viene', async ({ page }) 
   const tarjeta = page.getByRole('article', { name: 'Enlace actual de la GBD' });
   await expect(tarjeta.getByRole('link', { name: POR_DEFECTO })).toHaveAttribute('href', POR_DEFECTO);
   await expect(tarjeta).toContainText('Enlace por defecto del sistema');
+});
+
+test('el administrador descarga la GBD directamente desde su apartado', async ({ page }) => {
+  await entrar(page, 'admin');
+  await abrirPantalla(page);
+  const descargar = page.getByRole('article', { name: 'Enlace actual de la GBD' }).getByRole('link', { name: 'Descargar GBD' });
+  await expect(descargar).toHaveAttribute('href', POR_DEFECTO);
+  await expect(descargar).toHaveAttribute('target', '_blank');
+});
+
+test('el botón Descargar GBD del menú lleva al administrador a su apartado, sin enviar correo', async ({ page }) => {
+  await entrar(page, 'admin');
+  // Se registra después, así que atiende primero: anota el método y deja seguir al simulador de entrar().
+  const metodos: string[] = [];
+  await page.route(/\/gbd\/enlace$/, (ruta) => {
+    metodos.push(ruta.request().method());
+    return ruta.fallback();
+  });
+  await page.getByRole('navigation', { name: 'Secciones' }).getByRole('button', { name: 'Descargar GBD' }).click();
+  await expect(page.getByRole('heading', { name: 'Enlace de descarga de la GBD' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Descargar GBD' })).toHaveAttribute('href', POR_DEFECTO);
+  await expect(page.getByRole('button', { name: 'Editar enlace' })).toBeVisible();
+  expect(metodos).not.toContain('POST');
 });
 
 test('el administrador cambia el enlace y queda guardado con quién lo cambió', async ({ page }) => {

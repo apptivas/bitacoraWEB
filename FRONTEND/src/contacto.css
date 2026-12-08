@@ -70,6 +70,13 @@
   padding: 9px 20px;
 }
 
+/* Un enlace con aspecto de botón (por ejemplo "Descargar GBD" del administrador). */
+a.boton-principal {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 .contacto-formulario {
   display: flex;
   flex-direction: column;

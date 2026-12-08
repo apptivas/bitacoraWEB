@@ -4,8 +4,9 @@ import '../contacto.css'
 
 const FECHA = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle: 'short' })
 
-// Pantalla del administrador para ver y cambiar el enlace de descarga de la GBD, el que recibe por correo quien pulsa
-// "Descargar GBD". Solo se abre desde el menú Administración; el servidor rechaza a quien no es administrador.
+// Apartado del administrador para descargar la GBD y para cambiar su enlace, el que reciben por correo los usuarios que
+// pulsan "Descargar GBD". El administrador llega aquí desde ese mismo botón o desde el menú Administración (él no recibe
+// el enlace por correo); el servidor rechaza a quien no es administrador.
 export default function GbdAdminPage() {
   const [datos, setDatos] = useState<EnlaceGbd | null>(null)
   const [errorDeCarga, setErrorDeCarga] = useState<string | null>(null)
@@ -61,7 +62,10 @@ export default function GbdAdminPage() {
     <section className="contacto">
       <header className="contacto-encabezado">
         <h2>Enlace de descarga de la GBD</h2>
-        <p>Es el enlace que reciben por correo los usuarios que pulsan «Descargar GBD». Solo los administradores lo ven y lo cambian.</p>
+        <p>
+          Los usuarios reciben este enlace por correo al pulsar «Descargar GBD». Como administrador, descargas la GBD aquí
+          mismo y puedes cargar un enlace nuevo.
+        </p>
       </header>
 
       {errorDeCarga && <p className="mensaje error" role="alert">{errorDeCarga}</p>}
@@ -82,6 +86,9 @@ export default function GbdAdminPage() {
             </dd>
           </dl>
           <div className="contacto-acciones">
+            <a className="boton-principal" href={datos.enlace} target="_blank" rel="noopener noreferrer">
+              Descargar GBD
+            </a>
             <button type="button" className="boton-contorno" onClick={empezarAEditar}>
               Editar enlace
             </button>

@@ -45,7 +45,8 @@ export default function InicioPage({ usuario, avisoInicial = false, onCerrarSesi
   const [areas, setAreas] = useState<AreaDeTrabajo[]>([])
   // Filtro de la vista de áreas (fechas y usuario). El mapa dibuja solo las áreas que lo cumplen.
   const [filtroAreas, setFiltroAreas] = useState<FiltroAreas>(SIN_FILTRO)
-  // Botón "Descargar GBD" de la barra lateral: envía el enlace al correo de la cuenta.
+  // Botón "Descargar GBD" de la barra lateral: a un usuario le envía el enlace al correo de la cuenta; a un administrador
+  // le abre el apartado "Enlace de la GBD", donde lo descarga y lo cambia.
   const [enviandoGbd, setEnviandoGbd] = useState(false)
   const [avisoGbd, setAvisoGbd] = useState<{ tipo: 'exito' | 'error'; texto: string } | null>(null)
   const areasFiltradas = useMemo(() => filtrarAreas(areas, filtroAreas), [areas, filtroAreas])
@@ -196,6 +197,13 @@ export default function InicioPage({ usuario, avisoInicial = false, onCerrarSesi
           enviandoGbd={enviandoGbd}
           avisoGbd={avisoGbd}
           onDescargarGbd={() => {
+            // El administrador no recibe el enlace por correo: lo descarga (y lo cambia) en su apartado.
+            if (esAdmin) {
+              setAvisoGbd(null)
+              setTipoElegido(null)
+              setVista('gbd-enlace')
+              return
+            }
             setEnviandoGbd(true)
             setAvisoGbd(null)
             pedirEnlaceGbd()

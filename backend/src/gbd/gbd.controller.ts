@@ -4,17 +4,21 @@ import type { PeticionAutenticada } from '../auth/tipos';
 import { validarEnlaceGbd } from './gbd-enlace.reglas';
 import { GbdService } from './gbd.service';
 
-// Descarga de la GBD: el enlace no se muestra en pantalla, se envía por correo a quien lo pide. Solo el administrador
-// lo ve y lo cambia.
+export const MENSAJE_GBD_ADMINISTRADOR =
+  'Como administrador, descarga la GBD desde el apartado «Enlace de la GBD». El envío por correo es para los usuarios.';
+
+// Descarga de la GBD: a los usuarios el enlace no se les muestra en pantalla, se les envía por correo. El administrador
+// no lo recibe por correo: lo ve, lo descarga y lo cambia en su propio apartado.
 @Controller('gbd')
 @UseGuards(JwtAuthGuard)
 export class GbdController {
   constructor(private readonly gbd: GbdService) {}
 
-  // Cualquier usuario con sesión recibe el enlace en el correo de su cuenta.
+  // Solo las cuentas con rol usuario reciben el enlace en el correo de su cuenta.
   @Post('enlace')
   @HttpCode(200)
   enviarEnlace(@Req() req: PeticionAutenticada) {
+    if (req.usuario?.rol === 'admin') throw new ForbiddenException(MENSAJE_GBD_ADMINISTRADOR);
     return this.gbd.enviarEnlace(req.usuario!.sub);
   }
 

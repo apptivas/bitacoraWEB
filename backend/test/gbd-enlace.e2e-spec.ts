@@ -9,6 +9,7 @@ import { AuthModule } from '../src/auth/auth.module';
 import { TurnstileService } from '../src/auth/turnstile.service';
 import { GbdEnlaceEntity } from '../src/gbd/gbd-enlace.entity';
 import { GbdModule } from '../src/gbd/gbd.module';
+import { MENSAJE_GBD_ADMINISTRADOR } from '../src/gbd/gbd.controller';
 import { ENLACE_GBD_POR_DEFECTO } from '../src/gbd/gbd.service';
 import { MailService } from '../src/mail/mail.service';
 import { UsuarioEntity } from '../src/usuarios/usuario.entity';
@@ -17,7 +18,8 @@ import { correosDePrueba, mockMailService } from './mock-correo';
 import { mockTurnstileService } from './mock-turnstile';
 import { registrarCuentaDePrueba } from './registro-prueba';
 
-// El enlace de descarga de la GBD que se envía por correo: solo un administrador lo ve y lo cambia.
+// El enlace de descarga de la GBD que se envía por correo a los usuarios: solo un administrador lo ve y lo cambia, y él
+// no lo recibe por correo.
 describe('Enlace de la GBD editable por el administrador (e2e)', () => {
   let app: INestApplication<App>;
   let tokenUsuario: string;
@@ -87,6 +89,13 @@ describe('Enlace de la GBD editable por el administrador (e2e)', () => {
     // Y no quedó guardado.
     const actual = await ver(tokenAdmin).expect(200);
     expect(actual.body.enlace).toBe(ENLACE_GBD_POR_DEFECTO);
+  });
+
+  it('un administrador no recibe el enlace por correo: lo descarga desde su apartado (403)', async () => {
+    const antes = correosDePrueba.length;
+    const res = await pedirPorCorreo(tokenAdmin).expect(403);
+    expect(res.body.message).toBe(MENSAJE_GBD_ADMINISTRADOR);
+    expect(correosDePrueba.length).toBe(antes);
   });
 
   it('al principio el administrador ve el enlace por defecto, sin personalizar', async () => {
