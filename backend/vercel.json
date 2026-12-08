@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "src/main.ts": {
-      "includeFiles": "archivos/**"
+      "includeFiles": "{archivos/**,node_modules/@libsql/**}"
     }
   }
 }

@@ -3,7 +3,7 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 // Las rutas de la API (/auth, /elementos) se reenvían al backend NestJS (puerto 3000) para evitar CORS en desarrollo.
-// Al agregar una ruta nueva al backend, agréguela aquí también.
+// Al agregar una ruta nueva al backend, agréguela aquí y en vercel.json (que hace lo mismo en producción).
 export default defineConfig({
   plugins: [react()],
   server: {

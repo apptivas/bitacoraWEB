@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/auth/:ruta*", "destination": "https://etiquetadogis-api.vercel.app/auth/:ruta*" },
+    { "source": "/admin/:ruta*", "destination": "https://etiquetadogis-api.vercel.app/admin/:ruta*" },
+    { "source": "/catalogo/:ruta*", "destination": "https://etiquetadogis-api.vercel.app/catalogo/:ruta*" },
+    { "source": "/contacto/:ruta*", "destination": "https://etiquetadogis-api.vercel.app/contacto/:ruta*" },
+    { "source": "/gbd/:ruta*", "destination": "https://etiquetadogis-api.vercel.app/gbd/:ruta*" },
+    { "source": "/mapa/:ruta*", "destination": "https://etiquetadogis-api.vercel.app/mapa/:ruta*" },
+    { "source": "/solicitudes/:ruta*", "destination": "https://etiquetadogis-api.vercel.app/solicitudes/:ruta*" },
+    { "source": "/manuales/:ruta*", "destination": "https://etiquetadogis-api.vercel.app/manuales/:ruta*" }
+  ]
+}
