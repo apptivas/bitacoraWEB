@@ -9,7 +9,7 @@ import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
 import { MailService } from '../src/mail/mail.service';
 import { mockMailService } from './mock-correo';
-import { mockTurnstileService } from './mock-turnstile';
+import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
 import { registrarCuentaDePrueba, solicitarRegistroDePrueba } from './registro-prueba';
 import { TurnstileService } from '../src/auth/turnstile.service';
 
@@ -68,7 +68,7 @@ describe('Registro con correo libre (e2e)', () => {
 
     await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo: 'prueba.externa@gmail.com', clave: 'ClaveSegura1' })
+      .send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo: 'prueba.externa@gmail.com', clave: 'ClaveSegura1' })
       .expect(200);
   });
 
@@ -86,7 +86,7 @@ describe('Registro con correo libre (e2e)', () => {
 
     const login = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo: 'visitante@gmail.com', clave: 'ClaveSegura1' })
+      .send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo: 'visitante@gmail.com', clave: 'ClaveSegura1' })
       .expect(403);
     expect(login.body.message).toContain('@elecgalapagos.com.ec');
 
@@ -102,7 +102,7 @@ describe('Registro con correo libre (e2e)', () => {
 
     const login = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo: 'empleado@elecgalapagos.com.ec', clave: 'ClaveSegura1' })
+      .send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo: 'empleado@elecgalapagos.com.ec', clave: 'ClaveSegura1' })
       .expect(200);
 
     await request(app.getHttpServer())

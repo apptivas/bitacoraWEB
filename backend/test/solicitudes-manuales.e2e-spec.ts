@@ -14,7 +14,7 @@ import { CodigoLiberadoEntity } from '../src/codigos/codigo-liberado.entity';
 import { ManualesModule } from '../src/manuales/manuales.module';
 import { MailService } from '../src/mail/mail.service';
 import { ImagenAreaService } from '../src/mapa/imagen-area.service';
-import { mockTurnstileService } from './mock-turnstile';
+import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
 import { TurnstileService } from '../src/auth/turnstile.service';
 import { SolicitudEntity } from '../src/solicitudes/solicitud.entity';
 import { CORREO_ADMINISTRADOR } from '../src/solicitudes/solicitudes.service';
@@ -94,7 +94,7 @@ describe('Solicitudes de códigos y manual (e2e)', () => {
       .update({ correo: 'admin@elecgalapagos.com.ec' }, { rol: 'admin' });
     const login = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo: 'admin@elecgalapagos.com.ec', clave: 'ClaveSegura3' })
+      .send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo: 'admin@elecgalapagos.com.ec', clave: 'ClaveSegura3' })
       .expect(200);
     tokenAdmin = login.body.token as string;
   });

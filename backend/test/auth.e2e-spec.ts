@@ -12,7 +12,7 @@ import { UsuariosModule } from '../src/usuarios/usuarios.module';
 import { UsuariosService } from '../src/usuarios/usuarios.service';
 import { MailService } from '../src/mail/mail.service';
 import { correosDePrueba, mockMailService } from './mock-correo';
-import { mockTurnstileService } from './mock-turnstile';
+import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
 import { codigoDeVerificacionEnviadoA, confirmarRegistroDePrueba, solicitarRegistroDePrueba } from './registro-prueba';
 import { TurnstileService } from '../src/auth/turnstile.service';
 
@@ -62,7 +62,7 @@ describe('Autenticación (e2e)', () => {
     expect(enviado?.mensaje).toMatch(/Tu código de verificación es: \d{6}/);
 
     // Mientras no se verifica, la cuenta existe pero no puede ingresar ni tiene sesión.
-    const pendiente = await request(app.getHttpServer()).post('/auth/login').send({ correo, clave }).expect(403);
+    const pendiente = await request(app.getHttpServer()).post('/auth/login').send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo, clave }).expect(403);
     expect(pendiente.body.message).toContain('todavía no está habilitada');
 
     const paso2 = await confirmarRegistroDePrueba(app, correo, codigoDeVerificacionEnviadoA(correo), clave).expect(201);
@@ -120,7 +120,7 @@ describe('Autenticación (e2e)', () => {
 
     const res = await confirmarRegistroDePrueba(app, nuevo, malo, clave).expect(400);
     expect(res.body.message).toBe('El código no es válido o ya venció. Pide uno nuevo.');
-    await request(app.getHttpServer()).post('/auth/login').send({ correo: nuevo, clave }).expect(403);
+    await request(app.getHttpServer()).post('/auth/login').send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo: nuevo, clave }).expect(403);
     // Con una cuenta que no existe responde exactamente lo mismo.
     const inexistente = await confirmarRegistroDePrueba(app, 'no-existe@elecgalapagos.com.ec', malo, clave).expect(400);
     expect(inexistente.body.message).toBe(res.body.message);
@@ -150,7 +150,7 @@ describe('Autenticación (e2e)', () => {
     await confirmarRegistroDePrueba(app, nuevo, codigo, clave).expect(201);
     // La cuenta ya está habilitada: el mismo código no cambia su contraseña.
     await confirmarRegistroDePrueba(app, nuevo, codigo, 'OtraClave3').expect(400);
-    await request(app.getHttpServer()).post('/auth/login').send({ correo: nuevo, clave }).expect(200);
+    await request(app.getHttpServer()).post('/auth/login').send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo: nuevo, clave }).expect(200);
   });
 
   it('una contraseña demasiado corta se rechaza sin gastar el código', async () => {
@@ -174,7 +174,7 @@ describe('Autenticación (e2e)', () => {
     // Rechazar la contraseña no gasta el código: con una válida, con mayúsculas y números, se habilita.
     const ok = await confirmarRegistroDePrueba(app, nuevo, codigo, 'MAYUSCULAS2026').expect(201);
     expect(ok.body.usuario.correo).toBe(nuevo);
-    await request(app.getHttpServer()).post('/auth/login').send({ correo: nuevo, clave: 'MAYUSCULAS2026' }).expect(200);
+    await request(app.getHttpServer()).post('/auth/login').send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo: nuevo, clave: 'MAYUSCULAS2026' }).expect(200);
   });
 
   it('acepta contraseñas de exactamente 8 y de exactamente 16 caracteres', async () => {
@@ -184,7 +184,7 @@ describe('Autenticación (e2e)', () => {
     ]) {
       await solicitarRegistroDePrueba(app, correoLimite).expect(200);
       await confirmarRegistroDePrueba(app, correoLimite, codigoDeVerificacionEnviadoA(correoLimite), claveLimite).expect(201);
-      await request(app.getHttpServer()).post('/auth/login').send({ correo: correoLimite, clave: claveLimite }).expect(200);
+      await request(app.getHttpServer()).post('/auth/login').send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo: correoLimite, clave: claveLimite }).expect(200);
     }
   });
 
@@ -193,7 +193,7 @@ describe('Autenticación (e2e)', () => {
     const antigua = 'antigua@elecgalapagos.com.ec';
     const claveAntigua = 'una-clave-muy-larga-con-simbolos!';
     await usuarios.save(usuarios.create({ correo: antigua, claveHash: await generarHash(claveAntigua), rol: 'usuario' }));
-    await request(app.getHttpServer()).post('/auth/login').send({ correo: antigua, clave: claveAntigua }).expect(200);
+    await request(app.getHttpServer()).post('/auth/login').send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo: antigua, clave: claveAntigua }).expect(200);
   });
 
   it('valida los datos del paso 2', async () => {
@@ -260,7 +260,7 @@ describe('Autenticación (e2e)', () => {
   it('inicia sesión con credenciales correctas', async () => {
     const res = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo, clave })
+      .send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo, clave })
       .expect(200);
 
     expect(res.body.token).toEqual(expect.any(String));
@@ -269,27 +269,52 @@ describe('Autenticación (e2e)', () => {
   it('rechaza una contraseña incorrecta con 401', async () => {
     await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo, clave: 'clave-equivocada' })
+      .send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo, clave: 'clave-equivocada' })
       .expect(401);
   });
 
   it('rechaza un correo inexistente con el mismo mensaje de error', async () => {
     const res = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo: 'nadie@elecgalapagos.com.ec', clave })
+      .send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo: 'nadie@elecgalapagos.com.ec', clave })
       .expect(401);
 
     expect(res.body.message).toBe('Correo o contraseña incorrectos.');
   });
 
+  it('iniciar sesión exige la verificación de Turnstile, aunque la contraseña sea correcta', async () => {
+    const sinToken = await request(app.getHttpServer()).post('/auth/login').send({ correo, clave }).expect(400);
+    expect(sinToken.body.message).toBe('Completa la verificación de seguridad.');
+    expect(sinToken.body.token).toBeUndefined();
+
+    const tokenMalo = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ turnstileToken: 'token-de-un-bot', correo, clave })
+      .expect(400);
+    expect(tokenMalo.body.message).toBe('La verificación de seguridad no es válida. Inténtalo de nuevo.');
+    expect(tokenMalo.body.token).toBeUndefined();
+  });
+
+  it('con un token de Turnstile inválido no revela si la contraseña era correcta', async () => {
+    const buena = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ turnstileToken: 'token-de-un-bot', correo, clave })
+      .expect(400);
+    const mala = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ turnstileToken: 'token-de-un-bot', correo, clave: 'clave-equivocada' })
+      .expect(400);
+    expect(mala.body).toEqual(buena.body);
+  });
+
   it('responde 400 si faltan campos', async () => {
-    await request(app.getHttpServer()).post('/auth/login').send({ correo }).expect(400);
+    await request(app.getHttpServer()).post('/auth/login').send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo }).expect(400);
   });
 
   it('entrega el perfil solo con un token válido', async () => {
     const login = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo, clave })
+      .send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo, clave })
       .expect(200);
 
     const perfil = await request(app.getHttpServer())

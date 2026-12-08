@@ -11,7 +11,7 @@ import { MailService } from '../src/mail/mail.service';
 import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
 import { correosDePrueba, mockMailService } from './mock-correo';
-import { mockTurnstileService } from './mock-turnstile';
+import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
 import { registrarCuentaDePrueba } from './registro-prueba';
 
 // Recuperar la contraseña: se pide un código de 6 dígitos al correo y con él se elige una contraseña nueva.
@@ -67,7 +67,7 @@ describe('Recuperar la contraseña (e2e)', () => {
   const restablecer = (correo: string, codigo: string, clave: string) =>
     request(app.getHttpServer()).post('/auth/restablecer').send({ correo, codigo, clave });
   const iniciarSesion = (correo: string, clave: string) =>
-    request(app.getHttpServer()).post('/auth/login').send({ correo, clave });
+    request(app.getHttpServer()).post('/auth/login').send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo, clave });
 
   // El código llega en el cuerpo del correo: "Tu código es: 123456".
   function codigoEnviadoA(correo: string): string {

@@ -1,8 +1,8 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 
-// Verifica en Cloudflare que el token del widget Turnstile fue generado por una persona.
-// Si la verificación no está configurada o no se puede completar, se rechaza el registro
-// (falla cerrada): es mejor no registrar que dejar pasar un registro automatizado.
+// Verifica en Cloudflare que el token del widget Turnstile fue generado por una persona. Se usa al crear cuenta y al
+// iniciar sesión. Si la verificación no está configurada o no se puede completar, se rechaza (falla cerrada): es mejor
+// no dejar entrar que dejar pasar a un bot.
 const URL_VERIFICACION = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
 @Injectable()
@@ -24,7 +24,7 @@ export class TurnstileService {
     } catch (error) {
       console.error('No se pudo contactar a Turnstile:', error);
       throw new ServiceUnavailableException(
-        'No se pudo verificar la seguridad del registro. Inténtalo de nuevo.',
+        'No se pudo completar la verificación de seguridad. Inténtalo de nuevo.',
       );
     }
 

@@ -12,7 +12,7 @@ import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosAdminModule } from '../src/usuarios/usuarios-admin.module';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
 import { correosDePrueba, mockMailService } from './mock-correo';
-import { mockTurnstileService } from './mock-turnstile';
+import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
 import {
   codigoDeVerificacionEnviadoA,
   confirmarRegistroDePrueba,
@@ -53,7 +53,7 @@ describe('Restablecer contraseñas y deshabilitar cuentas (e2e)', () => {
       puedeDeshabilitar: boolean;
     }[];
   const iniciarSesion = (correo: string, clave = CLAVE) =>
-    request(app.getHttpServer()).post('/auth/login').send({ correo, clave });
+    request(app.getHttpServer()).post('/auth/login').send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo, clave });
   const perfil = (token: string) => request(app.getHttpServer()).get('/auth/perfil').set(con(token));
 
   beforeAll(async () => {

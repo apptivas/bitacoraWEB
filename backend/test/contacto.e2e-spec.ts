@@ -13,7 +13,7 @@ import { MailService } from '../src/mail/mail.service';
 import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
 import { mockMailService } from './mock-correo';
-import { mockTurnstileService } from './mock-turnstile';
+import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
 import { registrarCuentaDePrueba } from './registro-prueba';
 
 // Pantalla Contacto: todos ven los datos del responsable y solo un administrador los edita.
@@ -69,7 +69,7 @@ describe('Contacto (e2e)', () => {
     await datos.getRepository(UsuarioEntity).update({ correo: 'admin@elecgalapagos.com.ec' }, { rol: 'admin' });
     const login = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo: 'admin@elecgalapagos.com.ec', clave: 'ClaveSegura1' })
+      .send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo: 'admin@elecgalapagos.com.ec', clave: 'ClaveSegura1' })
       .expect(200);
     tokenAdmin = login.body.token as string;
   }, 30000);

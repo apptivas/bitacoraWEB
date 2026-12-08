@@ -19,7 +19,7 @@ import { SolicitudesModule } from '../src/solicitudes/solicitudes.module';
 import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
 import { correosDePrueba, mockMailService } from './mock-correo';
-import { mockTurnstileService } from './mock-turnstile';
+import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
 import { registrarCuentaDePrueba } from './registro-prueba';
 
 describe('Panel de administración de solicitudes (e2e)', () => {
@@ -83,7 +83,7 @@ describe('Panel de administración de solicitudes (e2e)', () => {
       .update({ correo: 'admin@elecgalapagos.com.ec' }, { rol: 'admin' });
     const login = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo: 'admin@elecgalapagos.com.ec', clave: 'ClaveSegura1' })
+      .send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo: 'admin@elecgalapagos.com.ec', clave: 'ClaveSegura1' })
       .expect(200);
     tokenAdmin = login.body.token;
   }, 30000);

@@ -15,7 +15,7 @@ import { MailService } from '../src/mail/mail.service';
 import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
 import { correosDePrueba, mockMailService } from './mock-correo';
-import { mockTurnstileService } from './mock-turnstile';
+import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
 import { registrarCuentaDePrueba } from './registro-prueba';
 
 // El enlace de descarga de la GBD que se envía por correo a los usuarios: solo un administrador lo ve y lo cambia, y él
@@ -66,7 +66,7 @@ describe('Enlace de la GBD editable por el administrador (e2e)', () => {
     tokenUsuario = (await registrarCuentaDePrueba(app, correoUsuario, 'ClaveSegura1')).body.token as string;
     await registrarCuentaDePrueba(app, correoAdmin, 'ClaveSegura1');
     await datos.getRepository(UsuarioEntity).update({ correo: correoAdmin }, { rol: 'admin' });
-    const login = await request(app.getHttpServer()).post('/auth/login').send({ correo: correoAdmin, clave: 'ClaveSegura1' }).expect(200);
+    const login = await request(app.getHttpServer()).post('/auth/login').send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo: correoAdmin, clave: 'ClaveSegura1' }).expect(200);
     tokenAdmin = login.body.token as string;
   }, 30000);
 

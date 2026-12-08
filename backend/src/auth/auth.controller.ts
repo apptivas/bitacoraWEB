@@ -38,14 +38,7 @@ export class AuthController {
     }
 
     // Este paso envía un correo: exige un token válido de Turnstile para que un bot no llene buzones ajenos.
-    const token = (body as { turnstileToken?: unknown }).turnstileToken;
-    if (typeof token !== 'string' || token === '') {
-      throw new BadRequestException('Completa la verificación de seguridad.');
-    }
-    const humano = await this.turnstile.verificar(token, req.ip);
-    if (!humano) {
-      throw new BadRequestException('La verificación de seguridad no es válida. Inténtalo de nuevo.');
-    }
+    await this.exigirHumano(body, req.ip);
 
     return this.auth.solicitarRegistro(correo);
   }
@@ -81,11 +74,26 @@ export class AuthController {
     return this.auth.restablecerClave(correo, codigo, clave);
   }
 
+  // Iniciar sesión también exige Turnstile, para frenar a los bots que prueban contraseñas. Se verifica antes de mirar
+  // las credenciales, así un bot no sabe si acertó.
   @Post('login')
   @HttpCode(200)
-  iniciarSesion(@Body() body: unknown) {
+  async iniciarSesion(@Req() req: { ip?: string }, @Body() body: unknown) {
     const { correo, clave } = validarCredenciales(body);
+    await this.exigirHumano(body, req.ip);
     return this.auth.iniciarSesion(correo, clave);
+  }
+
+  // Comprueba en Cloudflare el token del widget Turnstile que envía el formulario (`turnstileToken`).
+  private async exigirHumano(body: unknown, ip: string | undefined): Promise<void> {
+    const token = (body as { turnstileToken?: unknown } | null)?.turnstileToken;
+    if (typeof token !== 'string' || token === '') {
+      throw new BadRequestException('Completa la verificación de seguridad.');
+    }
+    const humano = await this.turnstile.verificar(token, ip);
+    if (!humano) {
+      throw new BadRequestException('La verificación de seguridad no es válida. Inténtalo de nuevo.');
+    }
   }
 
   // Público: el formulario de ingreso lo usa para saber qué correos acepta.

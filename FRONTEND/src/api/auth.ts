@@ -41,8 +41,9 @@ async function enviar<T>(ruta: string, cuerpo: unknown): Promise<T> {
   return datos as T
 }
 
-export function iniciarSesion(correo: string, clave: string) {
-  return enviar<RespuestaSesion>('/auth/login', { correo, clave })
+// Iniciar sesión también lleva el token de la verificación de seguridad (Cloudflare Turnstile).
+export function iniciarSesion(correo: string, clave: string, turnstileToken: string) {
+  return enviar<RespuestaSesion>('/auth/login', { correo, clave, turnstileToken })
 }
 
 // Crear cuenta en dos pasos: primero se pide un código de verificación al correo (con la verificación de seguridad)

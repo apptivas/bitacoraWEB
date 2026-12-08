@@ -6,9 +6,20 @@ import { simularCatalogo } from './catalogo-simulado';
 const TEXTO = 'Seleccione el área donde van a ir destinados los elementos.';
 
 async function simularServidor(page: Page) {
+  // Widget de Cloudflare simulado (iniciar sesión pide la verificación): entrega un token enseguida.
+  await page.addInitScript(() => {
+    (window as unknown as { turnstile: unknown }).turnstile = {
+      render: (_contenedor: unknown, opciones: { callback: (token: string) => void }) => {
+        setTimeout(() => opciones.callback('token-prueba'), 0);
+        return 'widget-prueba';
+      },
+      reset: () => undefined,
+      remove: () => undefined,
+    };
+  });
   await simularCatalogo(page);
   await page.route(/\/auth\/configuracion$/, (ruta) =>
-    ruta.fulfill({ json: { dominioRestringido: false, dominio: '@elecgalapagos.com.ec', turnstileSiteKey: '' } }));
+    ruta.fulfill({ json: { dominioRestringido: false, dominio: '@elecgalapagos.com.ec', turnstileSiteKey: 'clave-prueba' } }));
   await page.route(/\/auth\/login$/, (ruta) =>
     ruta.fulfill({ json: { token: 'token-simulado', usuario: { correo: 'tecnico@elecgalapagos.com.ec', rol: 'usuario' } } }));
   await page.route(/\/auth\/perfil$/, (ruta) =>

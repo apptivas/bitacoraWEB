@@ -42,6 +42,9 @@ export default function LoginPage({ onSesionIniciada }: Props) {
   const esCrear = modo === 'crear'
   const pidiendoCorreo = esCrear && pasoCrear === 'correo'
   const pidiendoCodigo = esCrear && pasoCrear === 'codigo'
+  // La verificación de seguridad se pide al iniciar sesión (frena a los bots que prueban contraseñas) y al pedir el
+  // correo para crear la cuenta (el paso que envía un correo).
+  const conVerificacion = modo === 'ingresar' || pidiendoCorreo
 
   useEffect(() => {
     let vigente = true
@@ -55,10 +58,11 @@ export default function LoginPage({ onSesionIniciada }: Props) {
     }
   }, [])
 
-  // El widget solo existe al pedir el correo para crear la cuenta: es el paso que envía un correo.
+  // El widget existe al iniciar sesión y al pedir el correo para crear la cuenta. Se vuelve a crear al cambiar de
+  // pestaña, para que cada formulario empiece con su propia verificación.
   useEffect(() => {
     const contenedor = contenedorTurnstile.current
-    if (!pidiendoCorreo || !claveTurnstile || !contenedor) return
+    if (!conVerificacion || !claveTurnstile || !contenedor) return
 
     let vigente = true
     cargarTurnstile()
@@ -84,7 +88,26 @@ export default function LoginPage({ onSesionIniciada }: Props) {
       }
       widgetId.current = null
     }
-  }, [pidiendoCorreo, claveTurnstile])
+  }, [conVerificacion, modo, claveTurnstile])
+
+  // Cada token de Turnstile sirve una sola vez: tras un intento fallido hay que resolver otro.
+  function reiniciarVerificacion() {
+    setTokenHumano(null)
+    if (widgetId.current && window.turnstile) window.turnstile.reset(widgetId.current)
+  }
+
+  // Revisa que la verificación de seguridad esté lista antes de enviar. Devuelve el token, o null (y muestra el error).
+  function tokenListo(): string | null {
+    if (!claveTurnstile) {
+      setError('La verificación de seguridad no está configurada en el servidor.')
+      return null
+    }
+    if (!tokenHumano) {
+      setError('Completa la verificación de seguridad antes de continuar.')
+      return null
+    }
+    return tokenHumano
+  }
 
   function cambiarModo(nuevo: Modo) {
     setModo(nuevo)
@@ -115,26 +138,18 @@ export default function LoginPage({ onSesionIniciada }: Props) {
         setError(`El correo debe terminar en ${DOMINIO}.`)
         return
       }
-      if (!claveTurnstile) {
-        setError('La verificación de seguridad no está configurada en el servidor.')
-        return
-      }
-      if (!tokenHumano) {
-        setError('Completa la verificación de seguridad antes de continuar.')
-        return
-      }
+      const token = tokenListo()
+      if (!token) return
       setCargando(true)
       try {
-        const respuesta = await solicitarVerificacionCorreo(correoLimpio, tokenHumano)
+        const respuesta = await solicitarVerificacionCorreo(correoLimpio, token)
         setClave('')
         setCodigo('')
         setPasoCrear('codigo')
         setAviso(respuesta.mensaje)
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Error inesperado.')
-        // Cada token de Turnstile sirve una sola vez: tras un intento fallido hay que resolver otro.
-        setTokenHumano(null)
-        if (widgetId.current && window.turnstile) window.turnstile.reset(widgetId.current)
+        reiniciarVerificacion()
       } finally {
         setCargando(false)
       }
@@ -162,11 +177,15 @@ export default function LoginPage({ onSesionIniciada }: Props) {
       return
     }
 
+    // Iniciar sesión.
+    const token = tokenListo()
+    if (!token) return
     setCargando(true)
     try {
-      onSesionIniciada(await iniciarSesion(correoLimpio, clave))
+      onSesionIniciada(await iniciarSesion(correoLimpio, clave, token))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error inesperado.')
+      reiniciarVerificacion()
     } finally {
       setCargando(false)
     }
@@ -280,7 +299,7 @@ export default function LoginPage({ onSesionIniciada }: Props) {
               )}
               {pidiendoCodigo && <p className="recuperar-ayuda">{AYUDA_CLAVE_NUEVA}</p>}
 
-              {pidiendoCorreo && <div ref={contenedorTurnstile} className="turnstile" />}
+              {conVerificacion && <div ref={contenedorTurnstile} className="turnstile" />}
 
               {error && <p className="mensaje error" role="alert">{error}</p>}
               {!pidiendoCodigo && aviso && <p className="mensaje aviso">{aviso}</p>}

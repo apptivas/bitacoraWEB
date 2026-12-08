@@ -11,7 +11,7 @@ import { UsuarioEntity } from '../src/usuarios/usuario.entity';
 import { UsuariosAdminModule } from '../src/usuarios/usuarios-admin.module';
 import { UsuariosModule } from '../src/usuarios/usuarios.module';
 import { mockMailService } from './mock-correo';
-import { mockTurnstileService } from './mock-turnstile';
+import { mockTurnstileService, TOKEN_TURNSTILE_PRUEBA } from './mock-turnstile';
 import { registrarCuentaDePrueba, solicitarRegistroDePrueba } from './registro-prueba';
 
 const PRINCIPAL = 'principal.prueba@gmail.com';
@@ -72,7 +72,7 @@ describe('Administrador principal y gestión de administradores (e2e)', () => {
   it('la cuenta principal entra aunque su dominio no sea institucional', async () => {
     const login = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo: PRINCIPAL, clave: 'ClaveSegura1' })
+      .send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo: PRINCIPAL, clave: 'ClaveSegura1' })
       .expect(200);
     expect(login.body.usuario.rol).toBe('admin');
   });
@@ -105,7 +105,7 @@ describe('Administrador principal y gestión de administradores (e2e)', () => {
 
     const login = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ correo: 'empleado@elecgalapagos.com.ec', clave: 'ClaveSegura1' })
+      .send({ turnstileToken: TOKEN_TURNSTILE_PRUEBA, correo: 'empleado@elecgalapagos.com.ec', clave: 'ClaveSegura1' })
       .expect(200);
     expect(login.body.usuario.rol).toBe('admin');
     tokenOtroAdmin = login.body.token;
