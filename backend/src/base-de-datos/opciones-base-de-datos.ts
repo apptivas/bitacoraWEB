@@ -1,6 +1,7 @@
 import type { TypeOrmModuleOptions } from '@nestjs/typeorm';
 import Libsql from 'libsql';
 import { resolve } from 'node:path';
+import { ConexionTurso } from './conexion-turso';
 
 // Variables de entorno que deciden a qué base se conecta el backend.
 export interface VariablesBaseDeDatos {
@@ -19,12 +20,14 @@ export function rutaBaseLocal(): string {
 
 // TypeORM no tiene un driver propio para Turso, pero `libsql` (el cliente de Turso) tiene la misma API que better-sqlite3.
 // TypeORM acepta ese módulo en la opción `driver` y lo construye con `new driver(database, opciones)`; esta clase ignora
-// esos argumentos y abre siempre la base remota con su token.
+// esos argumentos y abre siempre la base remota con su token, envuelta en `ConexionTurso` (reconexión automática).
 export function conectorTurso(url: string, authToken: string | undefined): new () => object {
-  return class ConexionTurso extends Libsql {
+  return class extends ConexionTurso {
     constructor() {
-      // Los tipos de `libsql` vienen de better-sqlite3 y no declaran `authToken`, aunque la librería lo usa.
-      super(url, { authToken: authToken ?? '' } as ConstructorParameters<typeof Libsql>[1]);
+      super({
+        // Los tipos de `libsql` vienen de better-sqlite3 y no declaran `authToken`, aunque la librería lo usa.
+        abrir: () => new Libsql(url, { authToken: authToken ?? '' } as ConstructorParameters<typeof Libsql>[1]),
+      });
     }
   };
 }
