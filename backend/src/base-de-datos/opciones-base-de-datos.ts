@@ -18,10 +18,23 @@ export function rutaBaseLocal(): string {
   return resolve(process.cwd(), '..', 'SLQLITE', 'data', 'bitacora.sqlite');
 }
 
+// Vercel arma la función siguiendo los `require` escritos en el código, pero `libsql` carga su binario con uno dinámico
+// (`@libsql/${plataforma}`) que no ve. Nombrar aquí el binario de Vercel (Linux x64, glibc) hace que lo incluya.
+function cargarBinarioDeVercel(): void {
+  if (process.platform !== 'linux' || process.arch !== 'x64') return;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require('@libsql/linux-x64-gnu');
+  } catch {
+    // Otro Linux (por ejemplo musl): libsql elegirá su binario por su cuenta.
+  }
+}
+
 // TypeORM no tiene un driver propio para Turso, pero `libsql` (el cliente de Turso) tiene la misma API que better-sqlite3.
 // TypeORM acepta ese módulo en la opción `driver` y lo construye con `new driver(database, opciones)`; esta clase ignora
 // esos argumentos y abre siempre la base remota con su token, envuelta en `ConexionTurso` (reconexión automática).
 export function conectorTurso(url: string, authToken: string | undefined): new () => object {
+  cargarBinarioDeVercel();
   return class extends ConexionTurso {
     constructor() {
       super({
