@@ -43,6 +43,8 @@ export class MailService {
       socketTimeout: 20_000,
     });
 
+    }
+
   async enviarCorreo(
     destinatario: string,
     asunto: string,
