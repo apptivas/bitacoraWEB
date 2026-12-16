@@ -23,6 +23,7 @@ export class MailService {
   constructor(private configService: ConfigService) {
     const usuario = this.configService.get<string>('SMTP_USER');
     const clave = this.configService.get<string>('SMTP_PASS');
+    const puerto = Number(this.configService.get<string>('SMTP_PORT') ?? 587);
 
     if (!usuario || !clave) {
       throw new Error('Faltan las credenciales SMTP en el archivo .env');
@@ -32,14 +33,15 @@ export class MailService {
 
     this.transporter = createTransport({
       host: this.configService.get<string>('SMTP_HOST'),
-      port: Number(this.configService.get<string>('SMTP_PORT') ?? 587),
-      secure: false,
-      auth: {
-        user: usuario,
-        pass: clave,
-      },
+      port: puerto,
+      // 465 = TLS desde el inicio; 587 = texto plano que pasa a TLS con STARTTLS
+      secure: puerto === 465,
+      requireTLS: puerto === 587, // no permite enviar la contraseña sin cifrar
+      auth: { user: usuario, pass: clave },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
     });
-  }
 
   async enviarCorreo(
     destinatario: string,
