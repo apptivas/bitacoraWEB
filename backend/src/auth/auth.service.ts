@@ -221,7 +221,7 @@ export class AuthService {
       if (codigo) {
         // Sin esperar el envío: así la respuesta tarda lo mismo con o sin cuenta.
         const plantilla = codigoRecuperacion(usuario.correo, codigo, CODIGO_VIGENCIA_MINUTOS);
-        void this.enviarSinFallar(usuario.correo, plantilla, 'el código de recuperación');
+        await this.enviarSinFallar(usuario.correo, plantilla, 'el código de recuperación');
       }
     }
     return { mensaje: MENSAJE_RECUPERACION_SOLICITADA };
@@ -250,7 +250,7 @@ export class AuthService {
     }
 
     await this.usuarios.cambiarClaveYLimpiarRecuperacion(usuario.correo, await generarHash(clave));
-    void this.enviarSinFallar(usuario.correo, claveActualizada(usuario.correo), 'el aviso de cambio de contraseña');
+    await this.enviarSinFallar(usuario.correo, claveActualizada(usuario.correo), 'el aviso de cambio de contraseña');
     return { mensaje: 'Tu contraseña fue actualizada. Ya puedes iniciar sesión.' };
   }
 
