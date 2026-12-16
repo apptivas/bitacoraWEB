@@ -19,7 +19,7 @@ export function correoAnulacion(datos: { numero: string; codigos: string[] }): C
           datos.codigos.map((c, i) => [String(i + 1), codigoSerial(c)]),
           ['20%', '80%'],
         ) +
-        nota('Si necesitas nuevos códigos, puedes registrar una nueva solicitud en la Bitácora.'),
+        nota('Si necesitas nuevos códigos, puedes registrar una nueva solicitud en la Plataforma de Etiquetado.'),
     }),
     mensaje: `Tu solicitud ha sido anulada.
 
@@ -29,8 +29,8 @@ Los siguientes códigos de identificación quedan cancelados. No los instales ni
 
 ${lista}
 
-Si necesitas nuevos códigos, puedes registrar una nueva solicitud en la Bitácora.
+Si necesitas nuevos códigos, puedes registrar una nueva solicitud en la Plataforma de Etiquetado.
 
-Este es un mensaje automático de la Bitácora de elementos de ELECGALAPAGOS S.A.`,
+Este es un mensaje automático de la Plataforma de Etiquetado de elementos de ELECGALAPAGOS S.A.`,
   };
 }
