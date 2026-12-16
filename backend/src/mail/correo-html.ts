@@ -184,7 +184,7 @@ ${datos.contenido}
     </td></tr>
     <tr><td style="padding:20px 32px 28px;border-top:1px solid ${COLOR.borde};">
       <p style="margin:0 0 4px;font-size:14px;line-height:20px;color:${COLOR.tinta};"><strong>Plataforma SIG</strong><br>ELECGALAPAGOS S.A.</p>
-      <p style="margin:8px 0 0;font-size:12px;line-height:18px;color:${COLOR.suave};">Este es un mensaje automático de la Bitácora de elementos: no es necesario responderlo.</p>
+      <p style="margin:8px 0 0;font-size:12px;line-height:18px;color:${COLOR.suave};">Este es un mensaje automático de la plataforma de Etiquetado de elementos: no es necesario responderlo.</p>
     </td></tr>
   </table>
 </td></tr>
