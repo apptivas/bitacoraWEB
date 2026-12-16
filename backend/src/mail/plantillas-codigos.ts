@@ -156,6 +156,6 @@ A continuación se te asignan los códigos de identificación de los materiales 
 
 ${datos.reporteAdjunto ? 'Adjuntamos el reporte de tu solicitud en formato PDF.\n\n' : ''}${bloques.join('\n----------------------------------------\n\n')}
 
-${recuerda}Este es un mensaje automático de la Bitácora de elementos de ELECGALAPAGOS S.A.`,
+${recuerda}Este es un mensaje automático de la Plataforma de Etiquetado de elementos de ELECGALAPAGOS S.A.`,
   };
 }
