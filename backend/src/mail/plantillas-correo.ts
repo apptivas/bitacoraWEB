@@ -14,10 +14,10 @@ export interface CorreoPlantilla {
 // Se envía al crear una cuenta. No incluye la contraseña, por seguridad.
 export function bienvenida(correo: string): CorreoPlantilla {
   return {
-    asunto: 'Bienvenido a la Bitácora de elementos de red eléctrica',
+    asunto: 'Bienvenido a la Plataforma de Etiquetado de elementos de red eléctrica',
     mensaje: `Hola, ${correo}:
 
-Te damos la bienvenida a la Bitácora de elementos de la red eléctrica de ELECGALAPAGOS S.A.
+Te damos la bienvenida a la Plataforma de Etiquetado de elementos de la red eléctrica de ELECGALAPAGOS S.A.
 
 Tu cuenta fue creada con este correo y ya puedes ingresar al sistema. Desde ahora puedes:
 
@@ -36,11 +36,11 @@ ELECGALAPAGOS S.A.
 Este es un mensaje automático: no es necesario responderlo.`,
     html: layoutCorreo({
       titulo: 'Te damos la bienvenida',
-      subtitulo: 'Bitácora de elementos de la red eléctrica',
+      subtitulo: 'Plataforma de Etiquetado de elementos de la red eléctrica',
       vistaPrevia: 'Tu cuenta fue creada y ya puedes ingresar al sistema.',
       contenido:
         saludo(correo) +
-        parrafo('Tu cuenta fue creada con este correo y ya puedes ingresar a la Bitácora de elementos de la red eléctrica de ELECGALAPAGOS S.A. Desde ahora puedes:') +
+        parrafo('Tu cuenta fue creada con este correo y ya puedes ingresar a la Plataforma de Etiquetado de elementos de la red eléctrica de ELECGALAPAGOS S.A. Desde ahora puedes:') +
         lista([
           'Consultar el catálogo de materiales (postes, transformadores, pozos y gabinetes) por categoría y subcategoría.',
           'Solicitar códigos para nuevos elementos de materiales eléctricos.',
@@ -55,10 +55,10 @@ Este es un mensaje automático: no es necesario responderlo.`,
 // Código para elegir una contraseña nueva. Se envía solo si alguien lo pidió desde "¿Olvidaste tu contraseña?".
 export function codigoRecuperacion(correo: string, codigo: string, minutosDeVigencia: number): CorreoPlantilla {
   return {
-    asunto: 'Código para recuperar tu contraseña - Bitácora de elementos',
+    asunto: 'Código para recuperar tu contraseña - Plataforma de Etiquetado de elementos',
     mensaje: `Hola, ${correo}:
 
-Recibimos una solicitud para recuperar la contraseña de tu cuenta en la Bitácora de elementos.
+Recibimos una solicitud para recuperar la contraseña de tu cuenta en la Plataforma de Etiquetado de elementos.
 
 Tu código es: ${codigo}
 
@@ -76,7 +76,7 @@ Este es un mensaje automático: no es necesario responderlo.`,
       vistaPrevia: `Tu código es ${codigo}. Vence en ${minutosDeVigencia} minutos.`,
       contenido:
         saludo(correo) +
-        parrafo('Recibimos una solicitud para recuperar la contraseña de tu cuenta en la Bitácora de elementos. Tu código es:') +
+        parrafo('Recibimos una solicitud para recuperar la contraseña de tu cuenta en la Plataforma de Etiquetado de elementos. Tu código es:') +
         codigoDestacado(codigo) +
         parrafo(`Ingrésalo en la pantalla de recuperación junto con tu nueva contraseña. El código vence en ${minutosDeVigencia} minutos y sirve una sola vez.`) +
         aviso('No compartas este código con nadie.', 'Si tú no lo pediste, ignora este mensaje: tu contraseña no cambia.'),
@@ -87,10 +87,10 @@ Este es un mensaje automático: no es necesario responderlo.`,
 // Aviso de que la contraseña cambió, para que el dueño de la cuenta note un cambio que no hizo.
 export function claveActualizada(correo: string): CorreoPlantilla {
   return {
-    asunto: 'Tu contraseña fue actualizada - Bitácora de elementos',
+    asunto: 'Tu contraseña fue actualizada - Plataforma de Etiquetado de elementos',
     mensaje: `Hola, ${correo}:
 
-La contraseña de tu cuenta en la Bitácora de elementos fue cambiada.
+La contraseña de tu cuenta en la Plataforma de Etiquetado de elementos fue cambiada.
 
 Si fuiste tú, no tienes que hacer nada. Si no fuiste tú, comunícate cuanto antes con el área de Plataforma SIG (opción "Contacto" del sistema).
 
@@ -104,7 +104,7 @@ Este es un mensaje automático: no es necesario responderlo.`,
       vistaPrevia: 'La contraseña de tu cuenta fue cambiada.',
       contenido:
         saludo(correo) +
-        parrafo('La contraseña de tu cuenta en la Bitácora de elementos fue cambiada.') +
+        parrafo('La contraseña de tu cuenta en la Plataforma de Etiquetado de elementos fue cambiada.') +
         parrafo('Si fuiste tú, no tienes que hacer nada.') +
         aviso('¿No fuiste tú?', 'Comunícate cuanto antes con el área de Plataforma SIG (opción "Contacto" del sistema).'),
     }),
@@ -114,10 +114,10 @@ Este es un mensaje automático: no es necesario responderlo.`,
 // Código para verificar que el correo es de quien crea la cuenta. Con él se elige la contraseña y se habilita la cuenta.
 export function codigoVerificacion(correo: string, codigo: string, minutosDeVigencia: number): CorreoPlantilla {
   return {
-    asunto: 'Verifica tu correo - Bitácora de elementos',
+    asunto: 'Verifica tu correo - Plataforma de Etiquetado de elementos',
     mensaje: `Hola, ${correo}:
 
-Alguien está creando una cuenta con este correo en la Bitácora de elementos de ELECGALAPAGOS S.A.
+Alguien está creando una cuenta con este correo en la Plataforma de Etiquetado de elementos de ELECGALAPAGOS S.A.
 
 Tu código de verificación es: ${codigo}
 
@@ -135,7 +135,7 @@ Este es un mensaje automático: no es necesario responderlo.`,
       vistaPrevia: `Tu código de verificación es ${codigo}.`,
       contenido:
         saludo(correo) +
-        parrafo('Alguien está creando una cuenta con este correo en la Bitácora de elementos de ELECGALAPAGOS S.A. Tu código de verificación es:') +
+        parrafo('Alguien está creando una cuenta con este correo en la Plataforma de Etiquetado de elementos de ELECGALAPAGOS S.A. Tu código de verificación es:') +
         codigoDestacado(codigo) +
         parrafo(`Ingrésalo en la pantalla "Crear cuenta" para confirmar que este correo es tuyo y elegir tu contraseña. El código vence en ${minutosDeVigencia} minutos y sirve una sola vez.`) +
         aviso('No compartas este código con nadie.', 'Si tú no estás creando una cuenta, ignora este mensaje: no se creará nada.'),
@@ -146,10 +146,10 @@ Este es un mensaje automático: no es necesario responderlo.`,
 // Correo con el enlace para descargar la GBD. Lo pide el propio usuario desde el botón "Descargar GBD".
 export function enlaceGbd(correo: string, enlace: string): CorreoPlantilla {
   return {
-    asunto: 'Enlace para descargar la GBD - Bitácora de elementos',
+    asunto: 'Enlace para descargar la GBD - Plataforma de Etiquetado de elementos',
     mensaje: `Hola, ${correo}:
 
-Pediste el enlace para descargar la GBD desde la Bitácora de elementos de ELECGALAPAGOS S.A.
+Pediste el enlace para descargar la GBD desde la Plataforma de Etiquetado de elementos de ELECGALAPAGOS S.A.
 
 Descárgala aquí:
 ${enlace}
@@ -166,7 +166,7 @@ Este es un mensaje automático: no es necesario responderlo.`,
       vistaPrevia: 'Aquí está el enlace para descargar la GBD.',
       contenido:
         saludo(correo) +
-        parrafo('Pediste el enlace para descargar la GBD desde la Bitácora de elementos de ELECGALAPAGOS S.A.') +
+        parrafo('Pediste el enlace para descargar la GBD desde la Plataforma de Etiquetado de elementos de ELECGALAPAGOS S.A.') +
         boton('Descargar la GBD', enlace) +
         nota(`Si el botón no funciona, copia este enlace en tu navegador:
 ${enlace}`) +
@@ -179,10 +179,10 @@ ${enlace}`) +
 // única vía con la que su dueño la recibe; por eso se le pide cambiarla de inmediato desde "¿Olvidaste tu contraseña?".
 export function claveTemporalPorAdministrador(correo: string, claveTemporal: string): CorreoPlantilla {
   return {
-    asunto: 'Tu contraseña temporal - Bitácora de elementos',
+    asunto: 'Tu contraseña temporal - Plataforma de Etiquetado de elementos',
     mensaje: `Hola, ${correo}:
 
-Un administrador restableció la contraseña de tu cuenta en la Bitácora de elementos de ELECGALAPAGOS S.A.
+Un administrador restableció la contraseña de tu cuenta en la Plataforma de Etiquetado de elementos de ELECGALAPAGOS S.A.
 
 Tu contraseña temporal es: ${claveTemporal}
 
@@ -197,11 +197,11 @@ ELECGALAPAGOS S.A.
 Este es un mensaje automático: no es necesario responderlo.`,
     html: layoutCorreo({
       titulo: 'Tu contraseña temporal',
-      subtitulo: 'Bitácora de elementos de ELECGALAPAGOS S.A.',
+      subtitulo: 'Plataforma de Etiquetado de elementos de ELECGALAPAGOS S.A.',
       vistaPrevia: 'Un administrador restableció tu contraseña. Ingresa con la temporal.',
       contenido:
         saludo(correo) +
-        parrafo('Un administrador restableció la contraseña de tu cuenta en la Bitácora de elementos de ELECGALAPAGOS S.A. Tu contraseña temporal es:') +
+        parrafo('Un administrador restableció la contraseña de tu cuenta en la Plataforma de Etiquetado de elementos de ELECGALAPAGOS S.A. Tu contraseña temporal es:') +
         codigoDestacado(claveTemporal) +
         seccion('Cómo continuar') +
         pasos([
